@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-22 — NLP-4.2: Token offsets, separable verbs and morphology
+
+- Tokens now carry start and end offsets, morphology, the partner token's index and the separable lemma (`rufe … an` → `anrufen`, on both halves)
+- Offsets count UTF-16 units like Java and JavaScript; Python counts an emoji as one character, they count two
+- Contractions: an attached "es" is split off (`geht's` → `geht` + `'s`), and typographic apostrophes are read as straight ones; both make the model analyse the whole line better
+- Separable verbs: commands that spaCy takes for nouns (`Ruf mich an`) become verbs, a second prefix goes to its own verb (`steh auf und geh weg`), and dropped endings get a real infinitive (`stehn` → `stehen`)
+- Quality on 40 unseen lines, expected answers fixed first: 35 right, plain spaCy 21, no false pairs. Kept as a test
+- For BE-4.5: the separable lemma is a best guess, so the linker should also try prefix + the verb's dictionary entry (`lachst … aus` gives a wrong lemma)
+
+**Branch:** `feature/NLP-4.2-token-details`
+
+---
+
 ## 2026-11-23 — NLP-4.1: nlp-service scaffold
 
 - `nlp-service/`: FastAPI + spaCy `de_core_news_md` 3.8.0; `POST /analyze` (lines → word tokens with lemma and part of speech) and `GET /health`; the model loads once at startup

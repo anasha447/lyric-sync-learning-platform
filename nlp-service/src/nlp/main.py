@@ -5,20 +5,18 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-import spacy
 from fastapi import Depends, FastAPI, Request
 from spacy.language import Language
 
 from nlp.analysis import analyse_lines
 from nlp.models import AnalyzeRequest, AnalyzeResponse, Health
-
-MODEL = "de_core_news_md"
+from nlp.pipeline import MODEL, load_pipeline
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Loading takes a few seconds and ~150 MB: once per process, never per request.
-    app.state.nlp = spacy.load(MODEL)
+    app.state.nlp = load_pipeline()
     yield
 
 
