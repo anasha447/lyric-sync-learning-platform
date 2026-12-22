@@ -13,7 +13,17 @@ def test_analyze_returns_tokens_per_line(client):
     body = response.json()
     assert body["model"] == "de_core_news_md"
     assert [line["index"] for line in body["lines"]] == [0, 1]
-    assert body["lines"][0]["tokens"][1] == {"index": 1, "text": "ging", "lemma": "gehen", "pos": "VERB"}
+    assert body["lines"][0]["tokens"][1] == {
+        "index": 1,
+        "text": "ging",
+        "start": 4,
+        "end": 8,
+        "lemma": "gehen",
+        "pos": "VERB",
+        "morph": {"Mood": "Ind", "Number": "Sing", "Person": "1", "Tense": "Past", "VerbForm": "Fin"},
+        "partnerIndex": None,
+        "separableLemma": None,
+    }
     assert body["lines"][1]["tokens"] == []
 
 

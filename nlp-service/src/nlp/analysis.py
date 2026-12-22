@@ -3,28 +3,62 @@
 from collections.abc import Sequence
 
 from spacy.language import Language
+from spacy.tokens import Doc
 from spacy.tokens import Token as SpacyToken
 
 from nlp.models import AnalyzedLine, LineIn, Token
-
-
-def is_word(token: SpacyToken) -> bool:
-    return not (token.is_punct or token.is_space)
+from nlp.pipeline import STRAIGHT_APOSTROPHES
+from nlp.verbs import VERBS, infinitive, pair_separable_verbs
 
 
 def analyse_lines(nlp: Language, lines: Sequence[LineIn]) -> list[AnalyzedLine]:
-    """Each line's word tokens with lemma and part of speech, in the order the lines came in.
+    """Each line's word tokens, in the order the lines came in.
 
     `nlp.pipe` processes the lines as a batch, which is much faster than one call per line.
     """
-    docs = nlp.pipe(line.text for line in lines)
+    docs = nlp.pipe(line.text.translate(STRAIGHT_APOSTROPHES) for line in lines)
     return [
-        AnalyzedLine(
-            index=line.index,
-            tokens=[
-                Token(index=i, text=token.text, lemma=token.lemma_, pos=token.pos_)
-                for i, token in enumerate(t for t in doc if is_word(t))
-            ],
-        )
+        AnalyzedLine(index=line.index, tokens=_tokens(line.text, doc))
         for line, doc in zip(lines, docs, strict=True)
     ]
+
+
+def is_word(token: SpacyToken) -> bool:
+    """Has a letter or digit: not punctuation, spaces or an emoji."""
+    return any(char.isalnum() for char in token.text)
+
+
+def _tokens(text: str, doc: Doc) -> list[Token]:
+    words = [token for token in doc if is_word(token)]
+    index_of = {token.i: index for index, token in enumerate(words)}
+    pairs = pair_separable_verbs(doc)
+
+    tokens = [_token(text, token, index, split=token.i in pairs) for index, token in enumerate(words)]
+    for verb_position, prefix_position in pairs.items():
+        verb, prefix = tokens[index_of[verb_position]], tokens[index_of[prefix_position]]
+        verb.partner_index, prefix.partner_index = prefix.index, verb.index
+        verb.separable_lemma = prefix.separable_lemma = prefix.text.lower() + verb.lemma
+    return tokens
+
+
+def _token(text: str, token: SpacyToken, index: int, *, split: bool) -> Token:
+    start, end = token.idx, token.idx + len(token)
+    # a word with a split-off prefix is a verb, whatever the model took it for
+    corrected = split and token.pos_ not in VERBS
+    is_verb = split or token.pos_ in VERBS
+    is_participle = "Part" in token.morph.get("VerbForm")
+    return Token(
+        index=index,
+        text=text[start:end],
+        start=_utf16_length(text[:start]),
+        end=_utf16_length(text[:end]),
+        lemma=infinitive(token.text, token.lemma_) if is_verb and not is_participle else token.lemma_,
+        pos="VERB" if corrected else token.pos_,
+        # the grammar of the noun it was mistaken for would be wrong for the verb
+        morph={} if corrected else token.morph.to_dict(),
+    )
+
+
+def _utf16_length(text: str) -> int:
+    """Length as Java and JavaScript count it, where an emoji is two units, not one."""
+    return len(text.encode("utf-16-le")) // 2

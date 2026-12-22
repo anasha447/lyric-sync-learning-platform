@@ -30,8 +30,16 @@ class Token(CamelModel):
 
     index: int
     text: str
+    # position in the line, end exclusive, in UTF-16 units: `line.substring(start, end)` in Java and JS
+    start: int
+    end: int
     lemma: str
     pos: str  # Universal POS tag: NOUN, VERB, ADJ, …
+    # Universal features, only those that apply: {"Case": "Dat", "Gender": "Masc", "Number": "Sing"}
+    morph: dict[str, str]
+    # separable verbs, on both halves: the partner token's index in this line, and "anrufen" for rufe … an
+    partner_index: int | None = None
+    separable_lemma: str | None = None
 
 
 class AnalyzedLine(CamelModel):
