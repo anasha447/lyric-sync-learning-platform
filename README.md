@@ -72,6 +72,18 @@ cd backend
 ./mvnw verify            # unit + Testcontainers integration tests
 ```
 
+**Fill the dictionary (once)**
+
+Word meanings come from the German Wiktionary extract by kaikki.org: a 95 MB download, saved in a folder git ignores. The import reads it line by line, replaces the imported words in one transaction and then ends; if it fails, the old dictionary stays.
+
+```bash
+curl -C - --create-dirs -o backend/data/dictionary/german.jsonl.gz https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl.gz
+docker compose --profile app run --rm -l traefik.enable=false -v ./backend/data/dictionary:/import:ro backend \
+  --app.dictionary.import-file=/import/german.jsonl.gz --spring.main.web-application-type=none
+```
+
+kaikki.org plans to remove the per-language files. The import also accepts its extract of the whole Wiktionary (2.9 GB) and keeps only the German words. Running it again is safe: entries keep their ids, and entries added by hand stay as they are.
+
 ## Credits
 
 Dictionary data: [Wiktionary](https://www.wiktionary.org/) via [kaikki.org](https://kaikki.org/) (CC BY-SA).

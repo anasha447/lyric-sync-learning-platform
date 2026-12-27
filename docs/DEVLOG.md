@@ -1,5 +1,20 @@
 # Development Log
 
+## 2026-12-28 — BE-4.3: Dictionary module and Wiktionary import
+
+- New `dictionary` module with its own schema (V6): entries (lemma, part of speech, gender, meanings) and forms (every spelling that leads to an entry, with the grammar that always holds for it)
+- Lemma, part of speech and gender identify an entry, so das, der and die Band stay apart. A noun with several genders gets the one Wiktionary names first
+- One-off job: `--app.dictionary.import-file=…`. It streams the file, merges through temporary tables in one transaction, and ends the application; a failed import leaves the old dictionary
+- Re-importing keeps every id (saved words will point at them) and leaves entries written by hand alone
+- Full German extract: 90,589 entries and 484,369 forms in about 80 seconds with a 256 MB heap; about 125 MB in Postgres; a lookup takes 0.2 ms
+- 255 of the 258 different words in 58 lyric lines are found; missing: Städtele, blühn, goldnen
+- Found only by running the real job and the real file: the process never ended (a scheduler thread), "am" and "im" had lost their meaning, "Tore" also led to der Tor (fool), and abbreviations became forms of their first word
+- kaikki.org will remove the per-language files; the import also reads the extract of the whole Wiktionary
+
+**Branch:** `feature/BE-4.3-dictionary-import`
+
+---
+
 ## 2026-12-22 — NLP-4.2: Token offsets, separable verbs and morphology
 
 - Tokens now carry start and end offsets, morphology, the partner token's index and the separable lemma (`rufe … an` → `anrufen`, on both halves)
