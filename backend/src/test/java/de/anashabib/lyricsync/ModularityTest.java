@@ -10,9 +10,10 @@ class ModularityTest {
     private static final ApplicationModules modules = ApplicationModules.of(LyricsyncApplication.class);
 
     @Test
-    void detectsTheCatalogModule() {
+    void detectsTheModules() {
         // without this, verify() would pass on zero modules if the package layout ever broke
         assertThat(modules.getModuleByName("catalog")).isPresent();
+        assertThat(modules.getModuleByName("dictionary")).isPresent();
     }
 
     @Test
