@@ -1,6 +1,7 @@
 """The service's contract, in the project's terms (GLOSSARY.md: Line, Token, Lemma)."""
 
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -51,6 +52,18 @@ class AnalyzeResponse(CamelModel):
     model: str
     model_version: str
     lines: list[AnalyzedLine]
+
+
+class SongIngested(AnalyzeRequest):
+    """song.ingested, from the backend."""
+
+    song_id: UUID
+
+
+class SongAnalyzed(AnalyzeResponse):
+    """song.analyzed, our answer."""
+
+    song_id: UUID
 
 
 class Health(CamelModel):

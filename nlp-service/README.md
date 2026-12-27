@@ -1,6 +1,6 @@
 # nlp-service
 
-Analyses German lyric lines with spaCy (`de_core_news_md`): each line's tokens with their position, lemma, part of speech, morphology, and the other half of a split separable verb. The RabbitMQ pipeline arrives in BE-4.4.
+Analyses German lyric lines with spaCy (`de_core_news_md`): each line's tokens with their position, lemma, part of speech, morphology, and the other half of a split separable verb. Songs arrive through RabbitMQ; the HTTP endpoint is for tests and debugging.
 
 The spaCy model is installed from spaCy's own GitHub release (pinned by URL in `pyproject.toml`, hash in `uv.lock`), not from PyPI, where spaCy's models aren't published (the `de-core-news-md` there is an empty 999.9.9 stub against dependency confusion).
 
@@ -12,6 +12,17 @@ uv run pytest           # tests (with the real model)
 uv run ruff check .     # lint
 uv run uvicorn nlp.main:app --reload   # http://localhost:8000/docs
 ```
+
+## RabbitMQ
+
+With `RABBITMQ_URL` set (compose does it), the service reads `song.ingested` and answers with `song.analyzed`. Without it, only the HTTP API runs. The backend creates the queues; until then the service retries every 5 seconds.
+
+| Message | Body |
+|---|---|
+| `song.ingested` (in) | `{"songId": "…", "lines": [{"index": 0, "text": "…"}]}` |
+| `song.analyzed` (out) | `{"songId": "…", "model": "…", "modelVersion": "…", "lines": [{"index": 0, "tokens": […]}]}`, tokens as below |
+
+A song it can't analyse goes to the `lyricsync.dead` exchange with the reason in the `x-failure-reason` header, and the backend shows that to the admin.
 
 ## API
 

@@ -5,6 +5,7 @@ description = "Analyses German lyric lines with spaCy: tokens, lemmas and parts 
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "aio-pika>=10.2.8",
     "de-core-news-md",
     "fastapi>=0.165,<0.166",
     "spacy>=3.8,<3.9",
