@@ -14,6 +14,7 @@ import de.anashabib.lyricsync.catalog.domain.validation.AudioValidator;
 import de.anashabib.lyricsync.catalog.domain.validation.LrcValidator;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -35,6 +36,7 @@ public class IngestSongService implements IngestSongUseCase {
     private final ArtistRepositoryPort artistRepositoryPort;
     private final SongRepositoryPort songRepositoryPort;
     private final TransactionOperations transaction; // a TransactionTemplate in the running app
+    private final ApplicationEventPublisher events;
 
     @Override
     public IngestResult ingest(IngestSongCommand command) {
@@ -74,12 +76,14 @@ public class IngestSongService implements IngestSongUseCase {
         try {
             Song saved = transaction.execute(status -> {
                 UUID artistId = resolveArtist(command.artistName()).id();
-                // a draft until the analysis pipeline exists; BE-4.4 submits it for analysis (PROCESSING)
                 Song song = Song.draft(
                         uniqueSlugFor(command.title()), command.title().strip(), artistId, level,
                         command.durationMs(), licenseType, command.licenseNote().strip(), audioKey,
-                        toSongLines(parsed));
-                return songRepositoryPort.save(song);
+                        toSongLines(parsed)).submitForAnalysis();
+                Song stored = songRepositoryPort.save(song);
+                // stored in the outbox by this same transaction: no song without its message, and no message without its song
+                events.publishEvent(SongAnalysisService.ingested(stored));
+                return stored;
             });
             return new IngestResult.Success(saved);
         } catch (RuntimeException e) {

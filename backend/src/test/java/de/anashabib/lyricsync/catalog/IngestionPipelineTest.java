@@ -1,0 +1,242 @@
+package de.anashabib.lyricsync.catalog;
+
+import de.anashabib.lyricsync.TestcontainersConfiguration;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.modulith.events.IncompleteEventPublications;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Upload → RabbitMQ → tokens, with a real broker and database. The test plays the nlp-service. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class IngestionPipelineTest {
+
+    private static final String TO_NLP = "nlp.song-ingested";
+    private static final Duration PATIENCE = Duration.ofSeconds(20);
+
+    @TempDir
+    static Path audioRoot;
+
+    @DynamicPropertySource
+    static void storeAudioInATempDir(DynamicPropertyRegistry registry) {
+        registry.add("app.storage.audio-root", audioRoot::toString);
+    }
+
+    @Autowired MockMvc mockMvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired JsonMapper json;
+    @Autowired RabbitTemplate rabbit;
+    @Autowired RabbitMQContainer broker;
+    @Autowired IncompleteEventPublications outbox;
+
+    @Test
+    void anUploadedSongComesBackWithItsTokens() throws Exception {
+        UUID song = upload("Ich rufe an");
+
+        JsonNode sent = receive(song);
+        assertThat(sent.at("/lines")).hasSize(2); // the instrumental line isn't sent
+        assertThat(sent.at("/lines/0/text").asString()).isEqualTo("Ich rufe dich an");
+        assertThat(sent.at("/lines/1/index").asInt()).isEqualTo(2);
+        await().atMost(PATIENCE).untilAsserted(() -> assertThat(waitingInOutbox()).isZero());
+
+        answer(analysed(song));
+        awaitStatus(song, "READY_FOR_REVIEW");
+
+        assertThat(jdbc.queryForList("""
+                SELECT t.surface || ' ' || t.lemma || ' ' || t.char_start || '-' || t.char_end
+                       || coalesce(' ' || t.separable_lemma || ' with ' || p.surface, '')
+                FROM catalog.token t
+                JOIN catalog.song_line l ON l.id = t.line_id
+                LEFT JOIN catalog.token p ON p.id = t.partner_token_id
+                WHERE l.song_id = ? ORDER BY l.line_index, t.token_index""", String.class, song))
+                .containsExactly("Ich ich 0-3", "rufe rufen 4-8 anrufen with an", "an an 14-16 anrufen with rufe",
+                        "Haus Haus 0-4");
+        assertThat(jdbc.queryForObject("""
+                SELECT morph ->> 'Gender' FROM catalog.token WHERE surface = 'Haus' AND line_id IN
+                (SELECT id FROM catalog.song_line WHERE song_id = ?)""", String.class, song)).isEqualTo("Neut");
+
+        answer(analysed(song)); // RabbitMQ may deliver a message twice
+        answer(analysed(UUID.randomUUID())); // and a song may be gone
+        await().during(Duration.ofSeconds(2)).atMost(PATIENCE).untilAsserted(() -> {
+            assertThat(tokens(song)).isEqualTo(4);
+            assertThat(statusOf(song)).isEqualTo("READY_FOR_REVIEW");
+        });
+    }
+
+    @Test
+    void aFailedSongShowsWhyAndCanBeAnalysedAgain() throws Exception {
+        UUID song = upload("Kaputtes Lied");
+        Message sent = receiveMessage();
+        // what the nlp-service does with a song it can't analyse
+        rabbit.send("lyricsync.dead", "song.ingested", MessageBuilder.fromClonedMessage(sent)
+                .setHeader("x-failure-reason", "Line 2 is too long").build());
+
+        awaitStatus(song, "FAILED");
+        mockMvc.perform(get("/api/admin/songs/" + song))
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.failureReason").value("Line 2 is too long"));
+
+        // leftovers from an earlier analysis must not survive the next one
+        jdbc.update("""
+                INSERT INTO catalog.token (id, line_id, token_index, surface, lemma, part_of_speech, morph, char_start, char_end)
+                SELECT gen_random_uuid(), id, 7, 'alt', 'alt', 'ADJ', '{}', 0, 3 FROM catalog.song_line WHERE song_id = ?
+                """, song);
+        mockMvc.perform(post("/api/admin/songs/" + song + "/analyze"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("PROCESSING"))
+                .andExpect(jsonPath("$.failureReason").doesNotExist());
+        mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isConflict());
+
+        receive(song);
+        answer(analysed(song));
+        awaitStatus(song, "READY_FOR_REVIEW");
+        assertThat(tokens(song)).isEqualTo(4);
+    }
+
+    @Test
+    void aSongThatKillsTheNlpServiceIsNotTriedForever() throws Exception {
+        UUID song = upload("Absturz");
+
+        var factory = ((CachingConnectionFactory) rabbit.getConnectionFactory()).getRabbitConnectionFactory();
+        await().atMost(PATIENCE).pollInterval(Duration.ofMillis(200)).until(() -> {
+            try (var connection = factory.newConnection()) {
+                connection.createChannel().basicGet(TO_NLP, false); // taken, never acknowledged: a crash
+            }
+            return "FAILED".equals(statusOf(song));
+        });
+
+        assertThat(reasonOf(song)).isEqualTo("The word analysis stopped unexpectedly, several times in a row");
+    }
+
+    @Test
+    void anAnalysisOfAnotherTextFailsTheSong() throws Exception {
+        UUID song = upload("Falscher Text");
+        receive(song);
+
+        answer(analysed(song).replace("\"rufe\"", "\"rief\""));
+
+        awaitStatus(song, "FAILED");
+        assertThat(reasonOf(song)).isEqualTo("The word analysis doesn't fit the song: Line 0 doesn't have 'rief' at 4");
+        assertThat(tokens(song)).isZero();
+    }
+
+    @Test
+    void anUploadWhileRabbitMqIsDownIsSentLater() throws Exception {
+        broker.execInContainer("rabbitmqctl", "stop_app");
+        UUID song;
+        try {
+            song = upload("Funkstille"); // still 201: the message waits in the outbox
+            assertThat(waitingInOutbox()).isPositive();
+        } finally {
+            broker.execInContainer("rabbitmqctl", "start_app");
+            broker.execInContainer("rabbitmqctl", "await_startup");
+        }
+
+        await().atMost(Duration.ofSeconds(60)).ignoreExceptions().untilAsserted(() -> {
+            outbox.resubmitIncompletePublicationsOlderThan(Duration.ZERO); // OutboxConfig does this every minute
+            assertThat(waitingInOutbox()).isZero();
+        });
+        assertThat(receive(song).at("/lines")).hasSize(2);
+    }
+
+    private UUID upload(String title) throws Exception {
+        String body = mockMvc.perform(multipart("/api/admin/songs")
+                        .file(new MockMultipartFile("audio", "song.mp3", "audio/mpeg",
+                                ("ID3" + title).getBytes(StandardCharsets.UTF_8)))
+                        .param("lrcText", "[00:01.00]Ich rufe dich an\n[00:05.00]\n[00:09.00]Haus")
+                        .param("title", title)
+                        .param("artistName", "Traditional")
+                        .param("licenseType", "public_domain")
+                        .param("licenseNote", "Public domain, Wikisource")
+                        .param("durationMs", "60000"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PROCESSING"))
+                .andReturn().getResponse().getContentAsString();
+        return UUID.fromString(json.readTree(body).get("id").asString());
+    }
+
+    private JsonNode receive(UUID song) {
+        JsonNode message = json.readTree(receiveMessage().getBody());
+        assertThat(message.get("songId").asString()).isEqualTo(song.toString());
+        return message;
+    }
+
+    private Message receiveMessage() {
+        Message message = rabbit.receive(TO_NLP, PATIENCE.toMillis());
+        assertThat(message).as("a message for the nlp-service").isNotNull();
+        return message;
+    }
+
+    /** As the nlp-service sends it: plain JSON, no Java type headers. */
+    private void answer(String body) {
+        rabbit.send("lyricsync", "song.analyzed", MessageBuilder
+                .withBody(body.getBytes(StandardCharsets.UTF_8)).setContentType("application/json").build());
+    }
+
+    private static String analysed(UUID song) {
+        return """
+                {"songId": "%s", "model": "de_core_news_md", "modelVersion": "3.8.0", "lines": [
+                  {"index": 0, "tokens": [
+                    {"index": 0, "text": "Ich", "start": 0, "end": 3, "lemma": "ich", "pos": "PRON", "morph": {},
+                     "partnerIndex": null, "separableLemma": null},
+                    {"index": 1, "text": "rufe", "start": 4, "end": 8, "lemma": "rufen", "pos": "VERB",
+                     "morph": {"Tense": "Pres"}, "partnerIndex": 2, "separableLemma": "anrufen"},
+                    {"index": 2, "text": "an", "start": 14, "end": 16, "lemma": "an", "pos": "ADP", "morph": {},
+                     "partnerIndex": 1, "separableLemma": "anrufen"}]},
+                  {"index": 2, "tokens": [
+                    {"index": 0, "text": "Haus", "start": 0, "end": 4, "lemma": "Haus", "pos": "NOUN",
+                     "morph": {"Gender": "Neut"}, "partnerIndex": null, "separableLemma": null}]}]}
+                """.formatted(song);
+    }
+
+    private void awaitStatus(UUID song, String expected) {
+        await().atMost(PATIENCE).untilAsserted(() -> assertThat(statusOf(song)).isEqualTo(expected));
+    }
+
+    private String statusOf(UUID song) {
+        return jdbc.queryForObject("SELECT status FROM catalog.song WHERE id = ?", String.class, song);
+    }
+
+    private String reasonOf(UUID song) {
+        return jdbc.queryForObject("SELECT failure_reason FROM catalog.song WHERE id = ?", String.class, song);
+    }
+
+    private int tokens(UUID song) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM catalog.token t JOIN catalog.song_line l ON l.id = t.line_id WHERE l.song_id = ?
+                """, Integer.class, song);
+    }
+
+    private int waitingInOutbox() {
+        return jdbc.queryForObject("SELECT count(*) FROM events.event_publication", Integer.class);
+    }
+}

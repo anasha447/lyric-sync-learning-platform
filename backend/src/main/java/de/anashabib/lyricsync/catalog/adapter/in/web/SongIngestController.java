@@ -5,14 +5,18 @@ import de.anashabib.lyricsync.catalog.adapter.in.web.dto.SongResponse;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/admin/songs")
@@ -20,6 +24,7 @@ import java.net.URI;
 public class SongIngestController {
 
     private final IngestSongUseCase ingestSongUseCase;
+    private final ManageSongUseCase manageSong;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> ingest(@Valid @ModelAttribute IngestSongRequest request) throws IOException {
@@ -33,6 +38,27 @@ public class SongIngestController {
             case IngestResult.ValidationFailure failure ->
                     ResponseEntity.of(ApiExceptionHandler.songRejected(failure.errors())).build();
         };
+    }
+
+    /** Where the song is in its analysis, and why it failed if it did. */
+    @GetMapping("/{id}")
+    public SongResponse get(@PathVariable UUID id) {
+        return manageSong.find(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
+    }
+
+    /** Sends a draft or failed song for analysis (again). The result comes later, so 202. */
+    @PostMapping("/{id}/analyze")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SongResponse analyze(@PathVariable UUID id) {
+        try {
+            return manageSong.analyze(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
+    }
+
+    private static ResponseStatusException notFound(UUID id) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No song with id " + id);
     }
 
     private IngestSongCommand toCommand(IngestSongRequest request) throws IOException {

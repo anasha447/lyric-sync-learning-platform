@@ -56,7 +56,7 @@ class SongIngestionEndToEndTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.slug").value("haenschen-klein"))
-                .andExpect(jsonPath("$.status").value("DRAFT"));
+                .andExpect(jsonPath("$.status").value("PROCESSING"));
 
         assertThat(audioRoot.resolve(AudioKey.ofMp3(audio).value())).exists();
         assertThat(countSongs("haenschen-klein")).isOne();

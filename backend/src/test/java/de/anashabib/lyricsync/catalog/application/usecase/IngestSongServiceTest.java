@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
+import de.anashabib.lyricsync.catalog.SongIngested;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
@@ -21,11 +22,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.support.TransactionOperations;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,6 +45,7 @@ class IngestSongServiceTest {
     @Mock AudioStoragePort audioStoragePort;
     @Mock ArtistRepositoryPort artistRepositoryPort;
     @Mock SongRepositoryPort songRepositoryPort;
+    @Mock ApplicationEventPublisher events;
 
     private IngestSongService useCase;
 
@@ -50,7 +54,8 @@ class IngestSongServiceTest {
         useCase = new IngestSongService(
                 new LrcTextDecoder(), new LrcParser(), new LrcValidator(), new AudioValidator(), // real — pure, already tested
                 audioStoragePort, artistRepositoryPort, songRepositoryPort,  // mocked — I/O boundaries
-                TransactionOperations.withoutTransaction()                  // the real one is tested end to end
+                TransactionOperations.withoutTransaction(),                  // the real one is tested end to end
+                events
         );
     }
 
@@ -65,7 +70,8 @@ class IngestSongServiceTest {
 
         assertThat(result).isInstanceOf(IngestResult.Success.class);
         Song saved = ((IngestResult.Success) result).song();
-        assertThat(saved.status()).isEqualTo(SongStatus.DRAFT);
+        assertThat(saved.status()).isEqualTo(SongStatus.PROCESSING);
+        verify(events).publishEvent(new SongIngested(saved.id(), List.of(new SongIngested.Line(0, saved.lines().getFirst().rawText()))));
         assertThat(saved.slug()).isEqualTo(new Slug("test-song"));
         assertThat(saved.cefrLevel()).isEqualTo(CefrLevel.A2);
         assertThat(saved.licenseNote()).isEqualTo("Public domain, Wikisource");
