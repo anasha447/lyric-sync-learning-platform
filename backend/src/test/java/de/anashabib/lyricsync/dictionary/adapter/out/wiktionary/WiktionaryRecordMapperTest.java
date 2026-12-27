@@ -100,6 +100,19 @@ class WiktionaryRecordMapperTest {
         assertThat(formsOf(headword("der", PartOfSpeech.DETERMINER, null))).contains("der", "die", "das", "dem", "den");
     }
 
+    @Test
+    void aContractionIsAWordOfItsOwn() {
+        assertThat(headword("am", PartOfSpeech.CONTRACTION, null).entry().meanings()).first().asString()
+                .startsWith("contraction of an").contains("dem");
+        assertThat(headword("im", PartOfSpeech.CONTRACTION, null).entry().meanings()).first().asString().contains("in the");
+    }
+
+    @Test
+    void anAbbreviationIsNotAFormOfItsFirstWord() {
+        // usw. = "und so weiter", which is no spelling of "und"
+        assertThat(WORDS).filteredOn(Variant.class::isInstance).noneMatch(word -> ((Variant) word).lemma().equals("und"));
+    }
+
     // --- helpers ---
 
     private static Headword headword(String lemma, PartOfSpeech pos, Gender gender) {

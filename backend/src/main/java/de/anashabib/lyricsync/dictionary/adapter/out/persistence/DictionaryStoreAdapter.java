@@ -161,14 +161,18 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
                 GROUP BY s.form, e.id
                 ON CONFLICT (form, entry_id) DO NOTHING
                 """, SEPARATOR);
-        // a variant doesn't say which gender it means, so it leads to every entry with that lemma
+        // A variant doesn't say which entry it means: "Tore, plural of Tor" fits das Tor (gate), not der Tor
+        // (fool). If an inflection table has already placed the form, that wins; if not, it leads to them all.
         jdbc.update("""
                 INSERT INTO dictionary.dictionary_form (form, entry_id, tags)
                 SELECT s.form, e.id,
                        string_to_array(CASE WHEN count(DISTINCT s.tags) = 1 THEN min(s.tags) ELSE '' END, ?)
                 FROM staged_form s
                 JOIN dictionary.dictionary_entry e ON e.lemma = s.lemma AND e.part_of_speech = s.part_of_speech
-                WHERE s.is_variant
+                WHERE s.is_variant AND NOT EXISTS (
+                    SELECT FROM dictionary.dictionary_form placed
+                    JOIN dictionary.dictionary_entry same ON same.id = placed.entry_id
+                    WHERE placed.form = s.form AND same.lemma = s.lemma AND same.part_of_speech = s.part_of_speech)
                 GROUP BY s.form, e.id
                 ON CONFLICT (form, entry_id) DO NOTHING
                 """, SEPARATOR);

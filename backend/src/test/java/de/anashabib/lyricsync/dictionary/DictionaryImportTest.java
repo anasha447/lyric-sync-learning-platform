@@ -59,6 +59,14 @@ class DictionaryImportTest {
     }
 
     @Test
+    void aPluralLeadsOnlyToTheNounItBelongsTo() {
+        importDictionary.importFrom(SAMPLE);
+        // das Tor (gate) has the plural Tore, der Tor (fool) has Toren
+        assertThat(gendersFor("Tore")).containsExactly("NEUTER");
+        assertThat(gendersFor("Toren")).contains("MASCULINE");
+    }
+
+    @Test
     void theThreeBandsStayThreeEntries() {
         importDictionary.importFrom(SAMPLE);
         assertThat(jdbc.queryForList("""
@@ -130,6 +138,13 @@ class DictionaryImportTest {
                 JOIN dictionary.dictionary_entry e ON e.id = f.entry_id
                 WHERE lower(f.form) = lower(?) ORDER BY e.lemma
                 """, String.class, word);
+    }
+
+    private List<String> gendersFor(String noun) {
+        return jdbc.queryForList("""
+                SELECT e.gender FROM dictionary.dictionary_form f
+                JOIN dictionary.dictionary_entry e ON e.id = f.entry_id WHERE f.form = ?
+                """, String.class, noun);
     }
 
     private List<Map<String, Object>> everything() {

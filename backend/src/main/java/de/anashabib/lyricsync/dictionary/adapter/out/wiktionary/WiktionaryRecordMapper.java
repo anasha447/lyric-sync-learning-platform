@@ -47,6 +47,11 @@ final class WiktionaryRecordMapper {
     /** Meanings a learner rarely needs, so they go after the others. */
     private static final Set<String> UNUSUAL = Set.of("obsolete", "archaic", "dated", "historical", "rare", "uncommon");
 
+    private static final Set<String> SHORTENED = Set.of("abbreviation", "initialism", "acronym");
+
+    // some base forms carry a note: "laufen 'to run'", "Fall n"
+    private static final Pattern NOTE_AFTER_LEMMA = Pattern.compile("\\s+(['\"“‘(].*|[mfnp])$");
+
     // "Joghurt (Germany) m or (Austria) n (strong, …)": the first gender after the word, without the notes
     private static final Pattern NOTE = Pattern.compile("\\([^()]*\\)");
     private static final Pattern GENDER = Pattern.compile("^\\s*([mfn])\\b");
@@ -63,13 +68,13 @@ final class WiktionaryRecordMapper {
         }
 
         List<SourceWord> words = new ArrayList<>();
-        List<String> meanings = meanings(record);
+        List<String> meanings = meanings(record, partOfSpeech);
         if (!meanings.isEmpty()) {
             Gender gender = partOfSpeech.hasGender() ? gender(record, word) : null;
             words.add(new Headword(new DictionaryEntry(word, partOfSpeech, gender, meanings),
                     forms(record, word, Set.of())));
         }
-        variantTargets(record).forEach((lemma, tags) -> {
+        variantTargets(record, partOfSpeech).forEach((lemma, tags) -> {
             if (!lemma.equals(word)) {
                 // a word with its own meanings keeps its own forms; otherwise they belong to the other word too
                 List<WordForm> forms = meanings.isEmpty()
@@ -81,12 +86,12 @@ final class WiktionaryRecordMapper {
         return words;
     }
 
-    private static List<String> meanings(JsonNode record) {
+    private static List<String> meanings(JsonNode record, PartOfSpeech partOfSpeech) {
         Set<String> usual = new LinkedHashSet<>();
         Set<String> unusual = new LinkedHashSet<>();
         for (JsonNode sense : record.path("senses")) {
             JsonNode glosses = sense.path("glosses");
-            if (glosses.isEmpty() || sense.has("form_of") || sense.has("alt_of")) {
+            if (glosses.isEmpty() || pointsElsewhere(sense, partOfSpeech)) {
                 continue;
             }
             // nested glosses go from general to specific: ["abrupt", "sudden, unforeseen"]
@@ -99,15 +104,27 @@ final class WiktionaryRecordMapper {
         return List.copyOf(usual);
     }
 
+    /**
+     * Whether the sense only sends the reader to another word. A contraction or abbreviation does that
+     * too, but there the explanation is the meaning: am is "contraction of an + dem".
+     */
+    private static boolean pointsElsewhere(JsonNode sense, PartOfSpeech partOfSpeech) {
+        return (sense.has("form_of") || sense.has("alt_of"))
+                && partOfSpeech != PartOfSpeech.CONTRACTION
+                && tags(sense).stream().noneMatch(SHORTENED::contains);
+    }
+
     /** The words this record is only a form or an alternative spelling of, with the grammar given for it. */
-    private static Map<String, Set<String>> variantTargets(JsonNode record) {
+    private static Map<String, Set<String>> variantTargets(JsonNode record, PartOfSpeech partOfSpeech) {
         Map<String, Set<String>> targets = new LinkedHashMap<>();
         for (JsonNode sense : record.path("senses")) {
+            if (!pointsElsewhere(sense, partOfSpeech)) {
+                continue;
+            }
             for (String field : List.of("form_of", "alt_of")) {
                 for (JsonNode target : sense.path(field)) {
-                    // some carry a note: "laufen 'to run'", "Fall n"
-                    String lemma = target.path("word").asString("").strip().split(" ", 2)[0];
-                    if (!lemma.isEmpty()) {
+                    String lemma = NOTE_AFTER_LEMMA.matcher(target.path("word").asString("").strip()).replaceFirst("");
+                    if (!lemma.isEmpty() && !lemma.contains(" ")) {
                         targets.merge(lemma, tags(sense), WiktionaryRecordMapper::common);
                     }
                 }
