@@ -15,7 +15,7 @@ uv run uvicorn nlp.main:app --reload   # http://localhost:8000/docs
 
 ## RabbitMQ
 
-With `RABBITMQ_URL` set (compose does it), the service reads `song.ingested` and answers with `song.analyzed`. Without it, only the HTTP API runs. The backend creates the queues; until then the service retries every 5 seconds.
+With `RABBITMQ_HOST`, `RABBITMQ_USER` and `RABBITMQ_PASSWORD` set (compose does it), the service reads `song.ingested` and answers with `song.analyzed`. Without it, only the HTTP API runs. The backend creates the queues; until then the service retries every 5 seconds.
 
 | Message | Body |
 |---|---|

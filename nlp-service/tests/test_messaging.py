@@ -100,3 +100,11 @@ def test_keeps_the_message_when_the_answer_cannot_be_sent(german):
         handle(german, message, results=Exchange(fails=True))
 
     assert not message.acked  # RabbitMQ delivers it again
+
+
+def test_connects_only_when_a_broker_is_configured():
+    env = {"RABBITMQ_HOST": "mq", "RABBITMQ_USER": "me", "RABBITMQ_PASSWORD": "p@ss/w:rd"}
+
+    assert messaging.Broker.from_env({}) is None
+    assert messaging.Broker.from_env(env).password == "p@ss/w:rd"
+    assert "p@ss" not in repr(messaging.Broker.from_env(env))  # never in a log

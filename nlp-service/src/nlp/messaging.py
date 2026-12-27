@@ -5,6 +5,8 @@ The backend creates the exchanges and queues (IngestionMessagingConfig.java); th
 
 import asyncio
 import logging
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 import aio_pika
 from aio_pika.abc import AbstractExchange, AbstractIncomingMessage
@@ -25,11 +27,33 @@ RECONNECT_AFTER_SECONDS = 5
 log = logging.getLogger("uvicorn.error")
 
 
-async def consume_forever(url: str, nlp: Language) -> None:
+@dataclass(frozen=True)
+class Broker:
+    """Separate values, not a URL: a password may contain any character."""
+
+    host: str
+    port: int
+    user: str
+    password: str = field(repr=False)
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "Broker | None":
+        """None without RABBITMQ_HOST: then only the HTTP API runs."""
+        if not env.get("RABBITMQ_HOST"):
+            return None
+        return cls(
+            host=env["RABBITMQ_HOST"],
+            port=int(env.get("RABBITMQ_PORT", "5672")),
+            user=env["RABBITMQ_USER"],
+            password=env["RABBITMQ_PASSWORD"],
+        )
+
+
+async def consume_forever(broker: Broker, nlp: Language) -> None:
     """Starts over after any trouble: RabbitMQ restarting, or the backend not having created the queue yet."""
     while True:
         try:
-            await _consume(url, nlp)
+            await _consume(broker, nlp)
         except Exception as error:
             log.warning(
                 "RabbitMQ: %s: %s; trying again in %s s", type(error).__name__, error, RECONNECT_AFTER_SECONDS
@@ -37,8 +61,11 @@ async def consume_forever(url: str, nlp: Language) -> None:
         await asyncio.sleep(RECONNECT_AFTER_SECONDS)
 
 
-async def _consume(url: str, nlp: Language) -> None:
-    async with await aio_pika.connect(url, timeout=10) as connection:
+async def _consume(broker: Broker, nlp: Language) -> None:
+    connection = await aio_pika.connect(
+        host=broker.host, port=broker.port, login=broker.user, password=broker.password, timeout=10
+    )
+    async with connection:
         channel = await connection.channel()  # with publisher confirms: publish() waits for RabbitMQ's yes
         await channel.set_qos(prefetch_count=1)
         results = await channel.get_exchange(EXCHANGE)

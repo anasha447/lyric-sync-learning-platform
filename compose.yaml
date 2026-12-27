@@ -100,7 +100,9 @@ services:
     build: ./nlp-service
     profiles: [app]
     environment:
-      RABBITMQ_URL: amqp://lyricsync:${RABBITMQ_PASSWORD:-local_dev_only}@rabbitmq:5672/
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local_dev_only}
     depends_on:
       rabbitmq:
         condition: service_healthy

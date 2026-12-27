@@ -1,4 +1,4 @@
-"""Entry point. Songs arrive through RabbitMQ (nlp.messaging) when RABBITMQ_URL is set;
+"""Entry point. Songs arrive through RabbitMQ (nlp.messaging) when RABBITMQ_HOST is set;
 `/analyze` runs the same analysis over HTTP for tests and debugging; Traefik has no route to it."""
 
 import asyncio
@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Request
 from spacy.language import Language
 
 from nlp.analysis import analyse_lines
-from nlp.messaging import consume_forever
+from nlp.messaging import Broker, consume_forever
 from nlp.models import AnalyzeRequest, AnalyzeResponse, Health
 from nlp.pipeline import MODEL, load_pipeline
 
@@ -20,11 +20,11 @@ from nlp.pipeline import MODEL, load_pipeline
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Loading takes a few seconds and ~150 MB: once per process, never per request.
     app.state.nlp = load_pipeline()
-    url = os.environ.get("RABBITMQ_URL")
-    if not url:
+    broker = Broker.from_env(os.environ)
+    if broker is None:
         yield
         return
-    consumer = asyncio.create_task(consume_forever(url, app.state.nlp))
+    consumer = asyncio.create_task(consume_forever(broker, app.state.nlp))
     yield
     consumer.cancel()  # a song in progress isn't acknowledged, so RabbitMQ hands it out again
     with suppress(asyncio.CancelledError):
