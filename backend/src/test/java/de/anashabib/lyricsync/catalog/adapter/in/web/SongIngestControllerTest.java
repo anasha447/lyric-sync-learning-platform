@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
 import de.anashabib.lyricsync.catalog.domain.model.*;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
@@ -16,6 +17,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
@@ -23,7 +26,9 @@ import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +39,7 @@ class SongIngestControllerTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean IngestSongUseCase ingestSongUseCase;
+    @MockitoBean ManageSongUseCase manageSong;
 
     @Test
     void returns201WithTheSongAndWhereItLives() throws Exception {
@@ -52,6 +58,26 @@ class SongIngestControllerTest {
                 .andExpect(jsonPath("$.version").value(0))
                 .andExpect(jsonPath("$.lines[0].text").value("Sie ist ein Model"))
                 .andExpect(jsonPath("$.lines[0].startMs").value(15_260));
+    }
+
+    @Test
+    void returns404ForAnUnknownSong() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(manageSong.find(id)).thenReturn(Optional.empty());
+        when(manageSong.analyze(id)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/admin/songs/" + id)).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/admin/songs/" + id + "/analyze")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void returns409WhenTheSongCannotBeAnalysedNow() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(manageSong.analyze(id)).thenThrow(new IllegalStateException("Not allowed while the song is PUBLISHED"));
+
+        mockMvc.perform(post("/api/admin/songs/" + id + "/analyze"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Not allowed while the song is PUBLISHED"));
     }
 
     @Test

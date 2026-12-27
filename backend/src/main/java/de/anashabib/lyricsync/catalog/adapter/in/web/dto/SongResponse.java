@@ -20,6 +20,7 @@ public record SongResponse(
         String level,
         int durationMs,
         String status,
+        String failureReason,
         String licenseType,
         String licenseNote,
         String audioKey,
@@ -36,7 +37,7 @@ public record SongResponse(
         return new SongResponse(
                 song.id(), song.slug().value(), song.title(), song.artistId(), song.languageCode(),
                 song.cefrLevel() == null ? null : song.cefrLevel().name(), song.durationMs(),
-                song.status().name(), song.licenseType().dbValue(), song.licenseNote(), song.audioKey().value(),
+                song.status().name(), song.failureReason(), song.licenseType().dbValue(), song.licenseNote(), song.audioKey().value(),
                 song.version(), song.lines().stream().map(Line::from).toList());
     }
 }

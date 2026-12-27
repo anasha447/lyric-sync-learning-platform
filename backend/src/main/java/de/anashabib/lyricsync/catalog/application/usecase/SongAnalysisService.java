@@ -1,0 +1,83 @@
+package de.anashabib.lyricsync.catalog.application.usecase;
+
+import de.anashabib.lyricsync.catalog.SongIngested;
+import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
+import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
+import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
+import de.anashabib.lyricsync.catalog.domain.model.Song;
+import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
+import de.anashabib.lyricsync.catalog.domain.model.SongLine;
+import de.anashabib.lyricsync.catalog.domain.model.SongStatus;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class SongAnalysisService implements ManageSongUseCase, RecordAnalysisUseCase {
+
+    private final SongRepositoryPort songs;
+    private final TokenRepositoryPort tokens;
+    private final ApplicationEventPublisher events;
+
+    @Override
+    public Optional<Song> find(UUID id) {
+        return songs.findById(id);
+    }
+
+    @Override
+    @Transactional
+    public Optional<Song> analyze(UUID id) {
+        return songs.findById(id).map(song -> {
+            Song submitted = songs.save(song.submitForAnalysis());
+            events.publishEvent(ingested(submitted));
+            return submitted;
+        });
+    }
+
+    @Override
+    @Transactional
+    public void succeeded(SongAnalysis analysis) {
+        beingAnalysed(analysis.songId()).ifPresent(song -> {
+            analysis.requireFits(song);
+            tokens.replace(song, analysis);
+            songs.save(song.analysisSucceeded());
+            log.info("Song {} analysed", song.slug().value());
+        });
+    }
+
+    @Override
+    @Transactional
+    public void failed(UUID songId, String reason) {
+        beingAnalysed(songId).ifPresent(song -> {
+            songs.save(song.analysisFailed(reason));
+            log.warn("Analysing song {} failed: {}", song.slug().value(), reason);
+        });
+    }
+
+    private Optional<Song> beingAnalysed(UUID songId) {
+        Optional<Song> song = songs.findById(songId).filter(s -> s.status() == SongStatus.PROCESSING);
+        if (song.isEmpty()) {
+            log.info("Ignoring an analysis for song {}, which isn't waiting for one", songId);
+        }
+        return song;
+    }
+
+    static SongIngested ingested(Song song) {
+        return new SongIngested(song.id(), song.lines().stream()
+                .filter(line -> !line.instrumental())
+                .map(SongAnalysisService::toAnalyse)
+                .toList());
+    }
+
+    private static SongIngested.Line toAnalyse(SongLine line) {
+        return new SongIngested.Line(line.lineIndex(), line.rawText());
+    }
+}

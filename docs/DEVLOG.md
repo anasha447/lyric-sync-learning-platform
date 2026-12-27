@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-28 — BE-4.4: Ingestion pipeline over RabbitMQ
+
+- An upload is now PROCESSING: the song and its `SongIngested` event are saved in one transaction (Spring Modulith's outbox), sent to the nlp-service, and the tokens come back into `catalog.token` (V7), which makes the song READY_FOR_REVIEW
+- Analysing again replaces a song's tokens; duplicate or late results are ignored
+- Before saving, every token is checked against its line: the text must be exactly where the token says
+- Failures end in FAILED with a reason: a song the nlp-service can't read, one that crashes it three times (quorum queue delivery limit), or a result that doesn't fit the song. A copy of the message stays in `ingestion.dead-letters` for 14 days
+- Added beyond the ticket: `GET /api/admin/songs/{id}` and `POST /api/admin/songs/{id}/analyze` (try again, also for songs uploaded before this)
+- RabbitMQ down during an upload: still 201, the message is sent when it returns. Checked with the real nlp-service and a RabbitMQ restart
+- The end-to-end CI job now runs the nlp-service too, so the seeded song goes through the whole chain
+
+**Branch:** `feature/BE-4.4-ingestion-pipeline`
+
+---
+
 ## 2026-12-28 — BE-4.3: Dictionary module and Wiktionary import
 
 - New `dictionary` module with its own schema (V6): entries (lemma, part of speech, gender, meanings) and forms (every spelling that leads to an entry, with the grammar that always holds for it)

@@ -61,6 +61,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/lyricsync
       DB_USER: lyricsync
       DB_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local_dev_only}
       AUDIO_STORAGE_ROOT: /data/audio
       STORAGE_TYPE: ${STORAGE_TYPE:-local}
       STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-http://localhost/media}
@@ -73,6 +76,8 @@ services:
       - audio_data:/data/audio
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
@@ -94,6 +99,13 @@ services:
     image: ghcr.io/anasha447/lyricsync-nlp:${NLP_TAG:-main}
     build: ./nlp-service
     profiles: [app]
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local_dev_only}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     # internal only: no Traefik route. Published on localhost for its /docs while developing.
     ports:
       - "127.0.0.1:${NLP_PORT:-8001}:8000"

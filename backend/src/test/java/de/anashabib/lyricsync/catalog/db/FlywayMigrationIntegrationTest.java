@@ -1,16 +1,14 @@
 package de.anashabib.lyricsync.catalog.db;
 
+import de.anashabib.lyricsync.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.List;
 import java.util.UUID;
@@ -18,13 +16,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@Testcontainers
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class FlywayMigrationIntegrationTest {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
     JdbcTemplate jdbcTemplate;
@@ -40,7 +34,7 @@ class FlywayMigrationIntegrationTest {
             WHERE table_schema = 'public'
             """, String.class);
 
-        assertThat(catalogTables).containsExactlyInAnyOrder("language", "artist", "song", "song_line");
+        assertThat(catalogTables).containsExactlyInAnyOrder("language", "artist", "song", "song_line", "token");
         assertThat(publicTables).containsOnly("flyway_schema_history");
     }
 

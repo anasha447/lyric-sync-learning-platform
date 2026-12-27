@@ -218,6 +218,8 @@ POST /api/admin/songs (multipart)
 | `POST /api/progress/songs/{id}/complete` | backend | |
 | `GET /api/me/streak` | backend | |
 | `POST /api/admin/songs`, `GET /api/admin/songs` | backend | ADMIN |
+| `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED |
+| `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT or FAILED song (again), 202 |
 | `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
 | `PATCH /api/admin/tokens/{id}`, `PATCH /api/admin/lines/{id}` | backend | Fix entry / edit translation |
 | `POST /api/admin/songs/{id}/publish` | backend | Needs a level and no unmatched tokens |
@@ -265,7 +267,7 @@ No Redis while there's a single backend instance; no Hibernate second-level cach
 - `song` (id, slug — unique, title, artist_id, language_code, cefr_level, duration_ms, status, version — bumped on every update, failure_reason — only when FAILED, license_type, license_note, audio_key (`audio/<sha256>.mp3`), cover_key (`cover/<sha256>.<ext>`, optional), cover_note (optional), sync_granularity, created_at, published_at — only when PUBLISHED)
 - `song_line` (id, song_id, line_index, raw_text, start_ms, end_ms > start_ms, is_instrumental, contextual_translation, cultural_note)
 - Every rule the domain enforces is also a database constraint, so a bug or a manual SQL fix can't store a song the code would refuse.
-- `token` (id, line_id, token_index, surface, lemma, pos, gender, morph, char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)
+- `token` (id, line_id, token_index, surface, lemma, part_of_speech, morph (jsonb; holds this occurrence's gender), char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)
 
 **dictionary**
 - `dictionary_entry` (id, lemma, pos, gender, meanings, source = wiktionary | manual | deepl)

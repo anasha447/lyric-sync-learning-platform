@@ -43,6 +43,17 @@ async function waitForApi() {
   throw new Error(`The backend at ${API} didn't come up`);
 }
 
+/** The upload goes through RabbitMQ to the nlp-service and back; only an analysed song can be published. */
+async function analysed(id) {
+  for (let i = 0; i < 60; i++) {
+    const { status, failureReason } = await (await fetch(`${API}/api/admin/songs/${id}`)).json();
+    if (status === "READY_FOR_REVIEW") return;
+    if (status === "FAILED") throw new Error(`Analysing the test song failed: ${failureReason}`);
+    await new Promise((r) => setTimeout(r, 1_000));
+  }
+  throw new Error("The test song wasn't analysed within a minute; is the nlp service running?");
+}
+
 let slug = sql(`SELECT slug FROM catalog.song WHERE title = '${TITLE}' AND status = 'PUBLISHED' LIMIT 1`);
 
 if (!slug) {
@@ -58,7 +69,9 @@ if (!slug) {
 
   const response = await fetch(`${API}/api/admin/songs`, { method: "POST", body: form });
   if (response.status !== 201) throw new Error(`Ingesting the test song failed: ${response.status} ${await response.text()}`);
-  slug = (await response.json()).slug;
+  const song = await response.json();
+  slug = song.slug;
+  await analysed(song.id);
 
   // There's no publish endpoint until the admin review (Sprint 6), so publish in SQL. That skips the
   // SongPublished event that clears the backend's song caches, so restart it to start them empty.
