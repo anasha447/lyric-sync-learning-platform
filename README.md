@@ -52,7 +52,7 @@ Requirements: Docker, and JDK 21 if you want to run the backend outside a contai
 
 ```bash
 cp .env.example .env                        # optional: change passwords or ports
-docker compose --profile app up -d --build  # Postgres, RabbitMQ, Traefik, backend
+docker compose --profile app up -d --build  # Postgres, RabbitMQ, Traefik, backend, nlp-service
 ```
 
 | URL | What |

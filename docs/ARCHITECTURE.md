@@ -130,7 +130,16 @@ sequenceDiagram
     end
 ```
 
-Audio goes to storage before the database transaction, so no database locks are held during slow I/O. If the process dies between the two steps, an unreferenced file is left behind; that's harmless (nothing points at it), and a later clean-up job can sweep such files. Re-delivering a message replaces the song's tokens, so the pipeline is safe to retry. Messages that keep failing land in a dead-letter queue, and the song shows FAILED with the reason.
+Audio goes to storage before the database transaction, so no database locks are held during slow I/O. If the process dies between the two steps, an unreferenced file is left behind; that's harmless (nothing points at it), and a later clean-up job can sweep such files. Re-delivering a message replaces the song's tokens, so the pipeline is safe to retry. Messages that keep failing land in a dead-letter queue, and the song shows FAILED with the reason; `POST /api/admin/songs/{id}/analyze` tries again.
+
+The outbox is Spring Modulith's `events.event_publication` table: `SongIngested` is stored in the same transaction as the song and removed once it is sent. If RabbitMQ is down, the upload still succeeds and the message is sent within about two minutes of its return. The backend declares every queue (`IngestionMessagingConfig`):
+
+| Queue | Read by | Holds |
+|---|---|---|
+| `nlp.song-ingested` | nlp-service | songs to analyse; three crashes on one song dead-letter it |
+| `catalog.song-analyzed` | backend | results |
+| `catalog.song-failed` | backend | dead letters; marks the song FAILED |
+| `ingestion.dead-letters` | nobody | a copy of each dead letter, kept 14 days to look into |
 
 ## 5. Review
 
