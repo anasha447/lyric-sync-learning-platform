@@ -16,6 +16,23 @@ spring:
     compose:
       # `./mvnw spring-boot:run` starts Postgres and RabbitMQ from the root compose file
       file: ../compose.yaml
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:lyricsync}
+    password: ${RABBITMQ_PASSWORD:local_dev_only}
+    listener:
+      simple:
+        # a short database hiccup shouldn't fail a song; after the last try the message is dead-lettered
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 1s
+          multiplier: 3
+  modulith:
+    events:
+      jdbc:
+        schema: events
+      completion-mode: delete # the outbox holds only what still has to be sent
   cache:
     # fixed names: a typo in a @Cacheable fails at startup instead of quietly creating a new cache
     cache-names: publishedSongs, publishedSongPages
