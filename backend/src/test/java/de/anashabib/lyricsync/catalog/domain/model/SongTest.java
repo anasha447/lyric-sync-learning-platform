@@ -135,6 +135,14 @@ class SongTest {
         }
 
         @Test
+        void aSongIsAnalysedAgainUntilItIsPublished() {
+            assertThat(readyForReview().submitForAnalysis().status()).isEqualTo(SongStatus.PROCESSING);
+
+            Song published = readyForReview().publish(NOW);
+            assertThatIllegalStateException().isThrownBy(published::submitForAnalysis);
+        }
+
+        @Test
         void failingNeedsAReason() {
             Song processing = TestSongs.draft().submitForAnalysis();
 

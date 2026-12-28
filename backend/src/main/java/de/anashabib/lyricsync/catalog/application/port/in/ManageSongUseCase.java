@@ -11,7 +11,7 @@ public interface ManageSongUseCase {
     Optional<Song> find(UUID id);
 
     /**
-     * Sends a draft or failed song for analysis.
+     * Sends a song that is not published for analysis (again).
      *
      * @throws IllegalStateException if it is already being analysed, or done
      */

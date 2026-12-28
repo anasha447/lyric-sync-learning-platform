@@ -27,4 +27,12 @@ public record SongLine(
                     "Line " + lineIndex + " ends at " + endMs + "ms, not after its start " + startMs + "ms");
         }
     }
+
+    public boolean needsTranslation() {
+        return !instrumental && contextualTranslation == null;
+    }
+
+    public SongLine withTranslation(String translation) {
+        return new SongLine(id, lineIndex, rawText, startMs, endMs, instrumental, translation, culturalNote);
+    }
 }

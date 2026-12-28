@@ -1,6 +1,8 @@
 package de.anashabib.lyricsync.catalog;
 
 import de.anashabib.lyricsync.TestcontainersConfiguration;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.amqp.core.Message;
@@ -24,6 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,6 +52,25 @@ class IngestionPipelineTest {
     @DynamicPropertySource
     static void storeAudioInATempDir(DynamicPropertyRegistry registry) {
         registry.add("app.storage.audio-root", audioRoot::toString);
+    }
+
+    /** Answers like DeepL: every line comes back in capitals. */
+    static final FakeDeepL deepl = new FakeDeepL();
+
+    @DynamicPropertySource
+    static void translateWithTheFake(DynamicPropertyRegistry registry) {
+        registry.add("app.translation.deepl.base-url", deepl::url);
+        registry.add("app.translation.deepl.api-key", () -> "test-key:fx");
+    }
+
+    @BeforeEach
+    void deepLWorks() {
+        deepl.reset();
+    }
+
+    @AfterAll
+    static void stopDeepL() {
+        deepl.stop();
     }
 
     @Autowired MockMvc mockMvc;
@@ -100,6 +122,50 @@ class IngestionPipelineTest {
             assertThat(tokens(song)).isEqualTo(4);
             assertThat(statusOf(song)).isEqualTo("READY_FOR_REVIEW");
         });
+    }
+
+    @Test
+    void everyLineIsTranslatedOnceEvenWhenStoringTheWordsFailsAtFirst() throws Exception {
+        UUID song = upload("Übersetzt");
+        receive(song);
+
+        // the tokens can't be stored: the listener tries three times and gives up
+        jdbc.execute("ALTER TABLE catalog.token ADD CONSTRAINT no_words CHECK (false) NOT VALID");
+        try {
+            answer(analysed(song));
+            awaitStatus(song, "FAILED");
+        } finally {
+            jdbc.execute("ALTER TABLE catalog.token DROP CONSTRAINT no_words");
+        }
+        mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
+        receive(song);
+        answer(analysed(song));
+        awaitStatus(song, "READY_FOR_REVIEW");
+
+        assertThat(translationsOf(song)).containsExactly("ICH RUFE DICH AN", null, "HAUS");
+        assertThat(deepl.translateRequests()).isEqualTo(1);
+    }
+
+    @Test
+    void aSongIsReadyForReviewWithoutDeepLAndGetsItsTranslationsLater() throws Exception {
+        deepl.quotaIsUsedUp();
+        UUID song = upload("Ohne Übersetzung");
+        receive(song);
+
+        answer(analysed(song));
+
+        awaitStatus(song, "READY_FOR_REVIEW");
+        assertThat(translationsOf(song)).containsOnlyNulls();
+        assertThat(tokens(song)).isEqualTo(4);
+        assertThat(deepl.translateRequests()).isZero();
+
+        deepl.reset(); // a new month
+        mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
+        receive(song);
+        answer(analysed(song));
+        awaitStatus(song, "READY_FOR_REVIEW");
+        assertThat(translationsOf(song)).containsExactly("ICH RUFE DICH AN", null, "HAUS");
+        assertThat(tokens(song)).isEqualTo(4);
     }
 
     @Test
@@ -256,6 +322,11 @@ class IngestionPipelineTest {
         return jdbc.queryForObject("""
                 SELECT count(*) FROM catalog.token t JOIN catalog.song_line l ON l.id = t.line_id WHERE l.song_id = ?
                 """, Integer.class, song);
+    }
+
+    private List<String> translationsOf(UUID song) {
+        return jdbc.queryForList("SELECT contextual_translation FROM catalog.song_line WHERE song_id = ? ORDER BY line_index",
+                String.class, song);
     }
 
     private int waitingInOutbox() {
