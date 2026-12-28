@@ -124,8 +124,9 @@ sequenceDiagram
         N->>N: tokenise, lemma, POS, morphology, svp pairs
         N->>MQ: song.analyzed
         MQ->>C: tokens
+        C->>DL: translate lines without a translation (once)
+        Note over C,DL: outside the transaction, saved on their own; without DeepL the song goes on untranslated
         C->>D: link tokens (forms → lemma + POS)
-        C->>DL: translate lines (once)
         C->>C: READY_FOR_REVIEW or FAILED
     end
 ```

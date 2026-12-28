@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,8 @@ public class SongAnalysisService implements ManageSongUseCase, RecordAnalysisUse
     private final SongRepositoryPort songs;
     private final TokenRepositoryPort tokens;
     private final DictionaryPort dictionary;
+    private final LineTranslator translator;
+    private final TransactionOperations transaction;
     private final ApplicationEventPublisher events;
 
     @Override
@@ -45,8 +48,17 @@ public class SongAnalysisService implements ManageSongUseCase, RecordAnalysisUse
     }
 
     @Override
-    @Transactional
     public void succeeded(SongAnalysis analysis) {
+        // The translations come first and are saved on their own: no waiting for another service while holding
+        // database locks, and when storing the tokens fails and is tried again, no line is paid for twice.
+        beingAnalysed(analysis.songId()).ifPresent(song -> {
+            analysis.requireFits(song);
+            translator.translate(song);
+        });
+        transaction.executeWithoutResult(status -> store(analysis));
+    }
+
+    private void store(SongAnalysis analysis) {
         beingAnalysed(analysis.songId()).ifPresent(song -> {
             analysis.requireFits(song);
             tokens.replace(song, dictionary.link(analysis));

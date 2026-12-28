@@ -3,6 +3,7 @@ package de.anashabib.lyricsync.catalog.domain.model;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -65,8 +66,9 @@ public record Song(
                 licenseType, licenseNote, audioKey, null, SyncGranularity.LINE, lines, null, null, null);
     }
 
+    /** Also for a song that was analysed before: the dictionary or the translations may have been missing. */
     public Song submitForAnalysis() {
-        requireStatus(SongStatus.DRAFT, SongStatus.FAILED);
+        requireStatus(SongStatus.DRAFT, SongStatus.FAILED, SongStatus.READY_FOR_REVIEW);
         return withStatus(SongStatus.PROCESSING, null, null);
     }
 
@@ -92,6 +94,16 @@ public record Song(
     public Song unpublish() {
         requireStatus(SongStatus.PUBLISHED);
         return withStatus(SongStatus.READY_FOR_REVIEW, null, null);
+    }
+
+    /** @param byText the translation of each line's text; lines that have one already keep it */
+    public Song withTranslations(Map<String, String> byText) {
+        return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, status, failureReason,
+                licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
+                lines.stream()
+                        .map(line -> line.needsTranslation() ? line.withTranslation(byText.get(line.rawText())) : line)
+                        .toList(),
+                version, createdAt, publishedAt);
     }
 
     private Song withStatus(SongStatus newStatus, String newFailureReason, Instant newPublishedAt) {

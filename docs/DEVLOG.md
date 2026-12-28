@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-28 — BE-4.6: DeepL line translations
+
+- When a song's analysis comes back, its lines are translated to English through `TranslationPort` (DeepL API Free) and saved in `contextual_translation`. The whole song goes along as context, which DeepL doesn't count
+- A line is paid for once: a repeated chorus is sent once, a line that has a translation is never sent again, and the translations are saved before the tokens, so a retry after a database problem doesn't pay again
+- Quota guard: before sending, the backend asks DeepL's `/v2/usage` and sends nothing that would go over 500,000 characters a month. It only uses the free plan's address
+- No key, no quota or no connection: the song is READY_FOR_REVIEW without translations and the log says why
+- Changed from BE-4.4, agreed with the owner: a song that is READY_FOR_REVIEW can be analysed again, to fill in missing translations or to link its words after a dictionary import. Published songs stay locked
+- For Sprint 6: analysing again replaces the tokens, so it will have to keep the admin's own fixes
+
+**Branch:** `feature/BE-4.6-line-translations`
+
+---
+
 ## 2026-12-28 — BE-4.5: Token linking to dictionary entries
 
 - After the analysis, every token is linked to its dictionary entry (`dictionary_entry_id`, V8) or marked UNMATCHED for the admin. The catalog asks through `WordLinker`, the dictionary module's first public API; a whole song takes two queries

@@ -46,7 +46,7 @@ public class SongIngestController {
         return manageSong.find(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
     }
 
-    /** Sends a draft or failed song for analysis (again). The result comes later, so 202. */
+    /** Sends a song that is not published for analysis (again). The result comes later, so 202. */
     @PostMapping("/{id}/analyze")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SongResponse analyze(@PathVariable UUID id) {
