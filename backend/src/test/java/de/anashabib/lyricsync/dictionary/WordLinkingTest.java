@@ -12,6 +12,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WordLinkingTest {
 
     @Autowired WordLinker linker;
+    @Autowired WordMeanings meanings;
     @Autowired ImportDictionaryUseCase importDictionary;
     @Autowired JdbcTemplate jdbc;
 
@@ -53,6 +57,25 @@ class WordLinkingTest {
                 VALUES ('Blume', 'NOUN', 'FEMININE', ARRAY['flower'], 'manual')""");
         importRecords();
         assertThat(link("Blümlein", "Blümlein", "NOUN", null)).isEqualTo("Blume NEUTER");
+    }
+
+    @Test
+    void anEntryIdLeadsToItsMeanings() {
+        UUID manyMeanings = jdbc.queryForObject("""
+                INSERT INTO dictionary.dictionary_entry (lemma, part_of_speech, meanings, source)
+                VALUES ('lassen', 'VERB', ARRAY['to let', 'to leave', 'to have done', 'to stop'], 'manual') RETURNING id
+                """, UUID.class);
+        UUID haus = linker.link(List.of(new WordToLink("Häusern", "Haus", "NOUN", null, false, null)))
+                .getFirst().orElseThrow().entryId();
+
+        Map<UUID, WordMeanings.Word> words = meanings.of(Set.of(manyMeanings, haus, UUID.randomUUID()));
+
+        assertThat(words).containsOnlyKeys(manyMeanings, haus);
+        assertThat(words.get(haus).partOfSpeech()).isEqualTo("NOUN");
+        assertThat(words.get(haus).meanings()).isNotEmpty();
+        assertThat(words.get(manyMeanings).meanings()).as("the first three, in order")
+                .containsExactly("to let", "to leave", "to have done");
+        assertThat(meanings.of(Set.of())).isEmpty();
     }
 
     @Test
