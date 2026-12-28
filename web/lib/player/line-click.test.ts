@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineClickPlays, lineClickRevealsTranslation } from "./line-click";
+import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "./line-click";
 
 // DESIGN.md → Components → Lyric line: time vs. meaning, per device
 describe("lineClickPlays", () => {
@@ -17,6 +17,19 @@ describe("lineClickPlays", () => {
   it("an unknown pointer counts as a mouse", () => {
     expect(lineClickPlays(undefined, true)).toBe(false);
     expect(lineClickPlays("", false)).toBe(true);
+  });
+});
+
+describe("wordClickLooksUp", () => {
+  it("a mouse click and the keyboard open the word card; a finger has to hold", () => {
+    expect(wordClickLooksUp("mouse", 1)).toBe(true);
+    expect(wordClickLooksUp(undefined, 0)).toBe(true);
+    expect(wordClickLooksUp("touch", 1)).toBe(false);
+    expect(wordClickLooksUp("pen", 1)).toBe(false);
+  });
+
+  it("a screen reader on a phone activates the button without a real tap", () => {
+    expect(wordClickLooksUp("touch", 0)).toBe(true);
   });
 });
 

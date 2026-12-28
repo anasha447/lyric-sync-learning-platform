@@ -6,6 +6,7 @@ import { LevelBadge } from "@/components/level-badge";
 import { artworkFor } from "@/lib/artwork";
 import { duration } from "@/lib/motion";
 import type { PublicSong } from "@/lib/songs";
+import { GenderLegend } from "./gender-legend";
 import { SongCover } from "./song-cover";
 
 /**
@@ -40,6 +41,7 @@ export function SongHeader({ song }: { song: PublicSong }) {
           </h1>
           <p className="font-display text-title text-ink-muted">{song.artist}</p>
           <LevelBadge level={song.level} />
+          {song.lines.some((line) => line.tokens.some((word) => word.gender)) && <GenderLegend />}
         </div>
       </div>
 

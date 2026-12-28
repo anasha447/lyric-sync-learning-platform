@@ -16,6 +16,8 @@ export function usePlayerControls(audio: HTMLAudioElement | null, lines: readonl
   const [showTranslations, setShowTranslations] = useState(true);
   const [loopIndex, setLoopIndex] = useState<number | null>(null);
   const loopIndexRef = useRef<number | null>(null);
+  /** Set while a line is replayed: where to stop. */
+  const stopAtRef = useRef<number | null>(null);
   const [duration, setDuration] = useState(fallbackDurationMs / 1000);
 
   useEffect(() => {
@@ -35,6 +37,7 @@ export function usePlayerControls(audio: HTMLAudioElement | null, lines: readonl
 
   const toggle = useCallback(() => {
     if (!audio) return;
+    stopAtRef.current = null;
     if (audio.paused) void audio.play();
     else audio.pause();
   }, [audio]);
@@ -42,6 +45,7 @@ export function usePlayerControls(audio: HTMLAudioElement | null, lines: readonl
   const seekTo = useCallback(
     (seconds: number) => {
       if (!audio) return;
+      stopAtRef.current = null;
       seekAudio(audio, seconds);
       // seeking away from the looped line ends the loop
       const looped = loopIndexRef.current === null ? null : lines[loopIndexRef.current];
@@ -74,6 +78,7 @@ export function usePlayerControls(audio: HTMLAudioElement | null, lines: readonl
     (lineIndex: number) => {
       const line = lines[lineIndex];
       if (!audio || !line) return;
+      stopAtRef.current = null;
       if (loopIndexRef.current !== null) {
         loopIndexRef.current = lineIndex;
         setLoopIndex(lineIndex);
@@ -84,9 +89,30 @@ export function usePlayerControls(audio: HTMLAudioElement | null, lines: readonl
     [audio, lines],
   );
 
+  const pause = useCallback(() => audio?.pause(), [audio]);
+
+  /** Plays a line once, then pauses (DESIGN.md → Word card → Replay line). Replaying another line ends the loop. */
+  const replayLine = useCallback(
+    (lineIndex: number) => {
+      const line = lines[lineIndex];
+      if (!audio || !line) return;
+      if (loopIndexRef.current !== lineIndex) {
+        loopIndexRef.current = null;
+        setLoopIndex(null);
+      }
+      stopAtRef.current = line.endMs;
+      seekAudio(audio, line.startMs / 1000);
+      if (audio.paused) void audio.play();
+    },
+    [audio, lines],
+  );
+
   return {
     playing,
     toggle,
+    pause,
+    replayLine,
+    stopAtRef,
     seekTo,
     playFromLine,
     duration,

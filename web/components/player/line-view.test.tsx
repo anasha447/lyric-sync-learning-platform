@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Line } from "@/lib/songs";
+import type { Line, Word } from "@/lib/songs";
 import { LineView } from "./line-view";
 
 const line: Line = {
@@ -10,6 +10,7 @@ const line: Line = {
   endMs: 2_000,
   instrumental: false,
   translation: "By the well before the gate",
+  tokens: [],
 };
 
 const renderLine = (props: Partial<Parameters<typeof LineView>[0]>) =>
@@ -67,6 +68,37 @@ describe("LineView", () => {
   it("without a way to play, a line has no Play from button", () => {
     renderLine({});
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  const word = (text: string, more: Partial<Word> = {}): Word => {
+    const start = line.text.indexOf(text);
+    return { id: text, index: 0, text, start, end: start + text.length, lemma: text, pos: "ADVERB", gender: null, separableLemma: null, partnerTokenId: null, meanings: [], ...more };
+  };
+  const words = [word("Am"), word("Brunnen", { pos: "NOUN", gender: "MASCULINE" }), word("vor", { partnerTokenId: "Tore" }), word("Tore", { partnerTokenId: "vor" })];
+
+  it("every word is a button; a noun has its colour and its marker, also for screen readers", () => {
+    renderLine({ line: { ...line, tokens: words } });
+    expect(screen.getAllByRole("button")).toHaveLength(4);
+    const noun = screen.getByRole("button", { name: /^Brunnen ?, masculine$/ });
+    expect(noun).toHaveClass("text-gender-der");
+    expect(noun.querySelector("sup")).toHaveTextContent("m");
+    expect(screen.getByRole("button", { name: "Am" }).className).not.toContain("text-gender");
+  });
+
+  it("a click on a word looks it up and doesn't play", () => {
+    const plays: boolean[] = [];
+    const lookups: string[] = [];
+    renderLine({ line: { ...line, tokens: words }, onPlay: (r) => plays.push(r), onLookUp: (w) => lookups.push(w.id) });
+    screen.getByRole("button", { name: "Am" }).click();
+    expect(lookups).toEqual(["Am"]);
+    expect(plays).toEqual([]);
+  });
+
+  it("both halves of a split verb are highlighted when either is looked up", () => {
+    renderLine({ line: { ...line, tokens: words }, lookedUpId: "Tore" });
+    expect(screen.getByRole("button", { name: "vor" })).toHaveClass("bg-plum");
+    expect(screen.getByRole("button", { name: "Tore" })).toHaveClass("bg-plum");
+    expect(screen.getByRole("button", { name: "Am" })).not.toHaveClass("bg-plum");
   });
 
   it("an instrumental line shows a note, not text", () => {

@@ -1,8 +1,10 @@
 import { Play, Repeat1 } from "lucide-react";
-import type { MouseEvent, Ref } from "react";
-import { lineClickPlays, lineClickRevealsTranslation } from "@/lib/player/line-click";
+import { Fragment, type MouseEvent, type Ref } from "react";
+import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
 import { cn } from "@/lib/utils";
-import type { Line } from "@/lib/songs";
+import type { Line, Word } from "@/lib/songs";
+import { wordGroups } from "@/lib/words/words";
+import { WordButton } from "./word-button";
 
 export type LineState = "upcoming" | "active" | "done";
 
@@ -11,8 +13,8 @@ export type LineState = "upcoming" | "active" | "done";
  * and turns ink; a karaoke underline fills as it's sung (the singing line, DESIGN.md → Motion).
  *
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
- * PC ▶, the translation or the empty space, since a click on a word is kept for its word card
- * (FE-4.8); for keyboards and screen readers the "Play from: …" button.
+ * PC ▶, the translation or the empty space, since a click on a word opens its word card; for
+ * keyboards and screen readers the "Play from: …" button.
  */
 export function LineView({
   line,
@@ -20,6 +22,8 @@ export function LineView({
   showTranslation,
   looped = false,
   onPlay,
+  onLookUp,
+  lookedUpId,
   ref,
 }: {
   line: Line;
@@ -29,15 +33,25 @@ export function LineView({
   looped?: boolean;
   /** Plays from this line; `revealTranslation` when a tap on its words should show the translation. */
   onPlay?: (revealTranslation: boolean) => void;
+  /** A click or key on a word that opens its card; press and hold is handled around all lines. */
+  onLookUp?: (word: Word, button: HTMLElement) => void;
+  /** The word whose card is open: it's highlighted, together with the other half of a split verb. */
+  lookedUpId?: string;
   ref?: Ref<HTMLLIElement>;
 }) {
   const active = state === "active";
   const label = line.instrumental ? "Instrumental" : line.text;
 
   const onClick = (event: MouseEvent<HTMLLIElement>) => {
-    if (!onPlay) return;
     // a click event from a pointer carries its type ("touch", "pen", "mouse"); a keyboard one doesn't
     const pointerType = (event.nativeEvent as PointerEvent).pointerType;
+    const button = (event.target as HTMLElement).closest<HTMLElement>("[data-word]");
+    const word = button && line.tokens.find((token) => token.id === button.dataset.word);
+    if (word && onLookUp && wordClickLooksUp(pointerType, event.detail)) {
+      onLookUp(word, button);
+      return;
+    }
+    if (!onPlay) return;
     const onWords = (event.target as HTMLElement).closest("[data-words]") !== null;
     if (lineClickPlays(pointerType, onWords)) onPlay(lineClickRevealsTranslation(pointerType, onWords));
   };
@@ -91,7 +105,30 @@ export function LineView({
               : undefined
           }
         >
-          {line.instrumental ? <span aria-label="Instrumental">♪</span> : line.text}
+          {line.instrumental ? (
+            <span aria-label="Instrumental">♪</span>
+          ) : line.tokens.length === 0 ? (
+            line.text
+          ) : (
+            wordGroups(line.text, line.tokens).map((group, i) => (
+              <Fragment key={i}>
+                {i > 0 && " "}
+                <span className="whitespace-nowrap">
+                  {group.map(({ text, word }, j) =>
+                    word ? (
+                      <WordButton
+                        key={word.id}
+                        word={word}
+                        highlighted={lookedUpId !== undefined && (word.id === lookedUpId || word.partnerTokenId === lookedUpId)}
+                      />
+                    ) : (
+                      <Fragment key={j}>{text}</Fragment>
+                    ),
+                  )}
+                </span>
+              </Fragment>
+            ))
+          )}
         </span>
         {looped && (
           <span className="ml-2 inline-flex translate-y-0.5 text-violet-light" title="Looping this line">

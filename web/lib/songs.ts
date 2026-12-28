@@ -4,6 +4,27 @@ import { songKeys } from "./query-client";
 
 export type Level = "A1" | "A2" | "B1" | "B2";
 
+export type Gender = "MASCULINE" | "FEMININE" | "NEUTER";
+
+/** A word of a line (GLOSSARY: Token), with everything its word card shows. */
+export type Word = {
+  id: string;
+  index: number;
+  text: string;
+  /** Its place in the line's text; `end` is exclusive. */
+  start: number;
+  end: number;
+  lemma: string;
+  /** The word type; null when the dictionary doesn't have the word, and then it has no meanings. */
+  pos: string | null;
+  /** Only nouns have one. */
+  gender: Gender | null;
+  /** For either half of a split separable verb: the whole verb, and the other half's id. */
+  separableLemma: string | null;
+  partnerTokenId: string | null;
+  meanings: string[];
+};
+
 /** One timed line (GLOSSARY: Line), as GET /api/songs/{slug} returns it. */
 export type Line = {
   index: number;
@@ -13,6 +34,7 @@ export type Line = {
   instrumental: boolean;
   /** GLOSSARY: Line translation. Not every line has one yet. */
   translation: string | null;
+  tokens: Word[];
 };
 
 export type PublicSong = {
@@ -22,6 +44,8 @@ export type PublicSong = {
   level: Level;
   durationMs: number;
   audioUrl: string;
+  /** Null when the song uses generated artwork. */
+  coverUrl: string | null;
   lines: Line[];
 };
 
