@@ -68,13 +68,16 @@ final class WiktionaryRecordMapper {
         }
 
         List<SourceWord> words = new ArrayList<>();
-        List<String> meanings = meanings(record, partOfSpeech);
+        Map<String, Set<String>> targets = variantTargets(record, partOfSpeech);
+        // ihn is er; that it once also meant "them" is no reason to give it an entry of its own
+        List<String> meanings = !targets.isEmpty() && onlyObsolete(record, partOfSpeech)
+                ? List.of() : meanings(record, partOfSpeech);
         if (!meanings.isEmpty()) {
             Gender gender = partOfSpeech.hasGender() ? gender(record, word) : null;
             words.add(new Headword(new DictionaryEntry(word, partOfSpeech, gender, meanings),
                     forms(record, word, Set.of())));
         }
-        variantTargets(record, partOfSpeech).forEach((lemma, tags) -> {
+        targets.forEach((lemma, tags) -> {
             if (!lemma.equals(word)) {
                 // a word with its own meanings keeps its own forms; otherwise they belong to the other word too
                 List<WordForm> forms = meanings.isEmpty()
@@ -84,6 +87,16 @@ final class WiktionaryRecordMapper {
             }
         });
         return words;
+    }
+
+    private static boolean onlyObsolete(JsonNode record, PartOfSpeech partOfSpeech) {
+        for (JsonNode sense : record.path("senses")) {
+            if (!pointsElsewhere(sense, partOfSpeech) && !tags(sense).contains("obsolete")
+                    && !sense.path("glosses").path(0).asString("").startsWith("(obsolete)")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static List<String> meanings(JsonNode record, PartOfSpeech partOfSpeech) {
@@ -139,6 +152,10 @@ final class WiktionaryRecordMapper {
         for (JsonNode node : record.path("forms")) {
             String form = node.path("form").asString("").strip();
             Set<String> tags = tags(node);
+            // every personal pronoun carries the table of all of them, but mich is no spelling of er
+            if (tags.contains("personal") && tags.contains("pronoun") && !form.equals(word)) {
+                continue;
+            }
             // "rufe an" is two tokens in a line, and the nlp-service joins those
             if (!form.isEmpty() && !form.contains(" ") && !form.equals("-") && tags.stream().noneMatch(NOT_A_FORM::contains)) {
                 forms.merge(form, tags, WiktionaryRecordMapper::common);

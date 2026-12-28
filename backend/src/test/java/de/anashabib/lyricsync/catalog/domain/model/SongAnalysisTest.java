@@ -53,10 +53,10 @@ class SongAnalysisTest {
     }
 
     private static Token word(int index, String text, int start) {
-        return new Token(index, text, start, start + text.length(), text, "X", Map.of(), null, null);
+        return new Token(index, text, start, start + text.length(), text, "X", Map.of(), null, null, null);
     }
 
     private static Token half(int index, String text, int start, int partner) {
-        return new Token(index, text, start, start + text.length(), text, "X", Map.of(), partner, "anrufen");
+        return new Token(index, text, start, start + text.length(), text, "X", Map.of(), partner, "anrufen", null);
     }
 }

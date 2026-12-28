@@ -18,7 +18,7 @@ record SongAnalyzedMessage(UUID songId, List<Line> lines) {
 
         de.anashabib.lyricsync.catalog.domain.model.Token toDomain() {
             return new de.anashabib.lyricsync.catalog.domain.model.Token(
-                    index, text, start, end, lemma, pos, morph, partnerIndex, separableLemma);
+                    index, text, start, end, lemma, pos, morph, partnerIndex, separableLemma, null);
         }
     }
 

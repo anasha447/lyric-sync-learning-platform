@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-28 — BE-4.5: Token linking to dictionary entries
+
+- After the analysis, every token is linked to its dictionary entry (`dictionary_entry_id`, V8) or marked UNMATCHED for the admin. The catalog asks through `WordLinker`, the dictionary module's first public API; a whole song takes two queries
+- Order: the spelling with the same word type, then the lemma with the same type, then the spelling with any type. Between equal spellings the sentence's gender decides (der or die See), then the lemma, then the entry with more meanings
+- The entry's lemma and gender replace spaCy's guess, so wrong lemmas like "könnteen" are gone. A diminutive stays neuter: das Röslein, from die Rose
+- Split verbs link to the whole verb on both halves, also when the guessed lemma is wrong (`lachst … aus` → auslachen). If the dictionary has no such verb, they are two words again: weht … weg, or "ist still", which was never a verb
+- Measured with the full dictionary: 345 of the 350 words in 58 lyric lines are linked; missing are goldnen, blühn, Städtele and the dialect "i" (twice). On 20 new lines with the answers written first, 98 of 101 checked words were right, before fixing two causes of the misses
+- Fixed in the import: every pronoun had all the others as its forms (mich led to er), because Wiktionary shows one table on all their pages. A dictionary imported before this needs the import again; ids stay
+- Fixed in the nlp-service: "weißt" is wissen, not weißen
+
+**Branch:** `feature/BE-4.5-token-linking`
+
+---
+
 ## 2026-12-28 — BE-4.4: Ingestion pipeline over RabbitMQ
 
 - An upload is now PROCESSING: the song and its `SongIngested` event are saved in one transaction (Spring Modulith's outbox), sent to the nlp-service, and the tokens come back into `catalog.token` (V7), which makes the song READY_FOR_REVIEW

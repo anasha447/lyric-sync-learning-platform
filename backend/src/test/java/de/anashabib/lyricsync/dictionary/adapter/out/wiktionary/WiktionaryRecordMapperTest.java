@@ -94,6 +94,24 @@ class WiktionaryRecordMapperTest {
     }
 
     @Test
+    void aPronounDoesNotTakeInTheOthers() {
+        // Wiktionary puts one table with all personal pronouns on the page of each
+        assertThat(formsOf(headword("er", PartOfSpeech.PRONOUN, null))).contains("er").doesNotContain("mich", "uns", "sie");
+        assertThat(WORDS).filteredOn(Variant.class::isInstance).extracting(w -> (Variant) w)
+                .filteredOn(v -> v.lemma().equals("wir"))
+                .allSatisfy(v -> assertThat(v.forms()).extracting(WordForm::form).doesNotContain("mich", "er"))
+                .anySatisfy(v -> assertThat(v.forms()).extracting(WordForm::form).contains("uns"));
+    }
+
+    @Test
+    void anObsoleteMeaningDoesNotMakeAFormAWordOfItsOwn() {
+        assertThat(WORDS).filteredOn(Headword.class::isInstance)
+                .noneMatch(w -> ((Headword) w).entry().lemma().equals("ihn"));
+        assertThat(WORDS).filteredOn(Variant.class::isInstance).extracting(w -> (Variant) w)
+                .anyMatch(v -> v.lemma().equals("er") && v.forms().getFirst().form().equals("ihn"));
+    }
+
+    @Test
     void functionWordsAreIncluded() {
         assertThat(headword("und", PartOfSpeech.CONJUNCTION, null).entry().meanings()).first().isEqualTo("and");
         assertThat(headword("auf", PartOfSpeech.PREPOSITION, null)).isNotNull();

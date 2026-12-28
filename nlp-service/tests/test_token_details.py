@@ -116,3 +116,7 @@ def test_a_command_mistaken_for_a_noun_becomes_a_verb(german):
     ruf = tokens_of(german, "Ruf mich an, wenn du kommst")[0]
     assert (ruf.lemma, ruf.pos) == ("rufen", "VERB")
     assert "Gender" not in ruf.morph  # or it would be coloured like a noun
+
+
+def test_weisst_du_is_about_knowing_not_whitening(german):
+    assert tokens_of(german, "Weißt du noch, wie wir uns fanden?")[0].lemma == "wissen"

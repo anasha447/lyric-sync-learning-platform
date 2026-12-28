@@ -183,7 +183,7 @@ Infrastructure: PostgreSQL (one schema per module/service), RabbitMQ, Cloudflare
 ### 7.3 Word lookup at €0
 1. **Dictionary import** (one-off job): the German extract from kaikki.org (English Wiktionary data) becomes *dictionary entries* (lemma, part of speech, gender, meanings) and *forms* (inflected spelling → entry).
 2. **NLP at ingestion:** nlp-service returns each token's text, character offsets, lemma, part of speech and morphology. For separable verbs it pairs the prefix (`svp` dependency) with its verb, so `rufe … an` gives `anrufen`.
-3. **Linking:** first look the surface up in *forms*, then fall back to (lemma, part of speech). Prefer entries with the same part of speech. Gender comes from the entry, with spaCy morphology as a fallback.
+3. **Linking:** first look the surface up in *forms*, then fall back to (lemma, part of speech). Prefer entries with the same part of speech. A split separable verb links to the whole verb on both halves; if the dictionary doesn't have it as one verb (*weht … weg*), each half links on its own. Gender comes from the entry (a diminutive form is neuter: *das Röslein*), with spaCy morphology as a fallback. The entry's lemma replaces spaCy's guess.
 4. **Unmatched tokens** (names, slang): marked Unmatched for the admin.
 5. **Line translations:** each line goes to DeepL API Free once at ingestion; admins can edit the result.
 6. Learners never trigger an external call.
