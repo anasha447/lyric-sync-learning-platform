@@ -84,6 +84,10 @@ docker compose --profile app run --rm -l traefik.enable=false -v ./backend/data/
 
 kaikki.org plans to remove the per-language files. The import also accepts its extract of the whole Wiktionary (2.9 GB) and keeps only the German words. Running it again is safe: entries keep their ids, and entries added by hand stay as they are.
 
+**Line translations (optional)**
+
+Put a [DeepL API Free](https://www.deepl.com/pro-api) key into `.env` as `DEEPL_API_KEY` and restart the backend. Without a key, songs are analysed but get no English lines; `POST /api/admin/songs/{id}/analyze` adds them later, until the song is published.
+
 ## Credits
 
 Dictionary data: [Wiktionary](https://www.wiktionary.org/) via [kaikki.org](https://kaikki.org/) (CC BY-SA).

@@ -185,7 +185,7 @@ Infrastructure: PostgreSQL (one schema per module/service), RabbitMQ, Cloudflare
 2. **NLP at ingestion:** nlp-service returns each token's text, character offsets, lemma, part of speech and morphology. For separable verbs it pairs the prefix (`svp` dependency) with its verb, so `rufe … an` gives `anrufen`.
 3. **Linking:** first look the surface up in *forms*, then fall back to (lemma, part of speech). Prefer entries with the same part of speech. A split separable verb links to the whole verb on both halves; if the dictionary doesn't have it as one verb (*weht … weg*), each half links on its own. Gender comes from the entry (a diminutive form is neuter: *das Röslein*), with spaCy morphology as a fallback. The entry's lemma replaces spaCy's guess.
 4. **Unmatched tokens** (names, slang): marked Unmatched for the admin.
-5. **Line translations:** each line goes to DeepL API Free once at ingestion; admins can edit the result.
+5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how much of the month's 500k characters is used. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
 6. Learners never trigger an external call.
 
 ### 7.4 Ingestion pipeline
@@ -194,7 +194,7 @@ POST /api/admin/songs (multipart)
   → catalog: validate, store audio in R2 under its SHA-256, parse .lrc, save song + lines (PROCESSING)
   → event SongIngested ──(outbox → RabbitMQ song.ingested)──► nlp-service
   → nlp-service analyses lines → song.analyzed (tokens)
-  → catalog saves tokens, dictionary links them, lines are translated
+  → lines are translated, dictionary links the tokens, catalog saves them
   → READY_FOR_REVIEW
 ```
 - Idempotent: re-running a song replaces its tokens.
@@ -219,7 +219,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/me/streak` | backend | |
 | `POST /api/admin/songs`, `GET /api/admin/songs` | backend | ADMIN |
 | `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED |
-| `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT or FAILED song (again), 202 |
+| `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
 | `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
 | `PATCH /api/admin/tokens/{id}`, `PATCH /api/admin/lines/{id}` | backend | Fix entry / edit translation |
 | `POST /api/admin/songs/{id}/publish` | backend | Needs a level and no unmatched tokens |
