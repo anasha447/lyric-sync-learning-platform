@@ -49,14 +49,19 @@ public class SongController {
                 .body(SongPageResponse.from(browse.listPublished(parseLevel(level), page)));
     }
 
+    // the version alone isn't enough: a dictionary import changes meanings, and a release can add a field,
+    // without a new version of the song
     @GetMapping("/{slug}")
     public ResponseEntity<PublicSongResponse> get(@PathVariable String slug) {
         return browse.findPublished(parseSlug(slug))
-                .map(published -> ResponseEntity.ok()
-                        // same version, same JSON: Spring answers 304 itself when If-None-Match matches
-                        .eTag("v" + published.song().version())
-                        .cacheControl(SHARED_SHORT)
-                        .body(PublicSongResponse.from(published, audioBaseUrl)))
+                .map(published -> {
+                    PublicSongResponse body = PublicSongResponse.from(published, audioBaseUrl);
+                    return ResponseEntity.ok()
+                            // same tag, same JSON: Spring answers 304 itself when If-None-Match matches
+                            .eTag("v" + published.song().version() + "-" + Integer.toHexString(body.hashCode()))
+                            .cacheControl(SHARED_SHORT)
+                            .body(body);
+                })
                 .orElseThrow(() -> notFound(slug));
     }
 

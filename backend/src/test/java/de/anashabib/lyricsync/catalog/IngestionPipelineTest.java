@@ -116,6 +116,21 @@ class IngestionPipelineTest {
                 WHERE l.song_id = ? ORDER BY l.line_index, t.token_index""", String.class, song))
                 .containsExactly("Ich UNMATCHED", "rufe MATCHED anrufen", "an MATCHED anrufen", "Haus MATCHED Haus");
 
+        jdbc.update("UPDATE catalog.song SET status = 'PUBLISHED', published_at = now(), cefr_level = 'A1' WHERE id = ?", song);
+        JsonNode lines = json.readTree(mockMvc.perform(get("/api/songs/ich-rufe-an")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8)).get("lines");
+        JsonNode rufe = lines.at("/0/tokens/1");
+        JsonNode an = lines.at("/0/tokens/2");
+        assertThat(lines.at("/0/text").asString().substring(rufe.get("start").asInt(), rufe.get("end").asInt())).isEqualTo("rufe");
+        assertThat(rufe.get("partnerTokenId")).isEqualTo(an.get("id"));
+        assertThat(an.get("partnerTokenId")).isEqualTo(rufe.get("id"));
+        assertThat(rufe.get("separableLemma").asString()).isEqualTo("anrufen");
+        assertThat(rufe.at("/meanings/0").asString()).isEqualTo("a meaning");
+        assertThat(lines.at("/0/tokens/0/meanings")).as("Ich is unmatched").isEmpty();
+        assertThat(lines.at("/1/tokens")).as("instrumental").isEmpty();
+        assertThat(lines.at("/2/tokens/0/gender").asString()).isEqualTo("NEUTER");
+        jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", song);
+
         answer(analysed(song)); // RabbitMQ may deliver a message twice
         answer(analysed(UUID.randomUUID())); // and a song may be gone
         await().during(Duration.ofSeconds(2)).atMost(PATIENCE).untilAsserted(() -> {

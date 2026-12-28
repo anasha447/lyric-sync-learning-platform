@@ -8,10 +8,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -19,6 +22,9 @@ import java.util.stream.Stream;
 @Component
 @RequiredArgsConstructor
 class TokenPersistenceAdapter implements TokenRepositoryPort {
+
+    private static final TypeReference<Map<String, String>> MORPH = new TypeReference<>() {
+    };
 
     private final JdbcTemplate jdbc;
     private final JsonMapper json;
@@ -49,5 +55,27 @@ class TokenPersistenceAdapter implements TokenRepositoryPort {
                                            dictionary_entry_id, match_status)
                 VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?)
                 """, rows);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Integer, List<StoredToken>> findBySong(UUID songId) {
+        Map<Integer, List<StoredToken>> byLine = new HashMap<>();
+        jdbc.query("""
+                SELECT l.line_index, t.*, partner.token_index AS partner_index
+                FROM catalog.song_line l
+                JOIN catalog.token t ON t.line_id = l.id
+                LEFT JOIN catalog.token partner ON partner.id = t.partner_token_id
+                WHERE l.song_id = ?
+                ORDER BY l.line_index, t.token_index
+                """, row -> {
+            Token token = new Token(row.getInt("token_index"), row.getString("surface"),
+                    row.getInt("char_start"), row.getInt("char_end"), row.getString("lemma"), row.getString("part_of_speech"),
+                    json.readValue(row.getString("morph"), MORPH), row.getObject("partner_index", Integer.class),
+                    row.getString("separable_lemma"), row.getObject("dictionary_entry_id", UUID.class));
+            byLine.computeIfAbsent(row.getInt("line_index"), line -> new ArrayList<>()).add(new StoredToken(
+                    row.getObject("id", UUID.class), row.getObject("partner_token_id", UUID.class), token));
+        }, songId);
+        return byLine;
     }
 }

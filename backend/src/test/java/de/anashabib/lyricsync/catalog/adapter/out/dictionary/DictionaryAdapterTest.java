@@ -57,7 +57,7 @@ class DictionaryAdapterTest {
         return new DictionaryAdapter(words -> {
             asked.addAll(words);
             return List.of(answers);
-        }).link(analysis);
+        }, entryIds -> Map.of()).link(analysis);
     }
 
     private static Token half(int index, String text, int partner) {
