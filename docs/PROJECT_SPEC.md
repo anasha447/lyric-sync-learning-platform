@@ -207,7 +207,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/auth/verify-email`, `/password/forgot`, `/password/reset` | identity | Mails via Resend |
 | `DELETE /api/auth/account` | identity | Emits `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
-| `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version |
+| `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, daily goal, timezone, settings |
 | `POST /api/me/guest-import` | backend | Merge guest data once after sign-up |
 | `GET /api/me/export` | backend | GDPR JSON export |
@@ -229,12 +229,16 @@ Errors are `application/problem+json` (RFC 9457) with the same shape everywhere:
 Example token in `GET /api/songs/{slug}`:
 ```json
 {
-  "id": 812, "index": 2, "text": "ging", "lemma": "gehen",
+  "id": "5b0c…", "index": 2, "text": "ging", "start": 7, "end": 11, "lemma": "gehen",
   "pos": "VERB", "gender": null,
   "separableLemma": null, "partnerTokenId": null,
   "meanings": ["to go", "to walk"]
 }
 ```
+- `start` and `end` are the word's place in the line's text, so punctuation stays where it is.
+- `pos` is the dictionary entry's word type (`NOUN`, `VERB`, `PREPOSITION`, …). For an unmatched token it is `null` and `meanings` is empty.
+- `gender` is `MASCULINE`, `FEMININE` or `NEUTER`, and only nouns have one.
+- At most three meanings.
 
 ### 7.6 Events
 | Event | From → to | Carries |
