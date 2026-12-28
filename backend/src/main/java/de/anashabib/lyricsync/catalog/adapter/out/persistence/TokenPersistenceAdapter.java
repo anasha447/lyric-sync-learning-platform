@@ -39,13 +39,15 @@ class TokenPersistenceAdapter implements TokenRepositoryPort {
                 rows.add(new Object[]{
                         ids.get(token.index()), lineId, token.index(), token.surface(), token.lemma(),
                         token.partOfSpeech(), json.writeValueAsString(token.morph()), token.charStart(), token.charEnd(),
-                        token.separableLemma(), token.partnerIndex() == null ? null : ids.get(token.partnerIndex())});
+                        token.separableLemma(), token.partnerIndex() == null ? null : ids.get(token.partnerIndex()),
+                        token.dictionaryEntryId(), token.matchStatus().name()});
             }
         });
         jdbc.batchUpdate("""
                 INSERT INTO catalog.token (id, line_id, token_index, surface, lemma, part_of_speech, morph,
-                                           char_start, char_end, separable_lemma, partner_token_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)
+                                           char_start, char_end, separable_lemma, partner_token_id,
+                                           dictionary_entry_id, match_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?)
                 """, rows);
     }
 }

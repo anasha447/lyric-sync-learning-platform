@@ -60,6 +60,8 @@ class IngestionPipelineTest {
 
     @Test
     void anUploadedSongComesBackWithItsTokens() throws Exception {
+        addToDictionary("anrufen", "VERB", null);
+        addToDictionary("Haus", "NOUN", "NEUTER");
         UUID song = upload("Ich rufe an");
 
         JsonNode sent = receive(song);
@@ -84,6 +86,14 @@ class IngestionPipelineTest {
                 SELECT morph ->> 'Gender' FROM catalog.token WHERE surface = 'Haus' AND line_id IN
                 (SELECT id FROM catalog.song_line WHERE song_id = ?)""", String.class, song)).isEqualTo("Neut");
 
+        assertThat(jdbc.queryForList("""
+                SELECT t.surface || ' ' || t.match_status || coalesce(' ' || e.lemma, '')
+                FROM catalog.token t
+                JOIN catalog.song_line l ON l.id = t.line_id
+                LEFT JOIN dictionary.dictionary_entry e ON e.id = t.dictionary_entry_id
+                WHERE l.song_id = ? ORDER BY l.line_index, t.token_index""", String.class, song))
+                .containsExactly("Ich UNMATCHED", "rufe MATCHED anrufen", "an MATCHED anrufen", "Haus MATCHED Haus");
+
         answer(analysed(song)); // RabbitMQ may deliver a message twice
         answer(analysed(UUID.randomUUID())); // and a song may be gone
         await().during(Duration.ofSeconds(2)).atMost(PATIENCE).untilAsserted(() -> {
@@ -107,8 +117,9 @@ class IngestionPipelineTest {
 
         // leftovers from an earlier analysis must not survive the next one
         jdbc.update("""
-                INSERT INTO catalog.token (id, line_id, token_index, surface, lemma, part_of_speech, morph, char_start, char_end)
-                SELECT gen_random_uuid(), id, 7, 'alt', 'alt', 'ADJ', '{}', 0, 3 FROM catalog.song_line WHERE song_id = ?
+                INSERT INTO catalog.token (id, line_id, token_index, surface, lemma, part_of_speech, morph, char_start, char_end,
+                                           match_status)
+                SELECT gen_random_uuid(), id, 7, 'alt', 'alt', 'ADJ', '{}', 0, 3, 'UNMATCHED' FROM catalog.song_line WHERE song_id = ?
                 """, song);
         mockMvc.perform(post("/api/admin/songs/" + song + "/analyze"))
                 .andExpect(status().isAccepted())
@@ -166,6 +177,17 @@ class IngestionPipelineTest {
             assertThat(waitingInOutbox()).isZero();
         });
         assertThat(receive(song).at("/lines")).hasSize(2);
+    }
+
+    /** The only words this test's dictionary has. */
+    private void addToDictionary(String lemma, String partOfSpeech, String gender) {
+        jdbc.update("DELETE FROM dictionary.dictionary_entry WHERE lemma IN (?, 'ich')", lemma);
+        jdbc.update("""
+                WITH entry AS (
+                    INSERT INTO dictionary.dictionary_entry (lemma, part_of_speech, gender, meanings, source)
+                    VALUES (?, ?, ?, ARRAY['a meaning'], 'manual') RETURNING id, lemma)
+                INSERT INTO dictionary.dictionary_form (form, entry_id, tags) SELECT lemma, id, '{}' FROM entry
+                """, lemma, partOfSpeech, gender);
     }
 
     private UUID upload(String title) throws Exception {
