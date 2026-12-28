@@ -69,3 +69,9 @@ app:
       bucket: ${R2_BUCKET:lyricsync-audio}
       access-key-id: ${R2_ACCESS_KEY_ID:}
       secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+  translation:
+    deepl:
+      # the free plan's address: a paid key is refused here, so translating can never cost money
+      base-url: https://api-free.deepl.com
+      api-key: ${DEEPL_API_KEY:}                   # empty: songs get no line translations
+      monthly-characters: 500000

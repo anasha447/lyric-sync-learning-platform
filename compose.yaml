@@ -71,6 +71,7 @@ services:
       R2_BUCKET: ${R2_BUCKET:-lyricsync-audio}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      DEEPL_API_KEY: ${DEEPL_API_KEY:-}
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     volumes:
       - audio_data:/data/audio
