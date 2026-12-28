@@ -1,14 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { duration, ease } from "@/lib/motion";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
 import { useLineSync } from "@/lib/player/use-line-sync";
-import { usePlayerControls } from "@/lib/player/use-player-controls";
-import type { PublicSong } from "@/lib/songs";
+import { useMediaQuery, usePlayerControls } from "@/lib/player/use-player-controls";
+import type { PublicSong, Word } from "@/lib/songs";
+import { markHintSeen } from "@/lib/words/hints";
+import { guestLookUp } from "@/lib/words/lookup-limit";
+import { usePressAndHold } from "@/lib/words/use-press-and-hold";
+import { headword } from "@/lib/words/words";
 import { LineView, type LineState } from "./line-view";
 import { Player } from "./player-bar";
+import { PressAndHoldHint } from "./press-and-hold-hint";
+import { WordCard, type LookedUp } from "./word-card";
 
 /**
  * The song's lines, lit up in time with the one <audio> element, plus the player that
@@ -17,7 +23,7 @@ import { Player } from "./player-bar";
 export function LyricsPlayer({ song }: { song: PublicSong }) {
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const controls = usePlayerControls(audio, song.lines, song.durationMs);
-  const { activeIndex, activeLineRef } = useLineSync(audio, song.lines, controls.loopIndexRef);
+  const { activeIndex, activeLineRef } = useLineSync(audio, song.lines, controls.loopIndexRef, controls.stopAtRef);
   const { following, backToSong, follow } = useAutoScroll(activeIndex, activeLineRef);
   // the last line that started, kept through gaps; going back in the song lowers it again
   const [lastSung, setLastSung] = useState(-1);
@@ -37,6 +43,32 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
     setRevealed(revealTranslation && !controls.showTranslations ? { line: index, reached: false } : null);
   };
 
+  // GLOSSARY: Word lookup. Opening a card pauses the song; everyone is a guest until FE-5.6.
+  const wide = useMediaQuery("(min-width: 768px)");
+  const [lookedUp, setLookedUp] = useState<LookedUp | null>(null);
+  const closeCard = useCallback(() => setLookedUp(null), []);
+  const { pause } = controls;
+  const lookUp = useCallback(
+    (lineIndex: number, word: Word, button: HTMLElement) => {
+      pause();
+      // a word without a meaning has nothing to give, so it doesn't use up a lookup
+      const allowed = word.meanings.length === 0 || guestLookUp(headword(word));
+      setLookedUp({ word, line: song.lines[lineIndex].tokens, lineIndex, button, allowed });
+    },
+    [pause, song.lines],
+  );
+  const onHold = useCallback(
+    (button: HTMLElement) => {
+      const lineIndex = song.lines.findIndex((line) => line.tokens.some((token) => token.id === button.dataset.word));
+      const word = song.lines[lineIndex]?.tokens.find((token) => token.id === button.dataset.word);
+      if (!word) return;
+      markHintSeen("press-and-hold");
+      lookUp(lineIndex, word, button);
+    },
+    [lookUp, song.lines],
+  );
+  const pressAndHold = usePressAndHold(onHold);
+
   const stateOf = (index: number): LineState =>
     index === activeIndex ? "active" : index <= lastSung ? "done" : "upcoming";
 
@@ -55,10 +87,10 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
   }, [toggle]);
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="relative flex flex-col items-center">
       <audio ref={setAudio} src={song.audioUrl} preload="metadata" />
 
-      <ol lang="de" aria-label="Lyrics" className="flex w-full max-w-(--width-lyrics) flex-col">
+      <ol lang="de" aria-label="Lyrics" {...pressAndHold} className="flex w-full max-w-(--width-lyrics) flex-col">
         {song.lines.map((line, i) => (
           <LineView
             key={line.index}
@@ -67,6 +99,8 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
             looped={controls.loopIndex === i}
             showTranslation={controls.showTranslations || revealed?.line === i}
             onPlay={(revealTranslation) => playFrom(i, revealTranslation)}
+            onLookUp={(word, button) => (word.id === lookedUp?.word.id ? closeCard() : lookUp(i, word, button))}
+            lookedUpId={lookedUp?.lineIndex === i ? lookedUp.word.id : undefined}
             ref={i === activeIndex ? (el) => void (activeLineRef.current = el) : undefined}
           />
         ))}
@@ -78,19 +112,38 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
       <Player song={song} audio={audio} controls={controls} currentLine={currentLine} />
 
       <AnimatePresence>
-        {!following && controls.playing && activeIndex !== -1 && (
-          <motion.button
-            type="button"
-            onClick={backToSong}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
-            exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
-            className="fixed bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] left-1/2 z-20 -translate-x-1/2 rounded-pill bg-plum px-6 py-3 text-label text-ink shadow-overlay md:bottom-[calc(var(--height-player-bar)+16px)] md:left-[calc(50%+var(--width-sidebar-collapsed)/2)] lg:left-[calc(50%+var(--width-sidebar)/2)]"
-          >
-            Back to the song
-          </motion.button>
+        {lookedUp && (
+          <WordCard
+            key={lookedUp.word.id}
+            wide={wide}
+            lookedUp={lookedUp}
+            onClose={closeCard}
+            onReplay={() => {
+              controls.replayLine(lookedUp.lineIndex);
+              follow();
+            }}
+          />
         )}
       </AnimatePresence>
+
+      {/* what floats above the player: one place, so nothing covers anything else */}
+      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--width-sidebar-collapsed) lg:left-(--width-sidebar)">
+        {song.lines.some((line) => line.tokens.length > 0) && <PressAndHoldHint />}
+        <AnimatePresence>
+          {!following && controls.playing && activeIndex !== -1 && (
+            <motion.button
+              type="button"
+              onClick={backToSong}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
+              exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
+              className="pointer-events-auto rounded-pill bg-plum px-6 py-3 text-label text-ink shadow-overlay"
+            >
+              Back to the song
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { loopRestartMs } from "./controls";
 import { seekAudio } from "./media";
 import { findLineAt, lineProgress, type TimedLine } from "./lines";
 
+const STOP_BEFORE_END_MS = 20;
+
 /**
  * Follows the audio: which line is being sung, and how far through it we are.
  * While playing it reads `currentTime` on every animation frame (smoother than the
@@ -17,6 +19,8 @@ export function useLineSync(
   lines: readonly TimedLine[],
   /** The looped line, if any; read every frame, so changing it doesn't restart the loop. */
   loopIndexRef?: RefObject<number | null>,
+  /** Where a replayed line ends, if one is playing: pause there. Wins over the loop. */
+  stopAtRef?: RefObject<number | null>,
 ) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const activeLineRef = useRef<HTMLElement | null>(null);
@@ -28,6 +32,14 @@ export function useLineSync(
 
     const update = () => {
       let timeMs = audio.currentTime * 1000;
+      const stopAtMs = stopAtRef?.current ?? null;
+      if (stopAtRef && stopAtMs !== null && (timeMs >= stopAtMs || audio.ended)) {
+        stopAtRef.current = null;
+        audio.pause();
+        // just before the end, so the replayed line stays the current one
+        timeMs = stopAtMs - STOP_BEFORE_END_MS;
+        seekAudio(audio, timeMs / 1000);
+      }
       const restartMs = loopRestartMs(lines, loopIndexRef?.current ?? null, timeMs);
       if (restartMs !== null) {
         seekAudio(audio, restartMs / 1000);
@@ -75,7 +87,7 @@ export function useLineSync(
       audio.removeEventListener("loadedmetadata", update);
       audio.removeEventListener("timeupdate", update);
     };
-  }, [audio, lines, loopIndexRef]);
+  }, [audio, lines, loopIndexRef, stopAtRef]);
 
   return { activeIndex, activeLineRef };
 }

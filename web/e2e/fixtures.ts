@@ -26,11 +26,51 @@ export const testSong = {
   level: "A2",
   durationMs: 6_000,
   audioUrl: "/media/audio/test.wav",
+  coverUrl: null,
   lines: [
-    { index: 0, text: "Erste Zeile", startMs: 0, endMs: 1_500, instrumental: false, translation: "First line" },
-    { index: 1, text: "Zweite Zeile", startMs: 1_500, endMs: 3_000, instrumental: false, translation: "Second line" },
-    { index: 2, text: "", startMs: 3_000, endMs: 4_500, instrumental: true, translation: null },
-    { index: 3, text: "Letzte Zeile", startMs: 4_500, endMs: 6_000, instrumental: false, translation: null },
+    { index: 0, text: "Erste Zeile", startMs: 0, endMs: 1_500, instrumental: false, translation: "First line", tokens: [] },
+    { index: 1, text: "Zweite Zeile", startMs: 1_500, endMs: 3_000, instrumental: false, translation: "Second line", tokens: [] },
+    { index: 2, text: "", startMs: 3_000, endMs: 4_500, instrumental: true, translation: null, tokens: [] },
+    { index: 3, text: "Letzte Zeile", startMs: 4_500, endMs: 6_000, instrumental: false, translation: null, tokens: [] },
+  ],
+};
+
+type TestWord = [text: string, more?: Record<string, unknown>];
+
+/** The line's words, placed where they stand in the text. */
+function tokens(line: string, words: TestWord[]) {
+  let from = 0;
+  return words.map(([text, more], index) => {
+    const start = line.indexOf(text, from);
+    from = start + text.length;
+    return {
+      id: `${line}/${text}`, index, text, start, end: from, lemma: text, pos: "ADVERB", gender: null,
+      separableLemma: null, partnerTokenId: null, meanings: [`meaning of ${text}`], ...more,
+    };
+  });
+}
+
+const well = "Am Brunnen, vor dem Tore";
+const call = "Ich rufe dich an";
+const tree = "Die alte Linde";
+const noun = (gender: string, more = {}) => ({ pos: "NOUN", gender, ...more });
+
+/** The test song with words: every gender, a comma, and a split verb. */
+export const wordsSong = {
+  ...testSong,
+  slug: "words-song",
+  lines: [
+    { index: 0, text: well, startMs: 0, endMs: 1_500, instrumental: false, translation: "By the well, before the gate",
+      tokens: tokens(well, [["Am"], ["Brunnen", noun("MASCULINE", { meanings: ["well", "fountain"] })], ["vor"], ["dem"], ["Tore", noun("NEUTER", { lemma: "Tor", meanings: ["gate"] })]]) },
+    { index: 1, text: call, startMs: 1_500, endMs: 3_000, instrumental: false, translation: "I call you",
+      tokens: tokens(call, [
+        ["Ich", { pos: null, meanings: [] }],
+        ["rufe", { lemma: "rufen", pos: "VERB", separableLemma: "anrufen", partnerTokenId: `${call}/an`, meanings: ["to call"] }],
+        ["dich"],
+        ["an", { pos: "VERB", separableLemma: "anrufen", partnerTokenId: `${call}/rufe`, meanings: ["to call"] }],
+      ]) },
+    { index: 2, text: tree, startMs: 3_000, endMs: 6_000, instrumental: false, translation: "The old lime tree",
+      tokens: tokens(tree, [["Die"], ["alte"], ["Linde", noun("FEMININE", { meanings: ["lime tree"] })]]) },
   ],
 };
 
@@ -41,6 +81,7 @@ export async function mockApi(page: Page) {
     songRequests++;
     return route.fulfill({ json: testSong });
   });
+  await page.route("**/api/songs/words-song", (route) => route.fulfill({ json: wordsSong }));
   await page.route("**/api/songs/missing", (route) => route.fulfill({ status: 404, json: { status: 404 } }));
   const audio = silentWav(6);
   await page.route("**/media/audio/test.wav", (route) => route.fulfill(rangeResponse(audio, route.request().headers().range)));

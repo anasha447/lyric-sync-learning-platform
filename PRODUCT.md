@@ -33,7 +33,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 
 ## Capabilities and Constraints
 - Levels are A1, A2, B1 and B2; nothing above B2 in v1.
-- **Guest lookup limit:** a guest gets 5 word lookups a day (reset at their local midnight, counted in their browser); line translations stay unlimited. It's a nudge to sign up, not a paywall: clearing the browser resets it, and guests are never tracked to enforce it.
+- **Guest lookup limit:** a guest gets 5 word lookups a day (reset at their local midnight, counted in their browser; a word counts once a day, and one without a meaning doesn't count); line translations stay unlimited. It's a nudge to sign up, not a paywall: clearing the browser resets it, and guests are never tracked to enforce it.
 - The interface is in English; German appears only in the content (lyrics, words, examples).
 - Nouns show their gender (der, die, das) by colour **and** an `m`/`f`/`n` marker.
 - Songs are published only with a license that allows translation and commercial use (ADR-0008). Covers are uploaded by the admin (AI-generated art is fine) with an optional note; songs without a cover get generated artwork.
