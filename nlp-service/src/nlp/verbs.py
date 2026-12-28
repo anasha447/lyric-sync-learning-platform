@@ -29,6 +29,8 @@ IRREGULAR_COMMANDS = {
     "tritt": "treten",
     "wirf": "werfen",
 }
+# the model takes these for weißen, to whiten
+FORMS_OF_WISSEN = {"weiß", "weiss", "weißt", "weisst"}
 SHORT_INFINITIVES = {"gehn": "gehen", "sehn": "sehen", "stehn": "stehen"}
 
 
@@ -37,6 +39,8 @@ def infinitive(surface: str, lemma: str) -> str:
     surface, lemma = surface.lower(), lemma.lower()
     if surface in IRREGULAR_COMMANDS:
         return IRREGULAR_COMMANDS[surface]
+    if surface in FORMS_OF_WISSEN:
+        return "wissen"
     if lemma in SHORT_INFINITIVES:
         return SHORT_INFINITIVES[lemma]
     if lemma in {"sein", "tun"} or lemma.endswith(("en", "eln", "ern")):
