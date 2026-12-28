@@ -5,17 +5,21 @@ import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
 import de.anashabib.lyricsync.dictionary.LinkedWord;
 import de.anashabib.lyricsync.dictionary.WordLinker;
+import de.anashabib.lyricsync.dictionary.WordMeanings;
 import de.anashabib.lyricsync.dictionary.WordToLink;
 import de.anashabib.lyricsync.dictionary.WordToLink.SplitVerb;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 
 /** Asks the dictionary module, and translates between its terms and the analysis's. */
 @Component
@@ -26,6 +30,7 @@ class DictionaryAdapter implements DictionaryPort {
     private static final Map<String, String> MORPH_GENDERS = Map.of("MASCULINE", "Masc", "FEMININE", "Fem", "NEUTER", "Neut");
 
     private final WordLinker dictionary;
+    private final WordMeanings meanings;
 
     @Override
     public SongAnalysis link(SongAnalysis analysis) {
@@ -36,6 +41,13 @@ class DictionaryAdapter implements DictionaryPort {
         Iterator<Optional<LinkedWord>> links = dictionary.link(words).iterator();
         lines.replaceAll((index, tokens) -> linkLine(tokens, tokens.stream().map(token -> links.next()).toList()));
         return new SongAnalysis(analysis.songId(), lines);
+    }
+
+    @Override
+    public Map<UUID, Entry> entries(Set<UUID> entryIds) {
+        Map<UUID, Entry> entries = new HashMap<>();
+        meanings.of(entryIds).forEach((id, word) -> entries.put(id, new Entry(word.partOfSpeech(), word.meanings())));
+        return entries;
     }
 
     private static List<Token> linkLine(List<Token> tokens, List<Optional<LinkedWord>> links) {

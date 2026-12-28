@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-28 — BE-4.7: Words and meanings in the song API
+
+- `GET /api/songs/{slug}` returns each line's tokens with their place in the line, lemma, word type, gender, split-verb partner and up to three meanings, so opening a word card needs no request (ADR-0010). `coverUrl` is there too, null for generated artwork
+- Two more queries for a whole song, however many words it has: its tokens, and the entries behind them through `WordMeanings`, the dictionary module's second public API. The result is cached like before
+- The word type comes from the dictionary entry, not from the analysis. Only nouns have a gender: spaCy gives "der" and "schöne" one too
+- The `ETag` now also depends on the content. With the version alone, browsers that knew a song would have been told "not modified" and never seen the new words, nor new meanings after a dictionary import
+- A contract test compares the whole JSON, field by field
+
+**Branch:** `feature/BE-4.7-song-tokens`
+
+---
+
 ## 2026-12-28 — BE-4.6: DeepL line translations
 
 - When a song's analysis comes back, its lines are translated to English through `TranslationPort` (DeepL API Free) and saved in `contextual_translation`. The whole song goes along as context, which DeepL doesn't count

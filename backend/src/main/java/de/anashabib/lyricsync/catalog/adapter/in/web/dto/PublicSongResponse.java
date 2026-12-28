@@ -1,19 +1,41 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web.dto;
 
 import de.anashabib.lyricsync.catalog.application.port.in.PublishedSong;
+import de.anashabib.lyricsync.catalog.application.port.in.PublishedToken;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongLine;
+import de.anashabib.lyricsync.catalog.domain.model.Token;
 
 import java.util.List;
+import java.util.UUID;
 
-/** What the player needs: lines with times, and where to fetch the audio. No admin fields. */
+/**
+ * What the player needs: lines with times, their words with meanings, and where to fetch the audio. No admin fields.
+ * A tap on a word needs no further request (ADR-0010).
+ *
+ * @param coverUrl null when the song uses generated artwork
+ */
 public record PublicSongResponse(String slug, String title, String artist, String level, int durationMs,
-                                 String audioUrl, List<Line> lines) {
+                                 String audioUrl, String coverUrl, List<Line> lines) {
 
-    public record Line(int index, String text, int startMs, int endMs, boolean instrumental, String translation) {
-        static Line from(SongLine l) {
+    public record Line(int index, String text, int startMs, int endMs, boolean instrumental, String translation,
+                       List<Word> tokens) {
+        static Line from(SongLine l, List<PublishedToken> tokens) {
             return new Line(l.lineIndex(), l.rawText(), l.startMs(), l.endMs(), l.instrumental(),
-                    l.contextualTranslation());
+                    l.contextualTranslation(), tokens.stream().map(Word::from).toList());
+        }
+    }
+
+    /**
+     * @param start where the word starts in the line's text, end is exclusive; both count like JavaScript does
+     * @param pos   the word type; null, like the meanings are empty, for a word the dictionary doesn't have
+     */
+    public record Word(UUID id, int index, String text, int start, int end, String lemma, String pos, String gender,
+                       String separableLemma, UUID partnerTokenId, List<String> meanings) {
+        static Word from(PublishedToken p) {
+            Token t = p.token();
+            return new Word(p.id(), t.index(), t.surface(), t.charStart(), t.charEnd(), t.lemma(), p.partOfSpeech(),
+                    p.gender(), t.separableLemma(), p.partnerId(), p.meanings());
         }
     }
 
@@ -21,6 +43,7 @@ public record PublicSongResponse(String slug, String title, String artist, Strin
         Song song = published.song();
         return new PublicSongResponse(song.slug().value(), song.title(), published.artistName(),
                 song.cefrLevel().name(), song.durationMs(), audioBaseUrl + "/" + song.audioKey().value(),
-                song.lines().stream().map(Line::from).toList());
+                song.coverImageUrl(),
+                song.lines().stream().map(line -> Line.from(line, published.tokensOf(line.lineIndex()))).toList());
     }
 }

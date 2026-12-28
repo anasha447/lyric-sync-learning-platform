@@ -2,24 +2,30 @@ package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.PublishedSong;
+import de.anashabib.lyricsync.catalog.application.port.in.PublishedToken;
 import de.anashabib.lyricsync.catalog.application.port.in.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.SongSummary;
 import de.anashabib.lyricsync.catalog.domain.model.CefrLevel;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
+import de.anashabib.lyricsync.catalog.domain.model.Token;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -45,7 +51,7 @@ class SongControllerTest {
 
         mockMvc.perform(get("/api/songs/haenschen-klein"))
                 .andExpect(status().isOk())
-                .andExpect(header().string("ETag", "\"v0\""))
+                .andExpect(header().string("ETag", startsWith("\"v0-")))
                 .andExpect(header().string("Cache-Control", containsString("max-age=60")))
                 .andExpect(header().string("Cache-Control", containsString("public")))
                 .andExpect(header().string("Cache-Control", containsString("stale-while-revalidate=600")))
@@ -61,9 +67,58 @@ class SongControllerTest {
     void answers304WhenTheBrowserAlreadyHasThisVersion() throws Exception {
         when(browse.findPublished(any())).thenReturn(Optional.of(new PublishedSong(song, "Traditional")));
 
-        mockMvc.perform(get("/api/songs/haenschen-klein").header("If-None-Match", "\"v0\""))
+        mockMvc.perform(get("/api/songs/haenschen-klein").header("If-None-Match", etag()))
                 .andExpect(status().isNotModified())
                 .andExpect(content().string(""));
+    }
+
+    @Test
+    void newMeaningsReachABrowserThatHasTheSongAlready() throws Exception {
+        when(browse.findPublished(any())).thenReturn(Optional.of(withWords("lake")));
+        String before = etag();
+        assertThat(etag()).isEqualTo(before);
+
+        // a dictionary import changes meanings without touching the song
+        when(browse.findPublished(any())).thenReturn(Optional.of(withWords("lake (still water)")));
+
+        assertThat(etag()).isNotEqualTo(before);
+    }
+
+    /** The contract with the web app (PROJECT_SPEC 7.5): a field that changes here breaks the word card. */
+    @Test
+    void theJsonHasExactlyTheAgreedShape() throws Exception {
+        when(browse.findPublished(any())).thenReturn(Optional.of(withWords("lake")));
+
+        mockMvc.perform(get("/api/songs/haenschen-klein")).andExpect(content().json("""
+                {
+                  "slug": "haenschen-klein", "title": "Hänschen klein", "artist": "Traditional", "level": "A1",
+                  "durationMs": 60000, "audioUrl": "https://media.example.org/audio/haenschen-klein.mp3", "coverUrl": null,
+                  "lines": [
+                    {"index": 0, "text": "Erste Zeile", "startMs": 1000, "endMs": 5000, "instrumental": false,
+                     "translation": null, "tokens": [
+                      {"id": "00000000-0000-0000-0000-000000000001", "index": 0, "text": "See", "start": 0, "end": 3,
+                       "lemma": "See", "pos": "NOUN", "gender": "MASCULINE",
+                       "separableLemma": null, "partnerTokenId": null, "meanings": ["lake"]},
+                      {"id": "00000000-0000-0000-0000-000000000002", "index": 1, "text": "rufe", "start": 4, "end": 8,
+                       "lemma": "rufen", "pos": "VERB", "gender": null,
+                       "separableLemma": "anrufen", "partnerTokenId": "00000000-0000-0000-0000-000000000003",
+                       "meanings": ["to call"]}]},
+                    {"index": 1, "text": "Zweite Zeile", "startMs": 5000, "endMs": 9000, "instrumental": false,
+                     "translation": null, "tokens": []}
+                  ]
+                }""", JsonCompareMode.STRICT));
+    }
+
+    private PublishedSong withWords(String meaningOfSee) {
+        Token see = new Token(0, "See", 0, 3, "See", "NOUN", Map.of("Gender", "Masc"), null, null, new UUID(0, 9));
+        Token rufe = new Token(1, "rufe", 4, 8, "rufen", "VERB", Map.of(), 2, "anrufen", new UUID(0, 8));
+        return new PublishedSong(song, "Traditional", Map.of(0, List.of(
+                new PublishedToken(new UUID(0, 1), null, see, "NOUN", List.of(meaningOfSee)),
+                new PublishedToken(new UUID(0, 2), new UUID(0, 3), rufe, "VERB", List.of("to call")))));
+    }
+
+    private String etag() throws Exception {
+        return mockMvc.perform(get("/api/songs/haenschen-klein")).andReturn().getResponse().getHeader("ETag");
     }
 
     @Test

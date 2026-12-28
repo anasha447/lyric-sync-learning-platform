@@ -5,7 +5,7 @@ Cache data that is reused and rarely changes, as close to the learner as possibl
 | Layer | What | How | Invalidated by |
 |---|---|---|---|
 | Browser + CDN | Song audio | Public R2 bucket on a custom domain behind Cloudflare's CDN. Object key is the file's SHA-256 (`audio/<hash>.mp3`), served with `Cache-Control: public, max-age=31536000, immutable` | Never: a new upload gets a new key |
-| Browser + CDN | Published song JSON, library pages | `ETag` from the song's version and `Cache-Control: public, max-age=60, stale-while-revalidate=600`; Cloudflare caches `/api/songs*` | Version bump on republish |
+| Browser + CDN | Published song JSON, library pages | `ETag` from the song's version and content, and `Cache-Control: public, max-age=60, stale-while-revalidate=600`; Cloudflare caches `/api/songs*` | Version bump on republish |
 | Browser memory | Songs, library, learner data | TanStack Query: published songs never go stale in a session; learner queries are refetched after each mutation | Mutations, reload |
 | Backend memory | Assembled song responses, library pages, frequent dictionary forms during ingestion | Spring Cache with Caffeine, size-bounded, hit ratio exported through Micrometer | `SongPublished`, `SongReanalysed`, `SongUnpublished` events |
 | None | Due reviews, saved words, streaks, settings | `Cache-Control: private, no-store` | — |
