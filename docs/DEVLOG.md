@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-28 — FE-4.8: Word tokens and word card
+
+- Every word in the lyrics is a button. Nouns have their gender's colour with the m, f or n marker, and the song header explains them
+- The word card shows the word as sung, the lemma with its article, the word type and up to three meanings: a popover on tablet and PC, a bottom sheet on phones. Opening it pauses the song; Replay line plays the line once and stops at its end
+- Phone: press and hold a word for 500 ms, while a tap still plays from the line. PC: click. Keyboard and screen readers: the word's button. The press-and-hold hint shows for 7 s until it's dismissed or used
+- Guest lookup limit: 5 words a day, counted in the browser. A word counts once a day, and a word without a meaning doesn't count
+- Punctuation stays in one group with its word, otherwise a comma could start a new row
+- Found by the browser tests: lifting the finger after a hold counted as a tap on the backdrop and closed the card at once
+- Sign up and Log in are placeholder pages until FE-5.6. Still open: Save to review (FE-5.6) and the legend's link to Settings, which doesn't exist yet
+
+**Branch:** `feature/FE-4.8-word-card`
+
+---
+
 ## 2026-12-28 — BE-4.7: Words and meanings in the song API
 
 - `GET /api/songs/{slug}` returns each line's tokens with their place in the line, lemma, word type, gender, split-verb partner and up to three meanings, so opening a word card needs no request (ADR-0010). `coverUrl` is there too, null for generated artwork
