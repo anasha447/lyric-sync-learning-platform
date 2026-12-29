@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.MatchStatus;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;

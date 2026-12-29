@@ -1,12 +1,12 @@
 package de.anashabib.lyricsync.dictionary.adapter.out.wiktionary;
 
 import de.anashabib.lyricsync.dictionary.domain.model.DictionaryEntry;
-import de.anashabib.lyricsync.dictionary.domain.model.Gender;
-import de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord.Headword;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord.Variant;
 import de.anashabib.lyricsync.dictionary.domain.model.WordForm;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.Gender;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 

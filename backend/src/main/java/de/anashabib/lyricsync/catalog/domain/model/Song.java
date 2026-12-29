@@ -1,5 +1,9 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.LicenseType;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SyncGranularity;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;

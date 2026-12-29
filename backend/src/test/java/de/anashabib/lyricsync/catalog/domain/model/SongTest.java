@@ -1,5 +1,8 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.LicenseType;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

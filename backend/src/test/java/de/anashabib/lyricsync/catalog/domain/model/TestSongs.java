@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.LicenseType;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.dictionary.domain;
 
 import de.anashabib.lyricsync.dictionary.domain.model.Candidate;
-import de.anashabib.lyricsync.dictionary.domain.model.Gender;
-import de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.Gender;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 
 import java.util.Collection;
 import java.util.Comparator;
@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import static de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech.*;
+import static de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech.*;
 
 /** Picks the entry a word most likely belongs to, out of all that share its spelling. */
 public final class WordMatcher {

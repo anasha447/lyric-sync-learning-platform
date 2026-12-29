@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.MatchStatus;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;

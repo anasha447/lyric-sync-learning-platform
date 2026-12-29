@@ -2,9 +2,9 @@ package de.anashabib.lyricsync.dictionary.adapter.out.persistence;
 
 import de.anashabib.lyricsync.dictionary.application.port.out.DictionaryLookupPort;
 import de.anashabib.lyricsync.dictionary.domain.model.Candidate;
-import de.anashabib.lyricsync.dictionary.domain.model.Gender;
-import de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech;
 import de.anashabib.lyricsync.dictionary.domain.model.WordForm;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.Gender;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;

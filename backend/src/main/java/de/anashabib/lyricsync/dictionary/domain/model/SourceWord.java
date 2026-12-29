@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.dictionary.domain.model;
 
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 import java.util.List;
 
 /** One word as the import source describes it. */

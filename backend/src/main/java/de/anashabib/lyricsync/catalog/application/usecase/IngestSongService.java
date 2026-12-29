@@ -9,6 +9,8 @@ import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.lrc.LrcLine;
 import de.anashabib.lyricsync.catalog.domain.lrc.LrcReader;
 import de.anashabib.lyricsync.catalog.domain.model.*;
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.LicenseType;
 import de.anashabib.lyricsync.catalog.domain.validation.AudioValidator;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import lombok.RequiredArgsConstructor;

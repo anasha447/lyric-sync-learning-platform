@@ -1,6 +1,6 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence.converter;
 
-import de.anashabib.lyricsync.catalog.domain.model.SyncGranularity;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SyncGranularity;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 

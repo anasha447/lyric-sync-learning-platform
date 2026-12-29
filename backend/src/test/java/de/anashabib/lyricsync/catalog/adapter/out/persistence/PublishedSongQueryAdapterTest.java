@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.SongMapper;
 import de.anashabib.lyricsync.catalog.application.port.in.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.SongSummary;
 import de.anashabib.lyricsync.catalog.domain.model.*;
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
