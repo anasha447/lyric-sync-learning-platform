@@ -48,9 +48,13 @@ class R2OutageTest {
         });
         r2.start();
         breaker = R2StorageConfig.breaker(OutsideServicesConfig.newRegistry());
-        adapter = new R2AudioStorageAdapter(
+        adapter = adapter(Duration.ofSeconds(30)); // long: a busy computer must not look like an outage
+    }
+
+    private R2AudioStorageAdapter adapter(Duration patience) {
+        return new R2AudioStorageAdapter(
                 R2StorageConfig.s3Client("http://localhost:" + r2.getAddress().getPort(), "key", "secret"),
-                "audio", breaker, Duration.ofMillis(400));
+                "audio", breaker, patience);
     }
 
     @AfterEach
@@ -63,8 +67,9 @@ class R2OutageTest {
     void doesNotWaitLongForAServerThatNeverAnswers() {
         answer = 0;
 
-        assertTimeoutPreemptively(Duration.ofSeconds(4), () ->
-                assertThatThrownBy(() -> adapter.store(KEY, AUDIO)).isInstanceOf(AudioStorageUnavailableException.class));
+        // less than the 10 seconds after which the connection would give up by itself
+        assertTimeoutPreemptively(Duration.ofSeconds(8), () ->
+                assertThatThrownBy(() -> adapter(Duration.ofMillis(400)).store(KEY, AUDIO)).isInstanceOf(AudioStorageUnavailableException.class));
     }
 
     @Test
