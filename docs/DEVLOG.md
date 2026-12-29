@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-30 — REL-10: Sorted packages in the backend
+
+- 21 classes moved: enums into `domain/model/enums`, port exceptions into `port/out/exception`, commands and results into `port/in/dto`, JPA repositories into `persistence/repository`, the error handler into `web/error`
+- No behaviour changed. The two repositories became public, because Java has no rights for sub-packages; a test keeps them inside the persistence adapter
+- Two more tests keep enums and ports sorted
+- `domain/lrc` and the events at the top of the modules stay: splitting them would open what is hidden on purpose
+
+**Branch:** `chore/REL-10-sorted-packages`
+
+---
+
 ## 2026-12-30 — REL-4: Time limits and circuit breakers
 
 - DeepL and R2 each have a circuit breaker (Resilience4j, only its core and metrics modules). After repeated failures calls fail at once, and a minute later one call tests the service again
