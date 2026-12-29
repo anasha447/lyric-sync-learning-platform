@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
 import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -73,6 +76,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 "The audio could not be stored, so nothing was saved. Please try again.");
         problem.setTitle("Audio storage failed");
         return problem;
+    }
+
+    /** 503: no free connection within the limit, a query that took too long, or no database. All of them pass. */
+    @ExceptionHandler({CannotCreateTransactionException.class, DataAccessResourceFailureException.class,
+            QueryTimeoutException.class})
+    ResponseEntity<ProblemDetail> databaseBusy(Exception ex) {
+        logger.warn("The database is busy or down", ex);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Too many requests at the moment. Please try again in a few seconds.");
+        problem.setTitle("Too busy");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "5").body(problem);
     }
 
     /** Anything else is our bug: log everything, show nothing internal. */

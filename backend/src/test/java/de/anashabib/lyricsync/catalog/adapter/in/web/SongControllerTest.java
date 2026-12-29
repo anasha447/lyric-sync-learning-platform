@@ -11,17 +11,23 @@ import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -64,6 +70,24 @@ class SongControllerTest {
                 .andExpect(jsonPath("$.audioUrl").value("https://media.example.org/audio/haenschen-klein.mp3"))
                 .andExpect(jsonPath("$.lines[1].text").value("Zweite Zeile"))
                 .andExpect(jsonPath("$.lines[1].startMs").value(5_000));
+    }
+
+    static Stream<RuntimeException> whatABusyDatabaseLooksLike() {
+        return Stream.of(
+                new CannotCreateTransactionException("no free connection"),
+                new DataAccessResourceFailureException("no free connection"),
+                new QueryTimeoutException("statement timeout"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("whatABusyDatabaseLooksLike")
+    void aBusyDatabaseIsNoBugAndTheVisitorMayTryAgain(RuntimeException busy) throws Exception {
+        when(browse.findPublished(any())).thenThrow(busy);
+
+        mockMvc.perform(get("/api/songs/haenschen-klein"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "5"))
+                .andExpect(jsonPath("$.title").value("Too busy"));
     }
 
     @Test

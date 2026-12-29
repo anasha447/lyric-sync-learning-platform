@@ -6,6 +6,13 @@ spring:
     # reads and writes rows; created by db/callback, so there is nothing to set up by hand
     username: ${DB_USER:lyricsync_app}
     password: ${DB_PASSWORD:local_dev_only}
+    hikari:
+      maximum-pool-size: 10     # always open, so the database's memory can be planned
+      connection-timeout: 5000  # ms; when all are busy, a quick error is better than a long queue
+      # one slow query must not keep a connection; the migrations have their own, without this limit
+      connection-init-sql: SET statement_timeout = '10s'
+  lifecycle:
+    timeout-per-shutdown-phase: 20s # for open requests; deploy/compose.yaml waits longer than this
   flyway:
     # the owner of the tables, used only for the migrations at the start
     user: ${DB_OWNER_USER:lyricsync}
