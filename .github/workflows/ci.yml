@@ -27,6 +27,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       web: ${{ steps.filter.outputs.web }}
       nlp: ${{ steps.filter.outputs.nlp }}
+      stack: ${{ steps.filter.outputs.stack }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -43,6 +44,8 @@ jobs:
               - 'web/**'
               - 'DESIGN.md'
               - '.github/workflows/ci.yml'
+            stack:
+              - 'compose.yaml'
 
   backend:
     name: Backend build and test
@@ -263,7 +266,7 @@ jobs:
   web-e2e-backend:
     name: Web end-to-end against the backend
     needs: changes
-    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.nlp == 'true'
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.nlp == 'true' || needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -316,7 +319,7 @@ jobs:
 
   web-deploy:
     name: Web deploy to Workers
-    needs: [changes, web]
+    needs: [changes, web, web-e2e-backend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
     concurrency:

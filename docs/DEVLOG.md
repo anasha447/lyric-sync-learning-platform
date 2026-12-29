@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-29 — REL-9: Cleanup from the code review
+
+- A change in `compose.yaml` now runs the end-to-end tests, and the web deploy waits for them
+- Dependabot also watches the web app (npm) and the nlp-service (uv). spaCy stays on its minor version, because the German model is built for it
+- `spring.jpa.open-in-view` is off: a request gives its database connection back when the service is done
+- Two uploads with the same new artist or title at the same moment both succeed: the second one is saved once more in a new transaction and gets the next free slug
+- Comments that pointed to nothing now give the reason
+- A shaky phone test showed a real bug: while a page rises in, the mini player jumps about 100 px, because the moving page becomes its reference. The test waits now; the fix is in REL-8
+
+**Branch:** `chore/REL-9-cleanup`
+
+---
+
 ## 2026-12-29 — DOC-R.1: Reliability and login plan
 
 - New sprint before accounts, for one small server: caching at Cloudflare, rate limits in three layers, circuit breakers, publishing, and fixes from a code review. Nine tickets in `docs/RELIABILITY_PLAN.md`

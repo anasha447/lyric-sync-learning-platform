@@ -38,3 +38,35 @@ updates:
       # the project stays on Java 21 (LTS); only take patches of the 21 images
       - dependency-name: eclipse-temurin
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # versions that only work together
+      react:
+        patterns: ["react", "react-dom", "react-server-dom-webpack", "@types/react", "@types/react-dom"]
+      cloudflare:
+        patterns: ["vinext", "@vinext/*", "@cloudflare/*", "cf", "vite", "@vitejs/*"]
+      tooling:
+        patterns: ["eslint*", "@eslint/*", "typescript*", "vitest", "jsdom", "@testing-library/*", "@playwright/*", "globals", "@types/node"]
+
+  - package-ecosystem: uv
+    directory: /nlp-service
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # the German model is built for one spaCy minor version; both are updated together by hand
+      - dependency-name: spacy
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

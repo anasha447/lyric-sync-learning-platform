@@ -15,6 +15,7 @@ import de.anashabib.lyricsync.catalog.domain.validation.LrcValidator;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -22,6 +23,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 @Component
@@ -74,7 +76,7 @@ public class IngestSongService implements IngestSongUseCase {
         AudioKey audioKey = AudioKey.ofMp3(command.audioBytes());
         boolean storedNow = audioStoragePort.store(audioKey, command.audioBytes());
         try {
-            Song saved = transaction.execute(status -> {
+            return new IngestResult.Success(saveOrTryOnceMore(() -> {
                 UUID artistId = resolveArtist(command.artistName()).id();
                 Song song = Song.draft(
                         uniqueSlugFor(command.title()), command.title().strip(), artistId, level,
@@ -84,8 +86,7 @@ public class IngestSongService implements IngestSongUseCase {
                 // stored in the outbox by this same transaction: no song without its message, and no message without its song
                 events.publishEvent(SongAnalysisService.ingested(stored));
                 return stored;
-            });
-            return new IngestResult.Success(saved);
+            }));
         } catch (RuntimeException e) {
             // Nothing in the database points at the file now. Remove it, but only if this upload wrote it:
             // with content-hash names, a file that was already there belongs to another song.
@@ -93,6 +94,16 @@ public class IngestSongService implements IngestSongUseCase {
                 deleteAudioQuietly(audioKey, e);
             }
             throw e;
+        }
+    }
+
+    // Two uploads at the same instant can both see a new artist or title as free, and the unique index
+    // stops the second one. A new transaction sees what the first one saved.
+    private Song saveOrTryOnceMore(Supplier<Song> save) {
+        try {
+            return transaction.execute(status -> save.get());
+        } catch (DataIntegrityViolationException collision) {
+            return transaction.execute(status -> save.get());
         }
     }
 
@@ -145,8 +156,7 @@ public class IngestSongService implements IngestSongUseCase {
                 .orElseGet(() -> artistRepositoryPort.save(new Artist(null, artistName)));
     }
 
-    // "das-model", then "das-model-2", "das-model-3" … The unique index stays the real guard:
-    // two uploads of the same title at the same instant could still pick the same slug.
+    // "das-model", then "das-model-2", "das-model-3" … The unique index stays the real guard.
     private Slug uniqueSlugFor(String title) {
         Slug base = Slug.fromTitle(title);
         Slug candidate = base;
@@ -161,7 +171,7 @@ public class IngestSongService implements IngestSongUseCase {
                 .mapToObj(i -> {
                     LrcLine line = parsed.lines().get(i);
                     return new SongLine(null, i, line.text(), line.startMs(), line.endMs(),
-                            line.instrumental(), null, null); // translation/note: filled by BE-4.x later
+                            line.instrumental(), null, null); // the translation comes with the analysis
                 })
                 .toList();
     }

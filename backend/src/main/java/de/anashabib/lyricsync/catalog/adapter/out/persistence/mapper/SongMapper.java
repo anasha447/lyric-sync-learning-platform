@@ -36,7 +36,7 @@ public class SongMapper {
                 .map(line -> toLineEntity(line, entity))
                 .toList();
 
-        // Mutate the managed collection in place — see explanation below.
+        // Fill the entity's own list: with orphanRemoval, Hibernate must keep the list it knows.
         entity.getLines().clear();
         entity.getLines().addAll(lineEntities);
 
@@ -46,7 +46,7 @@ public class SongMapper {
     private SongLineEntity toLineEntity(SongLine line, SongEntity parent) {
         SongLineEntity entity = new SongLineEntity();
         entity.setId(line.id());
-        entity.setSong(parent); // required — see the mapper test below
+        entity.setSong(parent); // the line owns the foreign key; without it song_id would be null
         entity.setLineIndex(line.lineIndex());
         entity.setRawText(line.rawText());
         entity.setStartMs(line.startMs());

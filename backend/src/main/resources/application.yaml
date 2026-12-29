@@ -6,6 +6,7 @@ spring:
     username: ${DB_USER:lyricsync}
     password: ${DB_PASSWORD:local_dev_only}
   jpa:
+    open-in-view: false # a request gives its connection back when the service is done, not after the answer is sent
     hibernate:
       ddl-auto: validate
   servlet:
