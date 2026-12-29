@@ -3,8 +3,17 @@ spring:
     name: lyricsync-backend
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/lyricsync}
-    username: ${DB_USER:lyricsync}
+    # reads and writes rows; created by db/callback, so there is nothing to set up by hand
+    username: ${DB_USER:lyricsync_app}
     password: ${DB_PASSWORD:local_dev_only}
+  flyway:
+    # the owner of the tables, used only for the migrations at the start
+    user: ${DB_OWNER_USER:lyricsync}
+    password: ${DB_OWNER_PASSWORD:local_dev_only}
+    locations: classpath:db/migration, classpath:db/callback
+    placeholders:
+      app-user: ${spring.datasource.username}
+      app-password: ${spring.datasource.password}
   jpa:
     open-in-view: false # a request gives its connection back when the service is done, not after the answer is sent
     hibernate:
@@ -33,6 +42,8 @@ spring:
     events:
       jdbc:
         schema: events
+        schema-initialization:
+          enabled: false # V7 creates the table; the app's database user may not
       completion-mode: delete # the outbox holds only what still has to be sent
   cache:
     # fixed names: a typo in a @Cacheable fails at startup instead of quietly creating a new cache

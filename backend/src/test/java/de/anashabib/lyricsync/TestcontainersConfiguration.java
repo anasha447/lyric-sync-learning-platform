@@ -3,6 +3,7 @@ package de.anashabib.lyricsync;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
@@ -13,9 +14,19 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 public class TestcontainersConfiguration {
 
     @Bean
-    @ServiceConnection
     PostgreSQLContainer postgres() {
         return new PostgreSQLContainer("postgres:16-alpine");
+    }
+
+    // Not a @ServiceConnection: that would sign the app in as the owner. Like in compose.yaml, only Flyway is
+    // the owner, and the app uses its own restricted user, so a missing right fails a test.
+    @Bean
+    DynamicPropertyRegistrar databaseUsers(PostgreSQLContainer postgres) {
+        return registry -> {
+            registry.add("spring.datasource.url", postgres::getJdbcUrl);
+            registry.add("spring.flyway.user", postgres::getUsername);
+            registry.add("spring.flyway.password", postgres::getPassword);
+        };
     }
 
     @Bean

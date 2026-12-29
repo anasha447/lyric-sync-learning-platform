@@ -47,7 +47,7 @@ services:
       - --api.insecure=true        # dashboard on :8090, local only
       - --accesslog=true
     ports:
-      - "${HTTP_PORT:-80}:80"
+      - "127.0.0.1:${HTTP_PORT:-80}:80"   # this PC only: uploading has no login yet
       - "127.0.0.1:8090:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -59,8 +59,12 @@ services:
     profiles: [app]
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/lyricsync
-      DB_USER: lyricsync
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+      # the running app: rows only. The backend creates this user itself, also in an older database
+      DB_USER: lyricsync_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:-local_dev_only}
+      # the owner of the tables: only for the migrations at the start
+      DB_OWNER_USER: lyricsync
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: lyricsync
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local_dev_only}

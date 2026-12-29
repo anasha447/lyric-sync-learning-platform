@@ -26,12 +26,12 @@ class FlywayMigrationIntegrationTest {
     @Test
     void catalogTablesLiveInTheCatalogSchema() {
         List<String> catalogTables = jdbcTemplate.queryForList("""
-            SELECT table_name FROM information_schema.tables
-            WHERE table_schema = 'catalog'
+            SELECT tablename FROM pg_tables
+            WHERE schemaname = 'catalog'
             """, String.class);
         List<String> publicTables = jdbcTemplate.queryForList("""
-            SELECT table_name FROM information_schema.tables
-            WHERE table_schema = 'public'
+            SELECT tablename FROM pg_tables
+            WHERE schemaname = 'public'
             """, String.class);
 
         assertThat(catalogTables).containsExactlyInAnyOrder("language", "artist", "song", "song_line", "token");

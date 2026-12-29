@@ -45,7 +45,7 @@ class DictionaryImportJobTest {
                 "--spring.main.web-application-type=none",
                 "--spring.docker.compose.enabled=false",
                 "--spring.datasource.url=" + postgres.getJdbcUrl(),
-                "--spring.datasource.username=" + postgres.getUsername(),
-                "--spring.datasource.password=" + postgres.getPassword());
+                "--spring.flyway.user=" + postgres.getUsername(),
+                "--spring.flyway.password=" + postgres.getPassword());
     }
 }
