@@ -1,7 +1,4 @@
-package de.anashabib.lyricsync.catalog.domain.parser;
-
-import de.anashabib.lyricsync.catalog.domain.model.LrcLine;
-import de.anashabib.lyricsync.catalog.domain.model.ParsedLrc;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
 import java.util.Comparator;
 import java.time.Duration;
@@ -13,18 +10,15 @@ import java.util.OptionalInt;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class LrcParser {
+class LrcParser {
 
     // a line time, [mm:ss], [mm:ss.x], [mm:ss.xx] or [mm:ss.xxx]; only counts at the start of a line
     private static final Pattern LINE_TIMESTAMP =
-            Pattern.compile("\\s*\\[(\\d{1,3}):([0-5]\\d)(?:[.:](\\d{1,3}))?]");
+            Pattern.compile("\\[(\\d{1,3}):([0-5]\\d)(?:[.:](\\d{1,3}))?]");
 
     // a word timing inside the text: enhanced LRC <mm:ss.xx>, or a [mm:ss.xx] after the text started
     private static final Pattern WORD_TIMESTAMP =
             Pattern.compile("[<\\[]\\d{1,3}:[0-5]\\d(?:[.:]\\d{1,3})?[>\\]]");
-
-    private static final Pattern METADATA =
-            Pattern.compile("\\[([a-zA-Z]+):([^]]+)]");
 
     // whole milliseconds with an optional sign; at most nine digits, so it always fits in an int
     private static final Pattern OFFSET = Pattern.compile("[+-]?\\d{1,9}");
@@ -38,12 +32,12 @@ public class LrcParser {
         for (String rawLine : withoutByteOrderMark(raw).split("\\R")) {
             Matcher timeMatcher = LINE_TIMESTAMP.matcher(rawLine);
             List<Integer> lineTimestamps = new ArrayList<>();
-            int textStartIndex = 0;
+            int textStartIndex = skipSpaces(rawLine, 0);
 
             // [00:24.10][01:42.55]Chorus: every leading timestamp is a start time for the same text
             while (timeMatcher.region(textStartIndex, rawLine.length()).lookingAt()) {
                 lineTimestamps.add(toMillis(timeMatcher));
-                textStartIndex = timeMatcher.end();
+                textStartIndex = skipSpaces(rawLine, timeMatcher.end());
             }
 
             if (!lineTimestamps.isEmpty()) {
@@ -54,12 +48,7 @@ public class LrcParser {
                 continue;
             }
 
-            Matcher metaMatcher = METADATA.matcher(rawLine);
-            if (metaMatcher.find()) {
-                String key = metaMatcher.group(1);
-                String value = metaMatcher.group(2).trim();
-                metadata.put(key, value);
-            }
+            readTag(rawLine.strip(), metadata);
         }
 
         // [offset:+N] means "show the lyrics N ms sooner", so it's subtracted
@@ -83,7 +72,33 @@ public class LrcParser {
         }
 
         return new ParsedLrc(metadata, finalLines);
+    }
+
+    // [ti:Das Model]. Read by hand from left to right: a search pattern starts again at every "[",
+    // and on a long line full of them that takes many seconds.
+    private static void readTag(String line, Map<String, String> metadata) {
+        int colon = line.indexOf(':');
+        int end = line.indexOf(']', colon + 1);
+        if (!line.startsWith("[") || colon < 0 || end <= colon + 1) {
+            return;
         }
+        String key = line.substring(1, colon);
+        if (!key.isEmpty() && key.chars().allMatch(LrcParser::isLatinLetter)) {
+            metadata.put(key, line.substring(colon + 1, end).strip());
+        }
+    }
+
+    private static boolean isLatinLetter(int c) {
+        return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z';
+    }
+
+    private static int skipSpaces(String line, int from) {
+        int i = from;
+        while (i < line.length() && Character.isWhitespace(line.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
 
     // Java's UTF-8 decoder keeps the BOM, and it would hide the first line's timestamp
     private static String withoutByteOrderMark(String raw) {
@@ -112,7 +127,7 @@ public class LrcParser {
      * The value of an {@code [offset:…]} tag. Missing or blank means 0. Anything that isn't a signed
      * whole number of milliseconds is empty; the parser then ignores it and the validator reports it.
      */
-    public static OptionalInt offsetMs(String raw) {
+    static OptionalInt offsetMs(String raw) {
         if (raw == null || raw.isBlank()) {
             return OptionalInt.of(0);
         }

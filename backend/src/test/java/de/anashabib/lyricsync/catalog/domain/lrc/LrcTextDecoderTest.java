@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.domain.encoding;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
 import org.junit.jupiter.api.Test;
 import java.nio.charset.Charset;

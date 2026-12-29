@@ -1,7 +1,6 @@
-package de.anashabib.lyricsync.catalog.domain.validation;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
-import de.anashabib.lyricsync.catalog.domain.model.LrcLine;
-import de.anashabib.lyricsync.catalog.domain.model.ParsedLrc;
+import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

@@ -6,12 +6,10 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
-import de.anashabib.lyricsync.catalog.domain.encoding.LrcTextDecoder;
-import de.anashabib.lyricsync.catalog.domain.encoding.UndecodableTextException;
+import de.anashabib.lyricsync.catalog.domain.lrc.LrcLine;
+import de.anashabib.lyricsync.catalog.domain.lrc.LrcReader;
 import de.anashabib.lyricsync.catalog.domain.model.*;
-import de.anashabib.lyricsync.catalog.domain.parser.LrcParser;
 import de.anashabib.lyricsync.catalog.domain.validation.AudioValidator;
-import de.anashabib.lyricsync.catalog.domain.validation.LrcValidator;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,9 +28,7 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class IngestSongService implements IngestSongUseCase {
 
-    private final LrcTextDecoder lrcTextDecoder;
-    private final LrcParser lrcParser;
-    private final LrcValidator lrcValidator;
+    private final LrcReader lrcReader;
     private final AudioValidator audioValidator;
     private final AudioStoragePort audioStoragePort;
     private final ArtistRepositoryPort artistRepositoryPort;
@@ -44,22 +40,10 @@ public class IngestSongService implements IngestSongUseCase {
     public IngestResult ingest(IngestSongCommand command) {
         List<ValidationError> errors = new ArrayList<>(audioValidator.validate(command.audioBytes()));
 
-        if (command.lrcBytes() == null && isBlank(command.lrcText())) {
-            errors.add(ValidationError.fileLevel("Either an .lrc file or pasted .lrc text is required"));
-            return new IngestResult.ValidationFailure(errors);
-        }
-
-        String lrcContent = resolveLrcContent(command, errors);
-        if (lrcContent == null) {
-            return new IngestResult.ValidationFailure(errors); // decoding failed — nothing further to check
-        }
-
-        Duration duration = Duration.ofMillis(command.durationMs());
         if (command.durationMs() <= 0) {
             errors.add(ValidationError.fileLevel("Duration must be positive"));
         }
-        ParsedLrc parsed = lrcParser.parse(lrcContent, duration);
-        errors.addAll(lrcValidator.validate(parsed, duration));
+        List<LrcLine> lines = readLyrics(command, errors);
 
         LicenseType licenseType = parseLicenseType(command.licenseType(), errors);
         CefrLevel level = parseLevel(command.cefrLevel(), errors);
@@ -81,7 +65,7 @@ public class IngestSongService implements IngestSongUseCase {
                 Song song = Song.draft(
                         uniqueSlugFor(command.title()), command.title().strip(), artistId, level,
                         command.durationMs(), licenseType, command.licenseNote().strip(), audioKey,
-                        toSongLines(parsed)).submitForAnalysis();
+                        toSongLines(lines)).submitForAnalysis();
                 Song stored = songRepositoryPort.save(song);
                 // stored in the outbox by this same transaction: no song without its message, and no message without its song
                 events.publishEvent(AnalysisRequest.of(stored));
@@ -116,16 +100,17 @@ public class IngestSongService implements IngestSongUseCase {
         }
     }
 
-    private String resolveLrcContent(IngestSongCommand command, List<ValidationError> errors) {
-        if (command.lrcBytes() != null) {
-            try {
-                return lrcTextDecoder.decode(command.lrcBytes()).content();
-            } catch (UndecodableTextException e) {
-                errors.add(ValidationError.fileLevel("Could not read .lrc file: " + e.getMessage()));
-                return null;
-            }
+    private List<LrcLine> readLyrics(IngestSongCommand command, List<ValidationError> errors) {
+        if (command.lrcBytes() == null && isBlank(command.lrcText())) {
+            errors.add(ValidationError.fileLevel("Either an .lrc file or pasted .lrc text is required"));
+            return List.of();
         }
-        return command.lrcText(); // already a String from a form field — no decoding needed
+        Duration duration = Duration.ofMillis(command.durationMs());
+        LrcReader.Result lyrics = command.lrcBytes() != null
+                ? lrcReader.read(command.lrcBytes(), duration)
+                : lrcReader.read(command.lrcText(), duration);
+        errors.addAll(lyrics.errors());
+        return lyrics.lines();
     }
 
     private LicenseType parseLicenseType(String raw, List<ValidationError> errors) {
@@ -166,10 +151,10 @@ public class IngestSongService implements IngestSongUseCase {
         return candidate;
     }
 
-    private List<SongLine> toSongLines(ParsedLrc parsed) {
-        return IntStream.range(0, parsed.lines().size())
+    private List<SongLine> toSongLines(List<LrcLine> lines) {
+        return IntStream.range(0, lines.size())
                 .mapToObj(i -> {
-                    LrcLine line = parsed.lines().get(i);
+                    LrcLine line = lines.get(i);
                     return new SongLine(null, i, line.text(), line.startMs(), line.endMs(),
                             line.instrumental(), null, null); // the translation comes with the analysis
                 })

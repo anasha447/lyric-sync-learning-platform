@@ -7,16 +7,14 @@ import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
-import de.anashabib.lyricsync.catalog.domain.encoding.LrcTextDecoder;
+import de.anashabib.lyricsync.catalog.domain.lrc.LrcReader;
 import de.anashabib.lyricsync.catalog.domain.model.Artist;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import de.anashabib.lyricsync.catalog.domain.model.CefrLevel;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongStatus;
-import de.anashabib.lyricsync.catalog.domain.parser.LrcParser;
 import de.anashabib.lyricsync.catalog.domain.validation.AudioValidator;
-import de.anashabib.lyricsync.catalog.domain.validation.LrcValidator;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,7 +51,7 @@ class IngestSongServiceTest {
     @BeforeEach
     void setUp() {
         useCase = new IngestSongService(
-                new LrcTextDecoder(), new LrcParser(), new LrcValidator(), new AudioValidator(), // real — pure, already tested
+                new LrcReader(), new AudioValidator(), // real — pure, already tested
                 audioStoragePort, artistRepositoryPort, songRepositoryPort,  // mocked — I/O boundaries
                 TransactionOperations.withoutTransaction(),                  // the real one is tested end to end
                 events
@@ -161,6 +159,21 @@ class IngestSongServiceTest {
         IngestResult result = useCase.ingest(command);
 
         assertThat(result).isInstanceOf(IngestResult.ValidationFailure.class);
+        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+    }
+
+    @Test
+    void reportsUnreadableLyricsTogetherWithTheOtherMistakes() {
+        IngestSongCommand command = new IngestSongCommand(
+                MP3, "song.mp3", null, "[00:10.00]" + "x".repeat(600),
+                " ", "Artist", "A2", "public_domain", "Public domain, Wikisource", 20_000
+        );
+
+        IngestResult result = useCase.ingest(command);
+
+        assertThat(((IngestResult.ValidationFailure) result).errors())
+                .extracting(ValidationError::message)
+                .containsExactly("Line 1 of the lyrics has 610 characters; at most 500 are allowed", "Title is required");
         verifyNoInteractions(audioStoragePort, songRepositoryPort);
     }
 

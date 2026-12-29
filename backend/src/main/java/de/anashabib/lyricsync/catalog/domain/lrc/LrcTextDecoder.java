@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.domain.encoding;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -8,7 +8,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
-public class LrcTextDecoder {
+class LrcTextDecoder {
 
     // Windows-1252, not plain Latin-1/ISO-8859-1: it's what Windows tools
     // actually write, and it's a strict superset for the printable range.

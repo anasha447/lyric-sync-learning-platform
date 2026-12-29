@@ -1,7 +1,5 @@
-package de.anashabib.lyricsync.catalog.domain.parser;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
-import de.anashabib.lyricsync.catalog.domain.model.LrcLine;
-import de.anashabib.lyricsync.catalog.domain.model.ParsedLrc;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -10,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class LrcParserTest {
 
@@ -170,5 +169,28 @@ class LrcParserTest {
 
         // The last line should end when the track ends (200,000 ms)
         assertThat(result.lines().getFirst().endMs()).isEqualTo(200_000);
+    }
+
+    @Test
+    void readsATagOnlyAtTheStartOfALine() {
+        ParsedLrc result = parser.parse("  [ti: Das Model ]\nnot a tag [ar:Kraftwerk]\n[00:15.00]Line", Duration.ofMinutes(5));
+        assertThat(result.metadata()).containsOnlyKeys("ti").containsEntry("ti", "Das Model");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[ti]", "[ti:]", "[ti:no end", "[:value]", "[t1:value]", "["})
+    void ignoresABrokenTag(String line) {
+        ParsedLrc result = parser.parse(line + "\n[00:15.00]Line", Duration.ofMinutes(5));
+        assertThat(result.metadata()).isEmpty();
+        assertThat(result.lines()).hasSize(1);
+    }
+
+    // Reading a line must take time in step with its length. Where it grows with the square of the length,
+    // these 200,000 characters take far longer than the limit; read once from start to end, a few milliseconds.
+    @ParameterizedTest
+    @ValueSource(strings = {"[A:", "[A:\\", "[a", "[", " ", " [", "<", "[00:01", "[00:01.00] ", "x <00:01.00> "})
+    void staysFastOnALongUnusualLine(String repeated) {
+        String line = repeated.repeat(200_000 / repeated.length());
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> parser.parse(line, Duration.ofMinutes(5)));
     }
 }
