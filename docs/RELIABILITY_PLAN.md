@@ -31,7 +31,7 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 2. **OPS-1:** the production setup, before a server is rented, so an empty server costs nothing.
 3. **REL-3 to REL-8.** The server (**OPS-2**) can come at any time after OPS-1. Until login protects uploading, only the owner can open the site.
 4. **LRN-1**, then login (Sprint 5: ID-5.1, ID-5.2, BE-5.3, ID-5.9, FE-5.6).
-5. **OPS-3 and OPS-4**, then saved words and reviews, **LRN-2**, the admin and privacy pages, the public launch, and **LRN-3**.
+5. **OPS-3 and OPS-4**, then saved words and reviews, **LRN-2**, the admin and privacy pages with the statistics (**STAT-1, STAT-2**), the public launch, and **LRN-3**.
 
 ## Tickets
 

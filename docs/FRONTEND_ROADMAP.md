@@ -58,12 +58,14 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ## Learning features
 
-Rules and order: PROJECT_SPEC 6.7.
+Rules and order: PROJECT_SPEC 6.7; statistics: 7.9.
 
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
 | **LRN-1** Word forms | The word card shows the plural of a noun, and present, past and perfect of a verb. | Two or three quiet lines, no table | Reliability sprint |
 | **LRN-2** Fill the gap | Optional: type the missing word, with forgiving spelling; pause, skip, replay. | The input sits in the line; errors with icon and sentence | FE-5.6 |
+| **STAT-1** Counting | The player reports listens, full listens, word lookups and line replays in one small message; nothing visible for the learner. | None | REL-6 |
+| **STAT-2** Statistics page | Admin: listens per song (today, 30 days, total), share of full listens, most looked-up words, words without a meaning, most replayed lines. | Work-tool style, plain tables | STAT-1, FE-6.2 |
 | **LRN-3** Grammar focus | Optional: highlight Akkusativ or Dativ, with the reason on the word card. | A marker that isn't a gender colour and doesn't rely on colour alone | FE-6.3 |
 
 ## After launch
