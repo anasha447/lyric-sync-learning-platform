@@ -74,21 +74,30 @@ test("scrolling never changes the song's time", async ({ page }) => {
   expect(await isPaused(page)).toBe(true);
 });
 
+test("the player stays in place while the page opens", async ({ page }) => {
+  // every position the player has, from the first frame it exists
+  await page.addInitScript(() => {
+    const seen = new Set<number>();
+    Object.assign(window, { playerBottoms: seen });
+    const look = () => {
+      const player = document.querySelector("section[aria-label='Player']");
+      if (player) seen.add(Math.round(player.getBoundingClientRect().bottom));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Player" })).toBeVisible();
+  await page.waitForTimeout(1000); // the page transition takes 450 ms
+
+  const bottoms = await page.evaluate(() => [...(window as unknown as { playerBottoms: Set<number> }).playerBottoms]);
+  expect(bottoms).toHaveLength(1);
+});
+
 test("phone: the mini player shows the timeline, and tapping it seeks", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", "the mini player is the phone layout");
   const slider = page.getByRole("region", { name: "Player" }).getByRole("slider", { name: "Song position" });
   await expect(slider).toBeVisible();
-  // While the page rises in, its transform also moves the fixed mini player (REL-8). Measure after that.
-  await expect
-    .poll(() =>
-      slider.evaluate((element) => {
-        for (let e = element.parentElement; e; e = e.parentElement) {
-          if (getComputedStyle(e).transform !== "none") return "moving";
-        }
-        return "in place";
-      }),
-    )
-    .toBe("in place");
   const box = (await slider.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
 
