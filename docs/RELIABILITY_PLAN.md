@@ -46,7 +46,6 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 | **REL-7** Load and failure tests | k6: cached load, backend restart, DeepL and R2 down |
 | **REL-8** Player fixes | One player module; timeline drag keeps auto-scroll; an error with "Try again" when audio fails; the wave eases out; Tab stays in the open sheet |
 | **REL-9** Cleanup | CI also tests `compose.yaml` and waits for the end-to-end test before a deploy; Dependabot watches npm and uv; `open-in-view` off; one retry when two uploads collide; stale comments |
-
 | **OPS-1** Production setup | A Compose file for the server: restart after a crash, limited logs, no default passwords, an encrypted nightly backup and a tested restore |
 | **OPS-2** The server | A new VM with the Tunnel, a firewall, automatic security updates; the site opens only for the owner |
 | **OPS-3** Updates with a way back | Deploy, check the health, return to the old version if it fails |
@@ -55,6 +54,18 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 **In Sprint 5:** wrong passwords per account are counted in PostgreSQL and slow the next try down. They don't lock the account, because a stranger could then lock out its owner.
 
 **At launch (Sprint 6):** security headers on the web app, and the measurements below.
+
+## Known problems in the Docker images
+
+Checked on 29 December 2026, high and critical alerts of the image scan. Nothing critical was open.
+
+| Where | Found | Decision |
+|---|---|---|
+| Backend: openssl, busybox, sqlite | Repaired versions exist, but not in the base image yet | Fixed in REL-2: every build installs the repaired system packages |
+| nlp-service: setuptools, msgpack, urllib3 | Old copies inside `pip` | Fixed in REL-2: `pip` isn't in the image any more, the service never installs anything |
+| nlp-service: util-linux, sqlite, glibc, ncurses, systemd, perl, dpkg, acl | Debian has no repaired version yet | Accepted for now: the service isn't reachable from outside and runs without root rights. Look again once per sprint |
+
+The build stops for critical problems that have a repair.
 
 ## What we accept
 

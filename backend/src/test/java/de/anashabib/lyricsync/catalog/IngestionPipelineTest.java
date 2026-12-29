@@ -14,11 +14,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.modulith.events.IncompleteEventPublications;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -78,6 +80,7 @@ class IngestionPipelineTest {
     @Autowired JsonMapper json;
     @Autowired RabbitTemplate rabbit;
     @Autowired RabbitMQContainer broker;
+    @Autowired PostgreSQLContainer postgres;
     @Autowired IncompleteEventPublications outbox;
 
     @Test
@@ -145,12 +148,14 @@ class IngestionPipelineTest {
         receive(song);
 
         // the tokens can't be stored: the listener tries three times and gives up
-        jdbc.execute("ALTER TABLE catalog.token ADD CONSTRAINT no_words CHECK (false) NOT VALID");
+        JdbcTemplate owner = new JdbcTemplate(new DriverManagerDataSource(
+                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
+        owner.execute("ALTER TABLE catalog.token ADD CONSTRAINT no_words CHECK (false) NOT VALID");
         try {
             answer(analysed(song));
             awaitStatus(song, "FAILED");
         } finally {
-            jdbc.execute("ALTER TABLE catalog.token DROP CONSTRAINT no_words");
+            owner.execute("ALTER TABLE catalog.token DROP CONSTRAINT no_words");
         }
         mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
         receive(song);

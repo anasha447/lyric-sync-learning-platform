@@ -14,7 +14,9 @@ RUN ./mvnw -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/lyricsync-backend-*.jar extract --layers --launcher --destination /extracted
 
 # ---- runtime: JRE only, non-root ----
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:21-jre-alpine AS runtime
+# repaired system packages that are newer than the base image; CI never takes this step from its cache
+RUN apk upgrade --no-cache
 # /data/audio is where the local storage adapter keeps uploads; a named volume mounted
 # there inherits this ownership, so the non-root user can write to it
 RUN addgroup -S app && adduser -S app -G app \
