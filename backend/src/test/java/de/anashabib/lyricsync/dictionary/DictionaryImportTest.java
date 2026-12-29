@@ -2,7 +2,7 @@ package de.anashabib.lyricsync.dictionary;
 
 import de.anashabib.lyricsync.TestcontainersConfiguration;
 import de.anashabib.lyricsync.dictionary.application.port.in.ImportDictionaryUseCase;
-import de.anashabib.lyricsync.dictionary.application.port.in.ImportSummary;
+import de.anashabib.lyricsync.dictionary.application.port.in.dto.ImportSummary;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.dictionary.application.port.in;
 
+import de.anashabib.lyricsync.dictionary.application.port.in.dto.ImportSummary;
 import java.nio.file.Path;
 
 public interface ImportDictionaryUseCase {

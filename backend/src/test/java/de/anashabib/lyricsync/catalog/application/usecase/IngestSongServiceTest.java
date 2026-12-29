@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
 import de.anashabib.lyricsync.catalog.SongIngested;
-import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
-import de.anashabib.lyricsync.catalog.application.port.in.IngestSongCommand;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;

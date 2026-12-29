@@ -1,6 +1,6 @@
 package de.anashabib.lyricsync.dictionary.application.port.out;
 
-import de.anashabib.lyricsync.dictionary.application.port.in.ImportSummary;
+import de.anashabib.lyricsync.dictionary.application.port.in.dto.ImportSummary;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord;
 
 import java.util.stream.Stream;

@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.application.port.in;
+package de.anashabib.lyricsync.catalog.application.port.in.dto;
 
 public record IngestSongCommand(
         byte[] audioBytes,

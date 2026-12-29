@@ -2,10 +2,10 @@ package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import de.anashabib.lyricsync.catalog.adapter.in.web.dto.IngestSongRequest;
 import de.anashabib.lyricsync.catalog.adapter.in.web.dto.SongResponse;
-import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
-import de.anashabib.lyricsync.catalog.application.port.in.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestSongCommand;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
