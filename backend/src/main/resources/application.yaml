@@ -86,4 +86,4 @@ app:
       # the free plan's address: a paid key is refused here, so translating can never cost money
       base-url: https://api-free.deepl.com
       api-key: ${DEEPL_API_KEY:}                   # empty: songs get no line translations
-      monthly-characters: 500000
+      max-characters: 500000                       # half of what the account has, in total: they don't come back

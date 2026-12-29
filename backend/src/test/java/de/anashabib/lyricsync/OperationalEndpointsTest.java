@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -41,6 +42,13 @@ class OperationalEndpointsTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("jvm_memory_used_bytes")))
                 .andExpect(content().string(containsString("application=\"lyricsync-backend\"")));
+    }
+
+    @Test
+    void prometheusShowsTheStateOfTheCircuitBreakers() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus"))
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*resilience4j_circuitbreaker_state\\{[^}]*name=\"deepl\"[^}]*state=\"closed\"[^}]*} 1\\.0.*")));
     }
 
     @Test
