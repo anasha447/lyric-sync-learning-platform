@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.catalog;
 
 import de.anashabib.lyricsync.TestcontainersConfiguration;
+import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -46,7 +48,8 @@ class SongIngestionEndToEndTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired JdbcTemplate jdbc;
-    @MockitoSpyBean SongRepositoryPort songs; // the real adapter, so one test can bend one answer
+    @MockitoSpyBean SongRepositoryPort songs; // the real adapters, so a test can bend one answer
+    @MockitoSpyBean ArtistRepositoryPort artists;
 
     @Test
     void storesTheSongAndItsAudio() throws Exception {
@@ -92,6 +95,21 @@ class SongIngestionEndToEndTest {
                 "SELECT count(*) FROM catalog.artist WHERE name = 'Volkslied'", Integer.class))
                 .as("the artist was saved in the same transaction, so it was rolled back too")
                 .isZero();
+    }
+
+    @Test
+    void twoUploadsWithTheSameNewTitleAndArtistBothSucceed() throws Exception {
+        upload(mp3("one"), "Kommt ein Vogel geflogen", "Wenzel Müller").andExpect(status().isCreated());
+
+        // as if this upload had looked for the title and the artist a moment before the first one saved them
+        doReturn(false).doCallRealMethod().when(songs).existsBySlug(any());
+        doReturn(Optional.empty()).doCallRealMethod().when(artists).findByNameIgnoringCase(any());
+        upload(mp3("two"), "Kommt ein Vogel geflogen", "Wenzel Müller")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.slug").value("kommt-ein-vogel-geflogen-2"));
+
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM catalog.artist WHERE name = 'Wenzel Müller'", Integer.class)).isOne();
     }
 
     private ResultActions upload(byte[] audio, String title, String artist) throws Exception {

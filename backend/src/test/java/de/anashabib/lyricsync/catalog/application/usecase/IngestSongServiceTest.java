@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.support.TransactionOperations;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -248,6 +249,37 @@ class IngestSongServiceTest {
                 .extracting(ValidationError::message)
                 .containsExactly("The audio file is not an MP3", "Either an .lrc file or pasted .lrc text is required");
         verifyNoInteractions(audioStoragePort, songRepositoryPort);
+    }
+
+    @Test
+    void triesOnceMoreWhenAnotherUploadTookTheSlugAtTheSameMoment() {
+        when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
+                .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
+        when(audioStoragePort.store(any(), any())).thenReturn(true);
+        // free at the first look; then the other upload is saved, and the second look sees it
+        when(songRepositoryPort.existsBySlug(any())).thenReturn(false, true, false);
+        when(songRepositoryPort.save(any()))
+                .thenThrow(new DataIntegrityViolationException("song_slug_unique"))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        Song saved = ((IngestResult.Success) useCase.ingest(validCommand("Traditional"))).song();
+
+        assertThat(saved.slug()).isEqualTo(new Slug("test-song-2"));
+        verify(audioStoragePort, never()).delete(any()); // the saved song needs it
+    }
+
+    @Test
+    void givesUpAfterTheSecondCollisionAndCleansUp() {
+        when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
+                .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
+        when(audioStoragePort.store(any(), any())).thenReturn(true);
+        when(songRepositoryPort.save(any())).thenThrow(new DataIntegrityViolationException("song_slug_unique"));
+        IngestSongCommand command = validCommand("Traditional");
+
+        assertThatThrownBy(() -> useCase.ingest(command)).isInstanceOf(DataIntegrityViolationException.class);
+
+        verify(songRepositoryPort, times(2)).save(any());
+        verify(audioStoragePort).delete(AudioKey.ofMp3(command.audioBytes()));
     }
 
     @Test
