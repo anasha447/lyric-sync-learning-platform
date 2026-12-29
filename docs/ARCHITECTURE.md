@@ -85,12 +85,19 @@ Every module has the same internal shape:
 
 ```
 <module>/
-├── domain/        pure Java: records, rules, no Spring or JPA
-├── application/   use cases + ports (in: what the module offers, out: what it needs)
+├── domain/            pure Java: rules, no Spring or JPA
+│   └── model/         records
+│       └── enums/
+├── application/
+│   ├── port/in/       what the module offers: only interfaces
+│   │   └── dto/       their commands and results
+│   ├── port/out/      what it needs: only interfaces
+│   │   └── exception/
+│   └── usecase/
 ├── adapter/
-│   ├── in/        web controllers, message listeners
-│   └── out/       JPA, R2, DeepL, RabbitMQ
-└── config/        wiring
+│   ├── in/            web (with dto/ and error/), message listeners, jobs
+│   └── out/           persistence (with entity/, mapper/, repository/ …), R2, DeepL
+└── config/            wiring
 ```
 
 Rules ([ADR-0002](adr/0002-modular-monolith.md)):
@@ -98,6 +105,7 @@ Rules ([ADR-0002](adr/0002-modular-monolith.md)):
 - Only a module's top-level package is its public API; sub-packages are internal.
 - Queries go through public APIs, state changes travel as events. Events between modules go through the Modulith event publication registry, a transactional outbox, so they survive crashes.
 - Two tests fail the build when a rule is broken: `ModularityTest` (`ApplicationModules.verify()`, module boundaries) and `HexagonalArchitectureTest` (ArchUnit, layers inside each module). The domain may depend only on the JDK and its own domain packages.
+- `HexagonalArchitectureTest` also keeps the packages sorted: enums, ports and repositories. `domain/lrc` stays one package on purpose: most of its classes are hidden from the rest of the app.
 - `./mvnw verify` also writes module diagrams and canvases (PlantUML, AsciiDoc) to `backend/target/spring-modulith-docs`.
 
 ## 4. Ingestion
