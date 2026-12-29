@@ -95,6 +95,14 @@ services:
       traefik.http.routers.backend.rule: PathPrefix(`/api`) || PathPrefix(`/v3/api-docs`) || PathPrefix(`/swagger-ui`) || PathPrefix(`/media`)
       traefik.http.routers.backend.entrypoints: web
       traefik.http.routers.backend.middlewares: api-ratelimit
+      # an upload costs far more than a page: 10 a minute, 5 at once
+      traefik.http.routers.uploads.rule: Method(`POST`) && Path(`/api/admin/songs`)
+      traefik.http.routers.uploads.entrypoints: web
+      traefik.http.routers.uploads.priority: "1000"   # before the general rule above, which is longer
+      traefik.http.routers.uploads.middlewares: upload-ratelimit
+      traefik.http.middlewares.upload-ratelimit.ratelimit.average: "10"
+      traefik.http.middlewares.upload-ratelimit.ratelimit.period: 1m
+      traefik.http.middlewares.upload-ratelimit.ratelimit.burst: "5"
       traefik.http.middlewares.api-ratelimit.ratelimit.average: "20"
       traefik.http.middlewares.api-ratelimit.ratelimit.burst: "40"
       traefik.http.services.backend.loadbalancer.server.port: "8080"

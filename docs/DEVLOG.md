@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-30 — REL-6: Fair limits and a clean stop
+
+- Production: 20 requests a second for each visitor, 100 at once. Traefik takes the last address in `X-Forwarded-For`, trusts it only from the tunnel's address, and counts an IPv6 /64 as one visitor. Tested with faked headers
+- Uploads have their own limit, 10 a minute, in the local stack. In production they stay closed
+- Every container has a memory limit, measured under load first
+- The longest allowed song needed 1.2 GB in the nlp-service, because all lines were one batch. Groups of 50 lines need half and take half the time
+- On a stop the backend finishes open requests (20 s), and the nlp-service gives its song back to RabbitMQ
+- A query may take 10 s, except in the dictionary import; 10 fixed connections; a request waits 5 s for one, then gets a 503 with `Retry-After`
+
+**Branch:** `feature/REL-6-fair-limits`
+
+---
+
 ## 2026-12-30 — REL-5: Publish, unpublish and a fresh library
 
 - `POST /api/admin/songs/{id}/publish` and `/unpublish` replace the SQL command; the rules in `Song` decide, and a refusal is a 409 with the reason

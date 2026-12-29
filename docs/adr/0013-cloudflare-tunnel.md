@@ -10,5 +10,5 @@ The VPS opens no web ports. A `cloudflared` container connects out to Cloudflare
 ## Consequences
 
 - Without Cloudflare the site is offline. The web app and the DNS already depend on it.
-- Every request reaches Traefik from the tunnel's address. Limits must use the visitor's address from Cloudflare's header, and trust that header only from the tunnel.
+- Every request reaches Traefik from the tunnel's address. Limits must use the visitor's address from Cloudflare's header, and trust that header only from the tunnel. We use the last address in `X-Forwarded-For`, not `CF-Connecting-IP`: Cloudflare writes both, but only there can Traefik count a whole IPv6 network as one visitor.
 - Local development and CI don't use the tunnel.

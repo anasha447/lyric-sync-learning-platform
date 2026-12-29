@@ -37,6 +37,7 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
     @Override
     @Transactional
     public ImportSummary replaceImported(Stream<SourceWord> words) {
+        jdbc.execute("SET LOCAL statement_timeout = 0"); // merging a whole dictionary takes longer than a page may
         createStagingTables();
         if (stage(words) == 0) {
             throw new IllegalArgumentException("The file has no German words, so the dictionary stays as it is");
