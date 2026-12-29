@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-29 — Plan: statistics without tracking people
+
+- The admin will see listens, full listens, looked-up words and replayed lines, as totals per day
+- The browser reports them, because cached songs never reach the backend
+- "No tracking" in the spec now says what it means: no tracking of people. No account, guest id, IP address or exact time is stored
+- Two tickets: STAT-1 counts, STAT-2 shows the numbers in the admin area
+
+**Branch:** `docs/STAT-statistics-plan`
+
+---
+
 ## 2026-12-29 — REL-2: A safer local stack
 
 - Traefik listens on `127.0.0.1` only, like the other services

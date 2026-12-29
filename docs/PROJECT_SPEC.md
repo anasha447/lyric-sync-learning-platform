@@ -299,6 +299,23 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 - **Signing keys:** two can be valid at once, so a key can be replaced without signing anyone out.
 - **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
 
+### 7.9 Statistics (planned)
+The admin sees which songs work and which words and lines are hard. We count songs, words and lines, never what one person does.
+
+| Number | Counted when |
+|---|---|
+| **Listens** per song | 30 seconds were played, or half of a song shorter than a minute; jumping ahead doesn't count as playing |
+| **Full listens** per song | A listen reaches the end |
+| **Word lookups** per word and song | A word card opens; words without a meaning are counted too, so the admin can fix them |
+| **Line replays** per line | A learner plays a line again, by tapping it, with the loop or with "Replay line" |
+
+- **The browser reports them,** because most song requests are answered by a cache and never reach the backend. It collects the numbers of one listen and sends them in one small message.
+- **Stored as totals per day.** No account, no guest id, no IP address and no exact time. So the numbers are listens, not people.
+- **Never exact.** Anyone can send such a message, so each message has upper limits, and the rate limits (REL-6) apply. No decision about a person or money may depend on these numbers.
+- **The player never waits for it.** If a message is lost, the learner doesn't notice.
+- **Only the admin** can read them, on a page of the admin area: today, the last 30 days and the total.
+- Not used: Google Analytics or any other outside service.
+
 ---
 
 ## 8. Data model
@@ -343,7 +360,7 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 - **Accessibility:** keyboard-navigable player and tokens, visible focus, WCAG AA contrast, never colour alone.
 - **Security:** BCrypt, httpOnly cookies, ADMIN checked in the service (and routed only via Traefik), input validation, upload size and type limits, rate limits in three layers: Cloudflare, Traefik per visitor, the app per account.
 - **Reliability:** time limits on every outside call, circuit breakers for DeepL and R2, one server with no open web ports ([plan](RELIABILITY_PLAN.md), [ADR-0013](adr/0013-cloudflare-tunnel.md)).
-- **Privacy:** only essential cookies, no tracking, account deletion and export.
+- **Privacy:** only essential cookies; no tracking of people, only totals per song, word and line (section 7.9); account deletion and export.
 - **README:** architecture diagram, one-command local run, live demo link, demo GIF.
 
 ---
@@ -385,7 +402,7 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **4 · NLP and dictionary** (done) | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
 | **Reliability** | Caching, rate limits, circuit breakers, publishing, and the fixes from the code review ([plan](RELIABILITY_PLAN.md)). Also the production setup (OPS-1), then a private server (OPS-2) |
 | **5 · Accounts and review** | identity-service, Google login, learner profile, saved words + sightings, FSRS reviews, guest merge, streak; then Fill the gap |
-| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, privacy features, security headers, seed songs, README — **launch** |
+| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, statistics, privacy features, security headers, seed songs, README — **launch** |
 | **7 · Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 
 After launch: AI line explanations (generated once at ingestion), Grammar focus, vocabulary coverage per song, level suggestion.
