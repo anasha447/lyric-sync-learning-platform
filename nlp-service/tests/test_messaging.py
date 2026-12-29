@@ -10,6 +10,7 @@ import pytest
 from nlp import messaging
 
 SONG = "0b8f7a52-7a4e-4b39-9d55-0b1d6a3c0001"
+RUN = "5f0c1f8e-3a52-4d0b-8a51-6c1d2e3f0002"
 
 
 class Exchange:
@@ -43,7 +44,11 @@ def handle(german, message, results=None, dead=None):
 
 def test_answers_with_the_tokens_of_every_line(german):
     message = incoming(
-        {"songId": SONG, "lines": [{"index": 0, "text": "Ruf mich an"}, {"index": 2, "text": "Haus"}]}
+        {
+            "songId": SONG,
+            "runId": RUN,
+            "lines": [{"index": 0, "text": "Ruf mich an"}, {"index": 2, "text": "Haus"}],
+        }
     )
 
     [(routing_key, answer)], dead = handle(german, message)
@@ -53,6 +58,7 @@ def test_answers_with_the_tokens_of_every_line(german):
     assert answer.content_type == "application/json"
     assert answer.delivery_mode == 2  # survives a RabbitMQ restart
     assert body["songId"] == SONG
+    assert body["runId"] == RUN  # so the backend knows which of its requests this answers
     assert body["modelVersion"] == "3.8.0"
     assert [line["index"] for line in body["lines"]] == [0, 2]
     assert body["lines"][0]["tokens"][0]["separableLemma"] == "anrufen"
@@ -64,7 +70,7 @@ def test_answers_with_the_tokens_of_every_line(german):
     ("body", "reason"),
     [
         (
-            {"songId": SONG, "lines": [{"index": 4, "text": "la" * 300}]},
+            {"songId": SONG, "runId": RUN, "lines": [{"index": 4, "text": "la" * 300}]},
             "The word analysis can't read the song: lines.0.text: String should have at most 500 characters",
         ),
         (b"not json", "The word analysis can't read the song: Invalid JSON"),
@@ -88,13 +94,13 @@ def test_an_unexpected_error_fails_the_song_without_showing_internals(german, mo
 
     monkeypatch.setattr(messaging, "analyse_lines", broken)
 
-    _, [(_, letter)] = handle(german, incoming({"songId": SONG, "lines": []}))
+    _, [(_, letter)] = handle(german, incoming({"songId": SONG, "runId": RUN, "lines": []}))
 
     assert letter.headers["x-failure-reason"] == "The word analysis failed on this song"
 
 
 def test_keeps_the_message_when_the_answer_cannot_be_sent(german):
-    message = incoming({"songId": SONG, "lines": []})
+    message = incoming({"songId": SONG, "runId": RUN, "lines": []})
 
     with pytest.raises(ConnectionError):
         handle(german, message, results=Exchange(fails=True))

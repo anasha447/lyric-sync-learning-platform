@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The tokens found in a song, by line index. */
-public record SongAnalysis(UUID songId, Map<Integer, List<Token>> tokensByLine) {
+/** The tokens one run found in a song, by line index. */
+public record SongAnalysis(UUID songId, UUID runId, Map<Integer, List<Token>> tokensByLine) {
 
     public SongAnalysis {
         tokensByLine = Map.copyOf(tokensByLine);

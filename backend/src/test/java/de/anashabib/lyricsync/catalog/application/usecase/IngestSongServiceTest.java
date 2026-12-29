@@ -70,7 +70,7 @@ class IngestSongServiceTest {
         assertThat(result).isInstanceOf(IngestResult.Success.class);
         Song saved = ((IngestResult.Success) result).song();
         assertThat(saved.status()).isEqualTo(SongStatus.PROCESSING);
-        verify(events).publishEvent(new SongIngested(saved.id(), List.of(new SongIngested.Line(0, saved.lines().getFirst().rawText()))));
+        verify(events).publishEvent(new SongIngested(saved.id(), saved.run().id(), List.of(new SongIngested.Line(0, saved.lines().getFirst().rawText()))));
         assertThat(saved.slug()).isEqualTo(new Slug("test-song"));
         assertThat(saved.cefrLevel()).isEqualTo(CefrLevel.A2);
         assertThat(saved.licenseNote()).isEqualTo("Public domain, Wikisource");

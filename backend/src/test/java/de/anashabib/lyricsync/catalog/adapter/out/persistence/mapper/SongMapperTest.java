@@ -28,7 +28,7 @@ class SongMapperTest {
 
     @Test
     void roundTripsLifecycleFields() {
-        Song published = TestSongs.draft().submitForAnalysis().analysisSucceeded()
+        Song published = TestSongs.draft().submitForAnalysis(TestSongs.RUN).analysisSucceeded()
                 .publish(Instant.parse("2026-11-22T10:00:00Z"));
 
         Song result = mapper.toDomain(mapper.toEntity(published));
@@ -37,6 +37,13 @@ class SongMapperTest {
         assertThat(result.publishedAt()).isEqualTo(published.publishedAt());
         assertThat(result.slug()).isEqualTo(published.slug());
         assertThat(result.licenseNote()).isEqualTo(published.licenseNote());
+    }
+
+    @Test
+    void roundTripsTheRunOfASongBeingAnalysed() {
+        Song processing = TestSongs.draft().submitForAnalysis(TestSongs.RUN);
+
+        assertThat(mapper.toDomain(mapper.toEntity(processing)).run()).isEqualTo(TestSongs.RUN);
     }
 
     @Test

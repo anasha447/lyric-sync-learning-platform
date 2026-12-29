@@ -49,7 +49,7 @@ class SongAnalysisTest {
     }
 
     private SongAnalysis analysis(int line, Token... tokens) {
-        return new SongAnalysis(UUID.randomUUID(), Map.of(line, List.of(tokens)));
+        return new SongAnalysis(UUID.randomUUID(), UUID.randomUUID(), Map.of(line, List.of(tokens)));
     }
 
     private static Token word(int index, String text, int start) {

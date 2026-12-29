@@ -60,6 +60,12 @@ public class SongEntity {
     @Column(name = "failure_reason")
     private String failureReason;
 
+    @Column(name = "analysis_run_id")
+    private UUID analysisRunId;
+
+    @Column(name = "analysis_started_at")
+    private Instant analysisStartedAt;
+
     // optimistic locking: an UPDATE only succeeds if nobody changed the row since it was read,
     // and every successful UPDATE bumps it, which is what makes it usable as an ETag
     @Version

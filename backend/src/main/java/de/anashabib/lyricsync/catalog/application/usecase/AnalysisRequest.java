@@ -10,7 +10,7 @@ final class AnalysisRequest {
     }
 
     static SongIngested of(Song song) {
-        return new SongIngested(song.id(), song.lines().stream()
+        return new SongIngested(song.id(), song.run().id(), song.lines().stream()
                 .filter(line -> !line.instrumental())
                 .map(line -> new SongIngested.Line(line.lineIndex(), line.rawText()))
                 .toList());

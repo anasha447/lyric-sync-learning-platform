@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongEntity;
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongLineEntity;
+import de.anashabib.lyricsync.catalog.domain.model.AnalysisRun;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
@@ -24,6 +25,10 @@ public class SongMapper {
         entity.setDurationMs(song.durationMs());
         entity.setStatus(song.status());
         entity.setFailureReason(song.failureReason());
+        if (song.run() != null) {
+            entity.setAnalysisRunId(song.run().id());
+            entity.setAnalysisStartedAt(song.run().startedAt());
+        }
         entity.setVersion(song.version()); // null = new row, otherwise checked against the database
         entity.setLicenseType(song.licenseType());
         entity.setLicenseNote(song.licenseNote());
@@ -65,7 +70,10 @@ public class SongMapper {
         return new Song(
                 entity.getId(), new Slug(entity.getSlug()), entity.getTitle(), entity.getArtistId(),
                 entity.getLanguageCode(), entity.getCefrLevel(), entity.getDurationMs(),
-                entity.getStatus(), entity.getFailureReason(), entity.getLicenseType(), entity.getLicenseNote(),
+                entity.getStatus(), entity.getFailureReason(),
+                entity.getAnalysisRunId() == null ? null
+                        : new AnalysisRun(entity.getAnalysisRunId(), entity.getAnalysisStartedAt()),
+                entity.getLicenseType(), entity.getLicenseNote(),
                 new AudioKey(entity.getAudioKey()), entity.getCoverImageUrl(), entity.getSyncGranularity(),
                 lines, entity.getVersion(), entity.getCreatedAt(), entity.getPublishedAt()
         );

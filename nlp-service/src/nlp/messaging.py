@@ -107,7 +107,11 @@ async def handle(
         await _give_up(message, dead, "The word analysis failed on this song")
     else:
         answer = SongAnalyzed(
-            song_id=song.song_id, model=MODEL, model_version=nlp.meta["version"], lines=lines
+            song_id=song.song_id,
+            run_id=song.run_id,
+            model=MODEL,
+            model_version=nlp.meta["version"],
+            lines=lines,
         )
         await results.publish(_message(answer.model_dump_json(by_alias=True).encode()), ANALYZED)
         log.info("Analysed song %s (%d lines)", song.song_id, len(lines))

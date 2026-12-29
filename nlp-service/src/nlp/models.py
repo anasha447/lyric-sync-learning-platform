@@ -58,12 +58,14 @@ class SongIngested(AnalyzeRequest):
     """song.ingested, from the backend."""
 
     song_id: UUID
+    run_id: UUID  # goes back in the answer: the backend may have asked again since
 
 
 class SongAnalyzed(AnalyzeResponse):
     """song.analyzed, our answer."""
 
     song_id: UUID
+    run_id: UUID
 
 
 class Health(CamelModel):

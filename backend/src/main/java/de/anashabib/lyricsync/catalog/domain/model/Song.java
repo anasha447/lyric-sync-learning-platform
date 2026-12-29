@@ -13,6 +13,7 @@ import java.util.UUID;
  *
  * @param cefrLevel   optional until publishing
  * @param failureReason set exactly when the status is FAILED
+ * @param run         set exactly when the status is PROCESSING: the analysis it waits for
  * @param version     null until saved; the database bumps it on every update (used as the ETag)
  * @param publishedAt set exactly when the status is PUBLISHED
  */
@@ -26,6 +27,7 @@ public record Song(
         int durationMs,
         SongStatus status,
         String failureReason,
+        AnalysisRun run,
         LicenseType licenseType,
         String licenseNote,
         AudioKey audioKey,
@@ -53,6 +55,8 @@ public record Song(
 
         require((status == SongStatus.FAILED) == !isBlank(failureReason),
                 "A failure reason belongs to a FAILED song, and a FAILED song needs one");
+        require((status == SongStatus.PROCESSING) == (run != null),
+                "A run belongs to a PROCESSING song, and a PROCESSING song needs one");
         require((status == SongStatus.PUBLISHED) == (publishedAt != null),
                 "A publish date belongs to a PUBLISHED song, and a PUBLISHED song needs one");
         require(status != SongStatus.PUBLISHED || cefrLevel != null, "A published song needs a level");
@@ -62,24 +66,29 @@ public record Song(
     public static Song draft(Slug slug, String title, UUID artistId, CefrLevel cefrLevel, int durationMs,
                              LicenseType licenseType, String licenseNote, AudioKey audioKey,
                              List<SongLine> lines) {
-        return new Song(null, slug, title, artistId, "de", cefrLevel, durationMs, SongStatus.DRAFT, null,
+        return new Song(null, slug, title, artistId, "de", cefrLevel, durationMs, SongStatus.DRAFT, null, null,
                 licenseType, licenseNote, audioKey, null, SyncGranularity.LINE, lines, null, null, null);
     }
 
     /** Also for a song that was analysed before: the dictionary or the translations may have been missing. */
-    public Song submitForAnalysis() {
+    public Song submitForAnalysis(AnalysisRun newRun) {
         requireStatus(SongStatus.DRAFT, SongStatus.FAILED, SongStatus.READY_FOR_REVIEW);
-        return withStatus(SongStatus.PROCESSING, null, null);
+        return withStatus(SongStatus.PROCESSING, null, newRun, null);
     }
 
     public Song analysisSucceeded() {
         requireStatus(SongStatus.PROCESSING);
-        return withStatus(SongStatus.READY_FOR_REVIEW, null, null);
+        return withStatus(SongStatus.READY_FOR_REVIEW, null, null, null);
     }
 
     public Song analysisFailed(String reason) {
         requireStatus(SongStatus.PROCESSING);
-        return withStatus(SongStatus.FAILED, reason, null);
+        return withStatus(SongStatus.FAILED, reason, null, null);
+    }
+
+    /** False for an answer to an earlier run, and once the song no longer waits. */
+    public boolean isInRun(UUID runId) {
+        return run != null && run.id().equals(runId);
     }
 
     /** Sprint 6 adds the second rule from the spec: no unmatched tokens. */
@@ -88,27 +97,27 @@ public record Song(
         if (cefrLevel == null) {
             throw new IllegalStateException("Set a level before publishing");
         }
-        return withStatus(SongStatus.PUBLISHED, null, now);
+        return withStatus(SongStatus.PUBLISHED, null, null, now);
     }
 
     public Song unpublish() {
         requireStatus(SongStatus.PUBLISHED);
-        return withStatus(SongStatus.READY_FOR_REVIEW, null, null);
+        return withStatus(SongStatus.READY_FOR_REVIEW, null, null, null);
     }
 
     /** @param byText the translation of each line's text; lines that have one already keep it */
     public Song withTranslations(Map<String, String> byText) {
         return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, status, failureReason,
-                licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
+                run, licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
                 lines.stream()
                         .map(line -> line.needsTranslation() ? line.withTranslation(byText.get(line.rawText())) : line)
                         .toList(),
                 version, createdAt, publishedAt);
     }
 
-    private Song withStatus(SongStatus newStatus, String newFailureReason, Instant newPublishedAt) {
+    private Song withStatus(SongStatus newStatus, String newFailureReason, AnalysisRun newRun, Instant newPublishedAt) {
         return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, newStatus,
-                newFailureReason, licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
+                newFailureReason, newRun, licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
                 lines, version, createdAt, newPublishedAt);
     }
 
