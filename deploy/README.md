@@ -1,0 +1,68 @@
+# Production
+
+One server, Docker Compose, no open ports ([ADR-0013](../docs/adr/0013-cloudflare-tunnel.md)). `compose.yaml` here shares nothing with the local stack in the root folder.
+
+## First start
+
+```bash
+docker volume create lyricsync-prod-postgres   # by hand, so no Compose command can delete it
+cp deploy/.env.example deploy/.env             # fill in every line
+chmod 600 deploy/.env
+cd deploy
+docker compose up -d --wait
+```
+
+A missing value stops the start, and the message names it. Postgres and RabbitMQ read their password only the first time. Changing `POSTGRES_PASSWORD` or `RABBITMQ_PASSWORD` later needs a change inside them as well; `APP_DB_PASSWORD` can simply be changed.
+
+**Dictionary (once):** copy the file from the README's "Fill the dictionary" into a folder, then:
+
+```bash
+docker compose run --rm -v /path/to/folder:/import:ro backend \
+  --app.dictionary.import-file=/import/german.jsonl.gz --spring.main.web-application-type=none
+```
+
+## Backups
+
+Every night at 02:30 UTC the container `backup` saves the database with [restic](https://restic.net), encrypted, into the private R2 bucket `lyricsync-backups`, and removes backups older than 14 days. It becomes `unhealthy` when the last good backup is older than 26 hours. Songs' audio isn't in it; those files are only in the audio bucket.
+
+**Keep `BACKUP_PASSWORD` outside the server too.** Without it nobody can read the backups.
+
+```bash
+docker compose exec backup backup            # one more backup, now
+docker compose exec backup restic snapshots  # what there is
+```
+
+**Practise a restore** once a month, without touching the live database:
+
+```bash
+docker compose exec backup restore latest practice
+docker compose exec backup dropdb practice
+```
+
+Measured on 30 December 2026 on a PC, with the full dictionary (132 MB) and a local repository: 7 seconds to save, 7 seconds to restore. To and from R2 it takes longer.
+
+## When the database is lost
+
+`restore` only writes into an empty database. On a new server, start the database and the backup container alone first; otherwise the backend fills the empty database with its tables.
+
+```bash
+docker volume create lyricsync-prod-postgres
+docker compose up -d --wait postgres backup
+docker compose exec backup restore           # or: restore <snapshot>
+docker compose up -d --wait
+```
+
+On a server where a damaged database is still there, stop the backend and keep the old one until the restore worked:
+
+```bash
+docker compose stop backend
+docker compose exec postgres psql -U lyricsync -d postgres -c 'ALTER DATABASE lyricsync RENAME TO lyricsync_damaged'
+docker compose exec backup restore
+docker compose up -d --wait
+```
+
+What was learned since the last backup, at most one day, is lost.
+
+## Test
+
+`deploy/test.sh` starts this setup under other names, with random secrets, and tries the missing secrets, the closed doors, a crash, a backup and both restores. CI runs it for every change to the backend, the nlp-service, the web app or this folder.

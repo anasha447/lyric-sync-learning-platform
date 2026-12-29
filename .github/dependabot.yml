@@ -39,6 +39,22 @@ updates:
       - dependency-name: eclipse-temurin
         update-types: ["version-update:semver-major"]
 
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+      include: scope
+    ignore:
+      # a new major version can't read the old database files; that is a move with a backup, done by hand
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+    groups:
+      stack:
+        patterns: ["*"]
+
   - package-ecosystem: npm
     directory: /web
     schedule:

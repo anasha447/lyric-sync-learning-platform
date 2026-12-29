@@ -1,0 +1,144 @@
+# Production, for one server (docs/RELIABILITY_PLAN.md, deploy/README.md).
+# Nothing here is shared with the local stack in ../compose.yaml: other project name, volumes, networks and secrets.
+# A setting with ":?" has no default: without a value in deploy/.env nothing starts, and Compose names what is missing.
+name: lyricsync-prod
+
+x-service: &service
+  restart: unless-stopped   # after a crash and after a reboot of the server
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "5"}
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: lyricsync
+      POSTGRES_USER: lyricsync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lyricsync -d lyricsync"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    <<: *service
+    image: rabbitmq:4.3.6-alpine   # without the management page
+    hostname: rabbitmq   # RabbitMQ stores its data under this name; a random one would lose the queues on an update
+    environment:
+      RABBITMQ_DEFAULT_USER: lyricsync
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+    networks: [queue]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  # No published port: requests will come from cloudflared in the network "edge" (OPS-2, ADR-0013).
+  # Routes are in a file, so Traefik doesn't need Docker's socket, which would give it control of the server.
+  traefik:
+    <<: *service
+    image: traefik:v3.7.17
+    command:
+      - --providers.file.filename=/etc/traefik/routes.yaml
+      - --entrypoints.web.address=:80
+      - --ping=true
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    volumes:
+      - ./routes.yaml:/etc/traefik/routes.yaml:ro
+
+  backend:
+    <<: *service
+    image: ghcr.io/anasha447/lyricsync-backend:${BACKEND_TAG:?}
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/lyricsync
+      DB_USER: lyricsync_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?}
+      DB_OWNER_USER: lyricsync
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      STORAGE_TYPE: r2
+      STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:?}
+      R2_ENDPOINT: ${R2_ENDPOINT:?}
+      R2_BUCKET: ${R2_BUCKET:?}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?}
+      DEEPL_API_KEY: ${DEEPL_API_KEY:?}
+      SPRINGDOC_APIDOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGERUI_ENABLED: "false"
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    networks: [edge, data, queue]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  nlp:
+    <<: *service
+    image: ghcr.io/anasha447/lyricsync-nlp:${NLP_TAG:?}
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    networks: [queue]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  backup:
+    <<: *service
+    build: ./backup
+    image: lyricsync-backup
+    init: true
+    environment:
+      PGHOST: postgres
+      PGDATABASE: lyricsync
+      PGUSER: lyricsync
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:?}
+      RESTIC_PASSWORD: ${BACKUP_PASSWORD:?}
+      AWS_ACCESS_KEY_ID: ${BACKUP_ACCESS_KEY_ID:?}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_SECRET_ACCESS_KEY:?}
+      AWS_DEFAULT_REGION: auto
+    networks: [data]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    tmpfs:
+      - /var/lib/postgresql/data   # the Postgres image would create an unused volume here
+
+networks:
+  edge:
+  data:
+  queue:
+    internal: true   # the word analysis needs no internet
+
+volumes:
+  postgres_data:
+    # created by hand once, so that no Compose command can delete it, not even "down -v"
+    external: true
+    name: ${POSTGRES_VOLUME:-lyricsync-prod-postgres}
+  rabbitmq_data:

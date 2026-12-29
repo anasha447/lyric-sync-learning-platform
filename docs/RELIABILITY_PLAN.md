@@ -21,6 +21,7 @@ What we do before accounts (Sprint 5) to make lyricsync fast, safe and hard to b
 | Backend, or a restart | Cloudflare keeps serving songs it already has, for up to 7 days. Uploads, login and reviews wait |
 | Cloudflare's purge API | The request is saved and sent again every minute |
 | DeepL | The song goes on without English lines and can be analysed again later |
+| The database, or the whole server | It is restored from last night's backup ([steps](../deploy/README.md)); at most one day of changes is lost |
 | R2 | The upload stops quickly with "try again later"; no half-saved song remains |
 
 An unpublished song can stay visible for about 11 minutes in a browser that opened it before: we can't clear a learner's browser.

@@ -46,6 +46,7 @@ jobs:
               - '.github/workflows/ci.yml'
             stack:
               - 'compose.yaml'
+              - 'deploy/**'
 
   backend:
     name: Backend build and test
@@ -317,6 +318,10 @@ jobs:
       - name: Backend and nlp logs
         if: failure()
         run: docker compose --profile app logs backend nlp
+      - name: Production setup, with a crash, a backup and a restore
+        run: |
+          docker compose --profile app down -v
+          deploy/test.sh
 
   web-deploy:
     name: Web deploy to Workers

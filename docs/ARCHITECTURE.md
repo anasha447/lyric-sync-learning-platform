@@ -221,6 +221,8 @@ flowchart LR
     backup --> r2[(R2)]
 ```
 
+The setup is in [`deploy/`](../deploy/README.md), apart from the local stack: own project name, volumes, networks and secrets. No container opens a port. Traefik reads its routes from a file instead of Docker labels, because Docker's socket would give it control of the server. The database volume is created by hand, so no Compose command can delete it. CI starts this setup, stops the backend, and restores a backup.
+
 **Stretch: single-node k3s.** Same images; Argo CD syncs Kustomize manifests from the repo, CloudNativePG runs Postgres with backups to R2, cert-manager handles certificates, and Sealed Secrets keeps secrets in git.
 
 ## 9. Repository layout
@@ -233,5 +235,6 @@ flowchart LR
 ├── web/                (Sprint 3)
 ├── docs/               spec, architecture, ADRs, devlog
 ├── compose.yaml        local stack (OPS-2.4)
+├── deploy/             production stack, backup and restore (OPS-1)
 └── GLOSSARY.md
 ```

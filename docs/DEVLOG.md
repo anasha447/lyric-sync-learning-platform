@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-30 — OPS-1: Production setup
+
+- `deploy/` holds the setup for the server, apart from the local stack: restart after a crash, limited logs, no open ports, no developer tools, no default passwords
+- Traefik reads its routes from a file, so it doesn't need Docker's socket. `/api/admin` has no route until uploading needs a login
+- The database volume is made by hand: not even `down -v` deletes it
+- Every night restic saves the database, encrypted, into a private R2 bucket and keeps 14 days. A restore only writes into an empty database
+- Measured with the full dictionary (132 MB): 7 seconds to save, 7 seconds to restore, on a PC with a local repository
+- `deploy/test.sh` tries all of it with random secrets, also in CI. The backup to the real bucket is tried with the server (OPS-2)
+
+**Branch:** `feature/OPS-1-production-setup`
+
+---
+
 ## 2026-12-29 — REL-3: Stuck songs and huge pages
 
 - A song without an answer for an hour becomes FAILED with a reason, and can be analysed again. A job looks every five minutes
