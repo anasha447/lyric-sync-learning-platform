@@ -5,6 +5,7 @@
 - New sprint before accounts, for one small server: caching at Cloudflare, rate limits in three layers, circuit breakers, publishing, and fixes from a code review. Nine tickets in `docs/RELIABILITY_PLAN.md`
 - ADR-0013: the server is reachable only through a Cloudflare Tunnel. ADR-0011: Cloudflare keeps songs for a day and deletes them on request; still no Redis with one backend copy
 - Login: Google moves from after launch into Sprint 5, next to email and password. One email is one account, a login lasts until 25 days pass without a visit (ADR-0014, spec 7.8)
+- Three learning features planned: word forms, Fill the gap (typed, forgiving about ä, ö, ü and ß) and Grammar focus. The dictionary file has a plural for 87% of nouns and all three verb forms for 99% of verbs; the analysis got the case right for 51 of 55 words
 - README, spec and architecture page now describe what is built: Sprints 1 to 4, the web app on Workers, and `/analyze` for tests
 
 **Branch:** `docs/DOC-R.1-reliability-plan`

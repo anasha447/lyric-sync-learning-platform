@@ -111,6 +111,13 @@ _Avoid_: Word tap (a tap on a phone plays from the line), definition
 **Guest lookup limit**:
 The number of word lookups a guest gets each day before they're asked to sign up.
 
+**Fill the gap**:
+An optional way to play a song in which some lines miss a word and the learner types what they hear.
+_Avoid_: Cloze, quiz
+
+**Grammar focus**:
+An optional highlight of the words of a song that stand in one case, Akkusativ or Dativ.
+
 **Saved word**:
 A dictionary entry a learner chose to review. A learner has at most one saved word per dictionary entry.
 _Avoid_: Vocab item, card, flashcard

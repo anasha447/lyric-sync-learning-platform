@@ -54,7 +54,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 
 ### Out of scope for the MVP
 - Word-level alignment (we sync *lines*, not words).
-- AI line explanations, gap-fill exercises, "you know X% of this song", automatic level suggestion.
+- AI line explanations, "you know X% of this song", automatic level suggestion.
 - Payments, native apps, social features, other language pairs.
 
 ---
@@ -161,6 +161,24 @@ Three colours that pass WCAG AA on the background, each with an `m`/`f`/`n` mark
 ### 6.6 Guest data
 Onboarding answers (display name, level, learning reasons, daily goal), completions, a pending save, the hints already seen and today's word lookup count live in `localStorage`. On sign-up the web app sends them once to the backend to merge, then clears them. Guests have no server-side data.
 
+### 6.7 Learning features (planned)
+Built in this order. Fill the gap and Grammar focus are switched on by the learner and are off by default.
+
+**Word forms on the word card** (LRN-1, after the Reliability sprint)
+- Nouns show the plural (*die Bäume*); verbs show present, past and perfect with *haben* or *sein* (*er geht, er ging, er ist gegangen*).
+- The forms come from the Wiktionary import. A missing form is left out, never guessed. If there are several, the card shows the common one, and an entry corrected by hand wins over the import.
+
+**Fill the gap** (LRN-2, after accounts)
+- About every second line misses one word. The learner types it; there are no choices to pick from. The music pauses at the end of the line until they answer or skip. A wrong answer replays the line.
+- Typing is forgiving, because many keyboards have no German letters: capitals don't matter, *ä ö ü* can be typed as *a o u* or *ae oe ue*, and *ß* as *s* or *ss*. The right spelling is always shown afterwards.
+- For learners with an account, a missed word is offered for review.
+
+**Grammar focus** (LRN-3, after the admin pages)
+- The learner picks Akkusativ or Dativ, and the words in that case are highlighted. The word card then also explains why.
+- A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown.
+- Explanations are short texts written once per rule, not generated.
+- Before learners see it, at least 200 words from lyrics with known answers are measured.
+
 ---
 
 ## 7. Backend
@@ -185,7 +203,7 @@ Infrastructure: PostgreSQL (one schema per module/service), RabbitMQ, Cloudflare
 2. **NLP at ingestion:** nlp-service returns each token's text, character offsets, lemma, part of speech and morphology. For separable verbs it pairs the prefix (`svp` dependency) with its verb, so `rufe … an` gives `anrufen`.
 3. **Linking:** first look the surface up in *forms*, then fall back to (lemma, part of speech). Prefer entries with the same part of speech. A split separable verb links to the whole verb on both halves; if the dictionary doesn't have it as one verb (*weht … weg*), each half links on its own. Gender comes from the entry (a diminutive form is neuter: *das Röslein*), with spaCy morphology as a fallback. The entry's lemma replaces spaCy's guess.
 4. **Unmatched tokens** (names, slang): marked Unmatched for the admin.
-5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how much of the month's 500k characters is used. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
+5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how many characters are used, and stops at 500,000. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
 6. Learners never trigger an external call.
 
 ### 7.4 Ingestion pipeline
@@ -341,7 +359,7 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 | Item | Choice | Cost |
 |------|--------|------|
 | Word meanings | Wiktionary data (kaikki.org) in Postgres | €0 |
-| Line translations | DeepL API Free (500k characters/month), once per line | €0 |
+| Line translations | DeepL's free API plan, once per line. Our account has 1,000,000 characters **in total**, not per month; the backend stops at 500,000 | €0 until then |
 | NLP | spaCy, self-hosted | €0 |
 | Audio | Cloudflare R2 free tier (10 GB, no egress fees) | €0 |
 | CDN | Cloudflare (comes with the domain) caches audio and public API responses | €0 |
@@ -364,11 +382,11 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **3 · Player v1** (done) | R2 audio behind the CDN, cached public song API, Next.js app, synced player, loop and speed |
 | **4 · NLP and dictionary** (done) | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
 | **Reliability** | Caching, rate limits, circuit breakers, publishing, and the fixes from the code review ([plan](RELIABILITY_PLAN.md)) |
-| **5 · Accounts and review** | identity-service, Google login, learner profile, saved words + sightings, FSRS reviews, guest merge, streak |
+| **5 · Accounts and review** | identity-service, Google login, learner profile, saved words + sightings, FSRS reviews, guest merge, streak; then Fill the gap |
 | **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, publishing, privacy features, VPS + Compose, Cloudflare Tunnel and cache rules, security headers, CD, monitoring, backups, seed songs, README — **launch** |
 | **7 · Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 
-After launch: AI line explanations (generated once at ingestion), gap-fill mode, vocabulary coverage per song, level suggestion.
+After launch: AI line explanations (generated once at ingestion), Grammar focus, vocabulary coverage per song, level suggestion.
 
 ---
 

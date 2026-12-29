@@ -56,8 +56,18 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-6.4** Privacy pages | Impressum, Datenschutz (naming Cloudflare, R2, Resend, Grafana as processors), credits footer (Wiktionary CC BY-SA), data export and account deletion in Settings. | Read mode, 65ch | BE/ID-6.4 |
 | **FE-6.5** Landing page | The public front door in **Persuade** mode: a full-bleed cover glow, the live wave as the hero, one line of promise, "Start listening" into onboarding, three short sections. No invented testimonials. | Bolder within the same tokens | FE-3.x, FE-6.1 |
 
+## Learning features
+
+Rules and order: PROJECT_SPEC 6.7.
+
+| Ticket | What | Design focus | Depends on |
+|---|---|---|---|
+| **LRN-1** Word forms | The word card shows the plural of a noun, and present, past and perfect of a verb. | Two or three quiet lines, no table | Reliability sprint |
+| **LRN-2** Fill the gap | Optional: type the missing word, with forgiving spelling; pause, skip, replay. | The input sits in the line; errors with icon and sentence | FE-5.6 |
+| **LRN-3** Grammar focus | Optional: highlight Akkusativ or Dativ, with the reason on the word card. | A marker that isn't a gender colour and doesn't rely on colour alone | FE-6.3 |
+
 ## After launch
 
 - "Explain this line" panel (AI, generated once at ingestion).
-- Gap-fill mode and "You know X % of this song".
+- "You know X % of this song".
 - Light theme (only if learners ask for it).
