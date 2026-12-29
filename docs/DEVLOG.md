@@ -25,6 +25,15 @@
 
 ---
 
+## 2026-12-29 — REL-8, first part: The player stays in place
+
+- When a song page opened, the player jumped about 100 px, on phones and on PCs. The rising page had a transform, and that makes it the reference for everything fixed inside it
+- The player and the hints above it now sit next to the page, still inside `<main>`. A test records every position from the first frame; there must be only one
+
+**Branch:** `feature/REL-8-player-in-place`
+
+---
+
 ## 2026-12-29 — DOC-R.1: Reliability and login plan
 
 - New sprint before accounts, for one small server: caching at Cloudflare, rate limits in three layers, circuit breakers, publishing, and fixes from a code review. Nine tickets in `docs/RELIABILITY_PLAN.md`

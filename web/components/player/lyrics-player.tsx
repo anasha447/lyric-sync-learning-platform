@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { OutsidePage } from "@/components/shell/outside-page";
 import { duration, ease } from "@/lib/motion";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
 import { useLineSync } from "@/lib/player/use-line-sync";
@@ -109,7 +110,28 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
       {/* room under the last line, so the player never covers it */}
       <div aria-hidden className="h-[calc(var(--height-mini-player)+24px)] md:h-[calc(var(--height-player-bar)+24px)]" />
 
-      <Player song={song} audio={audio} controls={controls} currentLine={currentLine} />
+      <OutsidePage>
+        <Player song={song} audio={audio} controls={controls} currentLine={currentLine} />
+
+        {/* what floats above the player: one place, so nothing covers anything else */}
+        <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--width-sidebar-collapsed) lg:left-(--width-sidebar)">
+          {song.lines.some((line) => line.tokens.length > 0) && <PressAndHoldHint />}
+          <AnimatePresence>
+            {!following && controls.playing && activeIndex !== -1 && (
+              <motion.button
+                type="button"
+                onClick={backToSong}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
+                exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
+                className="pointer-events-auto rounded-pill bg-plum px-6 py-3 text-label text-ink shadow-overlay"
+              >
+                Back to the song
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
+      </OutsidePage>
 
       <AnimatePresence>
         {lookedUp && (
@@ -125,25 +147,6 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
           />
         )}
       </AnimatePresence>
-
-      {/* what floats above the player: one place, so nothing covers anything else */}
-      <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--width-sidebar-collapsed) lg:left-(--width-sidebar)">
-        {song.lines.some((line) => line.tokens.length > 0) && <PressAndHoldHint />}
-        <AnimatePresence>
-          {!following && controls.playing && activeIndex !== -1 && (
-            <motion.button
-              type="button"
-              onClick={backToSong}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
-              exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
-              className="pointer-events-auto rounded-pill bg-plum px-6 py-3 text-label text-ink shadow-overlay"
-            >
-              Back to the song
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </div>
     </div>
   );
 }
