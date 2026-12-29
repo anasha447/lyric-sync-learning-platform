@@ -6,6 +6,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
 import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.model.*;
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -79,6 +81,30 @@ class SongIngestControllerTest {
         mockMvc.perform(post("/api/admin/songs/" + id + "/analyze"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Not allowed while the song is PUBLISHED"));
+    }
+
+    @Test
+    void publishesAndUnpublishesASong() throws Exception {
+        Song ready = TestSongs.saved(TestSongs.readyForReview(UUID.randomUUID(), "Hänschen klein", CefrLevel.A1));
+        when(manageSong.publish(ready.id())).thenReturn(Optional.of(ready.publish(Instant.now())));
+        when(manageSong.unpublish(ready.id())).thenReturn(Optional.of(ready));
+
+        mockMvc.perform(post("/api/admin/songs/" + ready.id() + "/publish"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PUBLISHED"));
+        mockMvc.perform(post("/api/admin/songs/" + ready.id() + "/unpublish"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("READY_FOR_REVIEW"));
+    }
+
+    @Test
+    void publishingAnswers404ForAnUnknownSongAnd409WithTheReasonWhenItIsNotAllowed() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(manageSong.publish(id)).thenReturn(Optional.empty())
+                .thenThrow(new IllegalStateException("Set a level before publishing"));
+
+        mockMvc.perform(post("/api/admin/songs/" + id + "/publish")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/admin/songs/" + id + "/publish"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Set a level before publishing"));
     }
 
     @Test

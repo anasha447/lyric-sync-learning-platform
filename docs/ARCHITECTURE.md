@@ -197,7 +197,9 @@ flowchart LR
 | First request after a publish | Caffeine, then PostgreSQL once |
 | Due reviews, saved words, streak | Always the backend and database (`private, no-store`) |
 
-`SongPublished`, `SongReanalysed` and `SongUnpublished` events clear the affected Caffeine entries, tell Cloudflare to delete its copy (planned, [REL-5](RELIABILITY_PLAN.md)) and bump the song's version, which changes its `ETag`.
+Every change to the library is a `LibraryChange` event: `SongPublished`, `SongReanalysed`, `SongUnpublished`, or `MeaningsChanged` after a dictionary import. One class, `LibraryCopies`, reacts to all of them. It clears Caffeine right after the commit. Then, from the outbox, it clears Caffeine again and asks Cloudflare to delete everything tagged `library`, every minute until that works. The order matters: the other way round, Cloudflare could fetch an old copy from us and keep it for a day.
+
+The dictionary import is its own process, so it can't reach the backend's memory. It sends `dictionary.imported` through RabbitMQ, also by way of the outbox.
 
 ## 7. Authentication
 

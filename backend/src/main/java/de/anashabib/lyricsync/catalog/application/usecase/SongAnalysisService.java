@@ -1,16 +1,13 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
-import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
-import de.anashabib.lyricsync.catalog.domain.model.AnalysisRun;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,29 +20,13 @@ import java.util.UUID;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SongAnalysisService implements ManageSongUseCase, RecordAnalysisUseCase {
+public class SongAnalysisService implements RecordAnalysisUseCase {
 
     private final SongRepositoryPort songs;
     private final TokenRepositoryPort tokens;
     private final DictionaryPort dictionary;
     private final LineTranslator translator;
     private final TransactionOperations transaction;
-    private final ApplicationEventPublisher events;
-
-    @Override
-    public Optional<Song> find(UUID id) {
-        return songs.findById(id);
-    }
-
-    @Override
-    @Transactional
-    public Optional<Song> analyze(UUID id) {
-        return songs.findById(id).map(song -> {
-            Song submitted = songs.save(song.submitForAnalysis(AnalysisRun.startingAt(Instant.now())));
-            events.publishEvent(AnalysisRequest.of(submitted));
-            return submitted;
-        });
-    }
 
     @Override
     public void succeeded(SongAnalysis analysis) {

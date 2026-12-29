@@ -28,8 +28,7 @@ import static java.util.stream.Collectors.toSet;
 
 /**
  * Published songs change rarely and are read by every learner, so they're kept in memory.
- * {@link PublishedSongCacheEvictor} empties the caches whenever a song is published, unpublished
- * or re-analysed; the time limit in application.yaml is only a safety net.
+ * {@link LibraryCopies} clears them whenever the library changes.
  */
 @Component
 @RequiredArgsConstructor
@@ -43,14 +42,14 @@ public class BrowseSongsService implements BrowseSongsUseCase {
 
     // empty pages aren't cached: pages that don't exist would otherwise push out the real ones
     @Override
-    @Cacheable(cacheNames = CatalogCaches.PUBLISHED_SONG_PAGES, key = "#level + ':' + #page", unless = "#result.items().isEmpty()")
+    @Cacheable(cacheNames = LibraryCopies.PAGES, key = "#level + ':' + #page", unless = "#result.items().isEmpty()")
     public SongPage<SongSummary> listPublished(CefrLevel level, int page) {
         return query.findPublished(level, page, PAGE_SIZE);
     }
 
     // "not found" isn't cached: random slugs would otherwise fill the cache
     @Override
-    @Cacheable(cacheNames = CatalogCaches.PUBLISHED_SONGS, key = "#slug.value()", unless = "#result == null")
+    @Cacheable(cacheNames = LibraryCopies.SONGS, key = "#slug.value()", unless = "#result == null")
     public Optional<PublishedSong> findPublished(Slug slug) {
         return query.findPublishedBySlug(slug).map(song -> song.withTokens(tokensOf(song.song().id())));
     }

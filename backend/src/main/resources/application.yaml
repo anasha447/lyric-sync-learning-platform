@@ -45,12 +45,6 @@ spring:
         schema-initialization:
           enabled: false # V7 creates the table; the app's database user may not
       completion-mode: delete # the outbox holds only what still has to be sent
-  cache:
-    # fixed names: a typo in a @Cacheable fails at startup instead of quietly creating a new cache
-    cache-names: publishedSongs, publishedSongPages
-    caffeine:
-      # recordStats feeds cache_gets_total{result="hit|miss"} to Prometheus
-      spec: maximumSize=500,expireAfterWrite=10m,recordStats
 
 management:
   endpoints:
@@ -81,6 +75,11 @@ app:
       bucket: ${R2_BUCKET:lyricsync-audio}
       access-key-id: ${R2_ACCESS_KEY_ID:}
       secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+  cdn:
+    cloudflare: # deletes Cloudflare's copies when the library changes; both empty: nothing to delete
+      base-url: https://api.cloudflare.com
+      zone-id: ${CLOUDFLARE_ZONE_ID:}
+      purge-token: ${CLOUDFLARE_PURGE_TOKEN:}      # may only do "Cache Purge", for this zone
   translation:
     deepl:
       # the free plan's address: a paid key is refused here, so translating can never cost money

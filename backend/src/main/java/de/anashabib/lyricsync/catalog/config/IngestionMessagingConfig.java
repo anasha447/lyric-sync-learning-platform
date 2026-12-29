@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.config;
 
+import org.springframework.amqp.ImmediateRequeueAmqpException;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.ExchangeBuilder;
@@ -26,6 +27,8 @@ import static org.springframework.amqp.core.BindingBuilder.bind;
  *                          └────────────► lyricsync.dead ◄────────────────────────┘
  *                                           ├─► ingestion.dead-letters   (kept 14 days, to look into)
  *                                           └─► catalog.song-failed      (marks the song FAILED)
+ *
+ * dictionary.imported ──► catalog.dictionary-imported ──► the backend forgets its copies of the songs
  * </pre>
  */
 @Configuration
@@ -36,6 +39,7 @@ public class IngestionMessagingConfig {
     public static final String SONG_INGESTED = "nlp.song-ingested";
     public static final String SONG_ANALYZED = "catalog.song-analyzed";
     public static final String SONG_FAILED = "catalog.song-failed";
+    public static final String DICTIONARY_IMPORTED = "catalog.dictionary-imported";
     public static final String DEAD_LETTERS = "ingestion.dead-letters";
     /** Set by whoever gives up on a message. Without it, RabbitMQ gave up because the consumer kept dying. */
     public static final String FAILURE_REASON = "x-failure-reason";
@@ -52,10 +56,12 @@ public class IngestionMessagingConfig {
         Queue analyzed = QueueBuilder.durable(SONG_ANALYZED).quorum().deliveryLimit(MAX_CRASHES)
                 .deadLetterExchange(DEAD_EXCHANGE).build();
         Queue failed = QueueBuilder.durable(SONG_FAILED).build();
+        Queue imported = QueueBuilder.durable(DICTIONARY_IMPORTED).build();
         Queue deadLetters = QueueBuilder.durable(DEAD_LETTERS).ttl((int) Duration.ofDays(14).toMillis()).build();
-        return new Declarables(exchange, dead, ingested, analyzed, failed, deadLetters,
+        return new Declarables(exchange, dead, ingested, analyzed, failed, imported, deadLetters,
                 bind(ingested).to(exchange).with("song.ingested"),
                 bind(analyzed).to(exchange).with("song.analyzed"),
+                bind(imported).to(exchange).with("dictionary.imported"),
                 bind(failed).to(dead),
                 bind(deadLetters).to(dead));
     }
@@ -72,6 +78,9 @@ public class IngestionMessagingConfig {
             var properties = message.getMessageProperties();
             if (SONG_FAILED.equals(properties.getConsumerQueue())) {
                 return; // already a dead letter, and still kept in ingestion.dead-letters
+            }
+            if (DICTIONARY_IMPORTED.equals(properties.getConsumerQueue())) {
+                throw new ImmediateRequeueAmqpException(cause); // not about a song, and it works once the database is back
             }
             Throwable root = cause;
             while (root.getCause() != null) {

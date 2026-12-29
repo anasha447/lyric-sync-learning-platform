@@ -55,6 +55,9 @@ class SongControllerTest {
                 .andExpect(header().string("Cache-Control", containsString("max-age=60")))
                 .andExpect(header().string("Cache-Control", containsString("public")))
                 .andExpect(header().string("Cache-Control", containsString("stale-while-revalidate=600")))
+                // Cloudflare keeps it longer than a browser, because we can delete it there
+                .andExpect(header().string("Cloudflare-CDN-Cache-Control", "max-age=86400, public, stale-if-error=604800"))
+                .andExpect(header().string("Cache-Tag", "library"))
                 .andExpect(jsonPath("$.title").value("Hänschen klein"))
                 .andExpect(jsonPath("$.artist").value("Traditional"))
                 .andExpect(jsonPath("$.level").value("A1"))
@@ -127,6 +130,8 @@ class SongControllerTest {
 
         mockMvc.perform(get("/api/songs/gibt-es-nicht"))
                 .andExpect(status().isNotFound())
+                // Cloudflare would keep a 404 for minutes, also after the song is published
+                .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(header().string("Content-Type", "application/problem+json"));
     }
 
@@ -152,6 +157,22 @@ class SongControllerTest {
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.totalItems").value(21))
                 .andExpect(jsonPath("$.totalPages").value(2));
+    }
+
+    @Test
+    void aBrowserThatHasTheListGetsA304UntilTheListChanges() throws Exception {
+        SongSummary first = new SongSummary("die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000);
+        SongSummary second = new SongSummary("die-loreley", "Die Loreley", "Traditional", CefrLevel.B1, 60_000);
+        when(browse.listPublished(null, 0)).thenReturn(new SongPage<>(List.of(first), 0, 20, 1));
+        String tag = mockMvc.perform(get("/api/songs"))
+                .andExpect(header().string("Cloudflare-CDN-Cache-Control", containsString("max-age=86400")))
+                .andExpect(header().string("Cache-Tag", "library"))
+                .andReturn().getResponse().getHeader("ETag");
+
+        mockMvc.perform(get("/api/songs").header("If-None-Match", tag)).andExpect(status().isNotModified());
+
+        when(browse.listPublished(null, 0)).thenReturn(new SongPage<>(List.of(first, second), 0, 20, 2));
+        mockMvc.perform(get("/api/songs").header("If-None-Match", tag)).andExpect(status().isOk());
     }
 
     @Test

@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-30 — REL-5: Publish, unpublish and a fresh library
+
+- `POST /api/admin/songs/{id}/publish` and `/unpublish` replace the SQL command; the rules in `Song` decide, and a refusal is a 409 with the reason
+- `LibraryCopies` owns the cache names, the lifetimes and the clearing: our memory first, then Cloudflare, repeated from the outbox every minute until it works
+- Song answers have their own lifetime for Cloudflare (1 day, 7 days while we are down) and the tag `library`; the list has an `ETag`; a 404 is never kept, or a song would stay hidden for minutes after publishing
+- A dictionary import runs as its own process, so it tells the backend through RabbitMQ (`dictionary.imported`)
+- Tested with a fake Cloudflare. The real one needs a domain, a zone id and a token (OPS-4); without them nothing is sent
+
+**Branch:** `feature/REL-5-publish-and-fresh-library`
+
+---
+
 ## 2026-12-30 — REL-10: Sorted packages in the backend
 
 - 21 classes moved: enums into `domain/model/enums`, port exceptions into `port/out/exception`, commands and results into `port/in/dto`, JPA repositories into `persistence/repository`, the error handler into `web/error`

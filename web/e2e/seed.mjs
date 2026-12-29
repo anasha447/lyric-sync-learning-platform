@@ -31,18 +31,6 @@ const sql = (query) =>
     { cwd: REPO_ROOT, encoding: "utf8" },
   ).trim();
 
-async function waitForApi() {
-  for (let i = 0; i < 60; i++) {
-    try {
-      if ((await fetch(`${API}/api/songs`)).ok) return;
-    } catch {
-      // not up yet
-    }
-    await new Promise((r) => setTimeout(r, 2_000));
-  }
-  throw new Error(`The backend at ${API} didn't come up`);
-}
-
 /** The upload goes through RabbitMQ to the nlp-service and back; only an analysed song can be published. */
 async function analysed(id) {
   for (let i = 0; i < 60; i++) {
@@ -73,11 +61,8 @@ if (!slug) {
   slug = song.slug;
   await analysed(song.id);
 
-  // There's no publish endpoint until the admin review (Sprint 6), so publish in SQL. That skips the
-  // SongPublished event that clears the backend's song caches, so restart it to start them empty.
-  sql(`UPDATE catalog.song SET status = 'PUBLISHED', published_at = now() WHERE slug = '${slug}'`);
-  execFileSync("docker", ["compose", "--profile", "app", "restart", "backend"], { cwd: REPO_ROOT, stdio: "ignore" });
-  await waitForApi();
+  const published = await fetch(`${API}/api/admin/songs/${song.id}/publish`, { method: "POST" });
+  if (!published.ok) throw new Error(`Publishing the test song failed: ${published.status} ${await published.text()}`);
 }
 
 writeFileSync(OUT, JSON.stringify({ slug, title: TITLE }, null, 2));
