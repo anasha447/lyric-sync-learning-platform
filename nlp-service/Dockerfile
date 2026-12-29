@@ -17,6 +17,8 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev --no-edi
 
 # ---- runtime: Python and the virtual environment only, non-root ----
 FROM python:3.13-slim
+# the service never installs anything, and pip brings along old copies of other packages
+RUN pip uninstall --yes --root-user-action=ignore pip
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 USER app
 WORKDIR /app

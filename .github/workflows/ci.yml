@@ -101,6 +101,7 @@ jobs:
           tags: |
             ${{ steps.meta.outputs.tags }}
             lyricsync-backend:scan
+          no-cache-filters: runtime   # its system packages must be today's, not those of an earlier run
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=backend
           cache-to: type=gha,scope=backend,mode=max
