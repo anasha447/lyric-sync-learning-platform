@@ -69,7 +69,7 @@ class LineTranslatorTest {
     @Test
     void aSongGoesOnWithoutTranslationsWhenTheServiceCantHelp() {
         TranslationPort broken = (lines, songText) -> {
-            throw new TranslationException("The monthly quota is used up");
+            throw new TranslationException("The characters are used up");
         };
 
         assertThatCode(() -> translator(broken).translate(song(line(0, 1_000, 2_000, "Da steht"))))

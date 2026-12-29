@@ -1,6 +1,8 @@
 package de.anashabib.lyricsync.catalog.adapter.out.translation;
 
 import de.anashabib.lyricsync.catalog.application.port.out.TranslationException;
+import de.anashabib.lyricsync.catalog.config.OutsideServicesConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -9,11 +11,19 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,6 +43,7 @@ class DeepLTranslationAdapterTest {
 
     private final RestClient.Builder http = RestClient.builder();
     private final MockRestServiceServer deepl = MockRestServiceServer.bindTo(http).build();
+    private final CircuitBreaker breaker = DeepLConfig.breaker(OutsideServicesConfig.newRegistry());
     private final DeepLTranslationAdapter adapter = adapter("test-key:fx");
 
     @Test
@@ -133,6 +144,72 @@ class DeepLTranslationAdapterTest {
     }
 
     @Test
+    void asksNobodyWhileTheBreakerIsOpenAndTriesAgainLater() {
+        deepl.expect(times(5), requestTo(USAGE)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        for (int song = 0; song < 3; song++) { // 3 tries, 2 tries until it opens, none
+            assertThatThrownBy(() -> adapter.translate(List.of("Müde"), "")).isInstanceOf(TranslationException.class);
+        }
+        assertThat(breaker.getState()).isEqualTo(CircuitBreaker.State.OPEN);
+        deepl.verify();
+
+        deepl.reset();
+        breaker.transitionToHalfOpenState(); // what the breaker does by itself after a minute
+        used(0, 500_000);
+        deepl.expect(requestTo(TRANSLATE)).andRespond(translated(List.of("Tired")));
+        assertThat(adapter.translate(List.of("Müde"), "")).containsExactly("Tired");
+        assertThat(breaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {403, 456}) // a refused key, used-up characters
+    void aProblemWithOurAccountIsNoOutage(int status) {
+        deepl.expect(times(10), requestTo(USAGE)).andRespond(withStatus(HttpStatusCode.valueOf(status)));
+        for (int song = 0; song < 10; song++) {
+            assertThatThrownBy(() -> adapter.translate(List.of("Müde"), "")).hasMessageContaining("" + status);
+        }
+        assertThat(breaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
+        deepl.verify();
+    }
+
+    @Test
+    void doesNotWaitLongForAServerThatNeverAnswers() throws IOException {
+        try (ServerSocket silent = new ServerSocket(0, 5, InetAddress.getLoopbackAddress())) {
+            var hanging = new DeepLTranslationAdapter(
+                    DeepLConfig.client("http://localhost:" + silent.getLocalPort(), Duration.ofMillis(300)),
+                    "test-key:fx", 500_000, breaker, Duration.ofMinutes(1), Duration.ZERO);
+
+            assertTimeoutPreemptively(Duration.ofSeconds(4), () ->
+                    assertThatThrownBy(() -> hanging.translate(List.of("Müde"), ""))
+                            .isInstanceOf(TranslationException.class).hasMessageContaining("can't be reached"));
+        }
+    }
+
+    @Test
+    void stopsWhenOneSongTakesTooLong() {
+        var impatient = new DeepLTranslationAdapter(http.build(), "test-key:fx", 500_000, breaker,
+                Duration.ZERO, Duration.ZERO);
+
+        assertThatThrownBy(() -> impatient.translate(List.of("Müde"), ""))
+                .isInstanceOf(TranslationException.class).hasMessageContaining("took longer");
+        deepl.verify(); // nothing was sent any more
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void warnsWhenFourFifthsOfOurCharactersAreUsed(CapturedOutput log) {
+        used(399_995, 1_000_000);
+        deepl.expect(requestTo(TRANSLATE)).andRespond(translated(List.of("Tired")));
+        adapter.translate(List.of("Müde"), "");
+        assertThat(log).doesNotContain("characters are used");
+
+        deepl.reset();
+        used(399_996, 1_000_000);
+        deepl.expect(requestTo(TRANSLATE)).andRespond(translated(List.of("Tired")));
+        adapter.translate(List.of("Müde"), "");
+        assertThat(log).contains("400000 of our 500000 characters are used");
+    }
+
+    @Test
     void callsNobodyWithoutAKey() {
         assertThatThrownBy(() -> adapter(" ").translate(Collections.nCopies(1, "Müde"), ""))
                 .isInstanceOf(TranslationException.class).hasMessageContaining("DEEPL_API_KEY");
@@ -140,7 +217,8 @@ class DeepLTranslationAdapterTest {
     }
 
     private DeepLTranslationAdapter adapter(String key) {
-        return new DeepLTranslationAdapter(http.baseUrl("https://deepl.test").build(), key, 500_000, Duration.ZERO);
+        return new DeepLTranslationAdapter(http.baseUrl("https://deepl.test").build(), key, 500_000, breaker,
+                Duration.ofMinutes(1), Duration.ZERO);
     }
 
     private void used(long count, long limit) {

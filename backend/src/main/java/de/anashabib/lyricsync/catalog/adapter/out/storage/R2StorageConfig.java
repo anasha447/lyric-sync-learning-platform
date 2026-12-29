@@ -1,5 +1,8 @@
 package de.anashabib.lyricsync.catalog.adapter.out.storage;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +16,7 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 
 import java.net.URI;
+import java.time.Duration;
 
 /** Active with {@code app.storage.type=r2}; otherwise the local filesystem adapter is used. */
 @Configuration
@@ -28,8 +32,14 @@ public class R2StorageConfig {
 
     @Bean
     R2AudioStorageAdapter r2AudioStorageAdapter(S3Client r2Client,
-                                                @Value("${app.storage.r2.bucket}") String bucket) {
-        return new R2AudioStorageAdapter(r2Client, bucket);
+                                                @Value("${app.storage.r2.bucket}") String bucket,
+                                                CircuitBreakerRegistry circuitBreakers) {
+        return new R2AudioStorageAdapter(r2Client, bucket, breaker(circuitBreakers), Duration.ofSeconds(5));
+    }
+
+    static CircuitBreaker breaker(CircuitBreakerRegistry registry) {
+        return registry.circuitBreaker("r2", CircuitBreakerConfig.from(registry.getDefaultConfig())
+                .recordException(R2AudioStorageAdapter::isOutage).build());
     }
 
     static S3Client s3Client(String endpoint, String accessKeyId, String secretAccessKey) {
@@ -42,7 +52,11 @@ public class R2StorageConfig {
                 // newer SDKs send extra checksums by default that R2 doesn't accept; only send required ones
                 .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
                 .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
-                .httpClient(UrlConnectionHttpClient.create())
+                .httpClient(UrlConnectionHttpClient.builder()
+                        .connectionTimeout(Duration.ofSeconds(2))
+                        .socketTimeout(Duration.ofSeconds(10)).build())
+                // one call with all its retries; long enough for 20 MB over a slow line
+                .overrideConfiguration(limit -> limit.apiCallTimeout(Duration.ofMinutes(2)))
                 .build();
     }
 }

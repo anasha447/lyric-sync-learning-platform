@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-30 — REL-4: Time limits and circuit breakers
+
+- DeepL and R2 each have a circuit breaker (Resilience4j, only its core and metrics modules). After repeated failures calls fail at once, and a minute later one call tests the service again
+- Every call has a time limit. DeepL also has one per song, R2 one per upload with all its retries
+- R2 down: the upload gets a 503 with `Retry-After` within seconds, and nothing is saved. A wrong R2 key stays a 500, because waiting doesn't repair it
+- A refused DeepL key or used-up characters don't open the breaker
+- The DeepL setting is now `max-characters`: they don't come back each month. The log warns when 80% of our limit is used
+
+**Branch:** `feature/REL-4-circuit-breakers`
+
+---
+
 ## 2026-12-30 — OPS-1: Production setup
 
 - `deploy/` holds the setup for the server, apart from the local stack: restart after a crash, limited logs, no open ports, no developer tools, no default passwords

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.adapter.out.storage;
 
+import de.anashabib.lyricsync.catalog.config.OutsideServicesConfig;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -38,7 +40,8 @@ class R2AudioStorageAdapterTest {
         String endpoint = "http://" + s3mock.getHost() + ":" + s3mock.getMappedPort(9090);
         s3 = R2StorageConfig.s3Client(endpoint, "any-key", "any-secret"); // S3Mock doesn't check credentials
         s3.createBucket(b -> b.bucket("audio-test"));
-        adapter = new R2AudioStorageAdapter(s3, "audio-test");
+        adapter = new R2AudioStorageAdapter(s3, "audio-test",
+                R2StorageConfig.breaker(OutsideServicesConfig.newRegistry()), Duration.ofSeconds(5));
     }
 
     @Test

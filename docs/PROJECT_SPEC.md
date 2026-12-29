@@ -203,7 +203,7 @@ Infrastructure: PostgreSQL (one schema per module/service), RabbitMQ, Cloudflare
 2. **NLP at ingestion:** nlp-service returns each token's text, character offsets, lemma, part of speech and morphology. For separable verbs it pairs the prefix (`svp` dependency) with its verb, so `rufe … an` gives `anrufen`.
 3. **Linking:** first look the surface up in *forms*, then fall back to (lemma, part of speech). Prefer entries with the same part of speech. A split separable verb links to the whole verb on both halves; if the dictionary doesn't have it as one verb (*weht … weg*), each half links on its own. Gender comes from the entry (a diminutive form is neuter: *das Röslein*), with spaCy morphology as a fallback. The entry's lemma replaces spaCy's guess.
 4. **Unmatched tokens** (names, slang): marked Unmatched for the admin.
-5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how many characters are used, and stops at 500,000. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
+5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how many characters are used, and stops at 500,000; from 400,000 on it writes a warning to the log. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
 6. Learners never trigger an external call.
 
 ### 7.4 Ingestion pipeline
