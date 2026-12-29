@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-29 — REL-2: A safer local stack
+
+- Traefik listens on `127.0.0.1` only, like the other services
+- Two database users: the owner runs the migrations, the app signs in as `lyricsync_app` and only reads and writes rows. A Flyway callback creates or updates this user at every start, so an older database needs no manual step
+- The database tests run as the restricted user too, so a missing right fails a test. This found one at once: Spring Modulith wanted to create its own schema at every start; switched off, V7 does it
+- A trap on the way: Flyway doesn't fill in a placeholder right after a `$`, so the first version set a wrong password
+- The backend image installs repaired system packages in every build, and the nlp image no longer contains `pip` with its old packages. What stays open is listed in the reliability plan
+- Not covered: the backend still knows the owner's password, because it runs the migrations itself. OPS-1 can move them into a step of their own
+
+**Branch:** `feature/REL-2-safer-local-stack`
+
+---
+
 ## 2026-12-29 — REL-1: Lyrics file module
 
 - `LrcReader` turns an `.lrc` file or pasted text into timed lines, or lists every mistake. Decoder, parser and validator are hidden behind it in `domain.lrc`, so the upload no longer has to know their order

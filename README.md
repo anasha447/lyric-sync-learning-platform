@@ -66,6 +66,17 @@ docker compose --profile app up -d --build  # Postgres, RabbitMQ, Traefik, backe
 
 Health and metrics (`/actuator/health`, `/actuator/prometheus`) are reachable only inside the Docker network, not through Traefik. `docker compose --profile app down` stops everything; add `-v` to wipe the data volumes.
 
+Everything listens on `127.0.0.1` only, so no other device in your network can reach it.
+
+**An older database** keeps its data. Since REL-2 the backend signs in as a restricted user, `lyricsync_app`, and creates that user itself at the next start. An older backend image can't do that, so once, after updating the code:
+
+```bash
+docker compose --profile app pull backend nlp
+docker compose --profile app up -d --wait
+```
+
+The owner of the tables (`POSTGRES_PASSWORD`) is used only for the database migrations at the start. To change the app's own password, set `APP_DB_PASSWORD` in `.env` and start the stack again.
+
 **Backend from your IDE or terminal**
 
 ```bash
