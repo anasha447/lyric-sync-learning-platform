@@ -1,11 +1,21 @@
 # What the internet may reach. Uploading has no login yet, so /api/admin stays closed (until ID-5.2).
-# Limits per visitor come with REL-6.
+# When it opens, uploads need their own, lower limit, as in ../compose.yaml.
 http:
   routers:
     api:
       rule: PathPrefix(`/api`) && !PathPrefix(`/api/admin`)
       entryPoints: [web]
+      middlewares: [per-visitor]
       service: backend
+  middlewares:
+    per-visitor:
+      rateLimit:
+        average: 20   # requests a second, for as long as they like
+        burst: 100    # at once: a whole class behind one school address opens the same song
+        sourceCriterion:
+          ipStrategy:
+            depth: 1         # the last address in X-Forwarded-For: Cloudflare wrote it, not the visitor
+            ipv6Subnet: 64   # one home has billions of IPv6 addresses, but one such network
   services:
     backend:
       loadBalancer:

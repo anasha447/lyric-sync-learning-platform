@@ -63,6 +63,21 @@ docker compose up -d --wait
 
 What was learned since the last backup, at most one day, is lost.
 
+## Memory
+
+A server with 8 GB. Measured on 30 December 2026 on a PC: the full dictionary, 600 songs in the backend's cache, 50 visitors at once without a pause, and the longest song an upload may have.
+
+| Container | Highest | Limit |
+|---|---|---|
+| backend | 757 MB | 1 GB |
+| postgres | 908 MB, most of it file cache that it can give back | 1 GB |
+| nlp | 562 MB | 1 GB |
+| rabbitmq | 235 MB | 512 MB |
+| traefik | 68 MB | 128 MB |
+| backup | not measured with R2 | 512 MB |
+
+Together 4.1 GB. The rest is for the identity-service (Sprint 5), cloudflared and the system.
+
 ## Test
 
-`deploy/test.sh` starts this setup under other names, with random secrets, and tries the missing secrets, the closed doors, a crash, a backup and both restores. CI runs it for every change to the backend, the nlp-service, the web app or this folder.
+`deploy/test.sh` starts this setup under other names, with random secrets, and tries the missing secrets, the closed doors, the limit per visitor, a stop during open work, a crash, a backup and both restores. CI runs it for every change to the backend, the nlp-service, the web app or this folder.
