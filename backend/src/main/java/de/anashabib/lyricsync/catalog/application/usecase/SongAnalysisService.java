@@ -1,6 +1,5 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
-import de.anashabib.lyricsync.catalog.SongIngested;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
@@ -8,7 +7,6 @@ import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
-import de.anashabib.lyricsync.catalog.domain.model.SongLine;
 import de.anashabib.lyricsync.catalog.domain.model.SongStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +40,7 @@ public class SongAnalysisService implements ManageSongUseCase, RecordAnalysisUse
     public Optional<Song> analyze(UUID id) {
         return songs.findById(id).map(song -> {
             Song submitted = songs.save(song.submitForAnalysis());
-            events.publishEvent(ingested(submitted));
+            events.publishEvent(AnalysisRequest.of(submitted));
             return submitted;
         });
     }
@@ -82,16 +80,5 @@ public class SongAnalysisService implements ManageSongUseCase, RecordAnalysisUse
             log.info("Ignoring an analysis for song {}, which isn't waiting for one", songId);
         }
         return song;
-    }
-
-    static SongIngested ingested(Song song) {
-        return new SongIngested(song.id(), song.lines().stream()
-                .filter(line -> !line.instrumental())
-                .map(SongAnalysisService::toAnalyse)
-                .toList());
-    }
-
-    private static SongIngested.Line toAnalyse(SongLine line) {
-        return new SongIngested.Line(line.lineIndex(), line.rawText());
     }
 }

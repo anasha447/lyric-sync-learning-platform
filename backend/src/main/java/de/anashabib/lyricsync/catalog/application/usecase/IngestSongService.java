@@ -84,7 +84,7 @@ public class IngestSongService implements IngestSongUseCase {
                         toSongLines(parsed)).submitForAnalysis();
                 Song stored = songRepositoryPort.save(song);
                 // stored in the outbox by this same transaction: no song without its message, and no message without its song
-                events.publishEvent(SongAnalysisService.ingested(stored));
+                events.publishEvent(AnalysisRequest.of(stored));
                 return stored;
             }));
         } catch (RuntimeException e) {
