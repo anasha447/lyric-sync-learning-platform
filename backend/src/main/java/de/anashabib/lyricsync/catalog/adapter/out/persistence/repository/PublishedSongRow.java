@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.adapter.out.persistence;
+package de.anashabib.lyricsync.catalog.adapter.out.persistence.repository;
 
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 
