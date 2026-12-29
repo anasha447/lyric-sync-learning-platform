@@ -269,7 +269,8 @@ Example token in `GET /api/songs/{slug}`:
 | `song.analyzed` | nlp-service → catalog (RabbitMQ) | song id, run id, tokens per line |
 | `AccountCreated` | identity → learning (RabbitMQ) | account id, email verified flag |
 | `AccountDeleted` | identity → learning, catalog (RabbitMQ) | account id |
-| `SongPublished`, `SongReanalysed`, `SongUnpublished`, `SongCompleted` | inside the backend (Modulith) | ids; the first three also clear cached song responses |
+| `DictionaryImported` | dictionary import → backend (RabbitMQ) | number of entries and forms |
+| `SongPublished`, `SongReanalysed`, `SongUnpublished`, `MeaningsChanged`, `SongCompleted` | inside the backend (Modulith) | ids; all but the last clear the cached song responses, ours and Cloudflare's |
 
 ### 7.7 Caching
 Details and reasons: [ADR-0011](adr/0011-caching-strategy.md).
@@ -277,7 +278,7 @@ Details and reasons: [ADR-0011](adr/0011-caching-strategy.md).
 | What | Where it's cached | Until |
 |---|---|---|
 | Audio | Browser + Cloudflare CDN: public URL `audio/<sha256>.mp3`, `Cache-Control: public, max-age=31536000, immutable` | Forever (a new upload is a new URL) |
-| Published song JSON, library pages | Browser (TanStack Query, `ETag` revalidation), Cloudflare (1 day, and up to 7 days old while the server is down), backend Caffeine | The song is republished, re-analysed or unpublished |
+| Published song JSON, library pages | Browser (TanStack Query, `ETag` revalidation), Cloudflare (1 day, and up to 7 days old while the server is down), backend Caffeine | The song is republished, re-analysed or unpublished, or the dictionary is imported again |
 | Frequent dictionary forms (ingestion) | Backend Caffeine | Size limit |
 | Learner data (reviews, saved words, streak, settings) | Browser memory only; server sends `Cache-Control: private, no-store` | Every change the learner makes |
 

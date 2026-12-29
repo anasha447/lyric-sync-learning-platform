@@ -97,6 +97,14 @@ docker compose --profile app run --rm -l traefik.enable=false -v ./backend/data/
 
 kaikki.org plans to remove the per-language files. The import also accepts its extract of the whole Wiktionary (2.9 GB) and keeps only the German words. Running it again is safe: entries keep their ids, and entries added by hand stay as they are.
 
+**Add a song**
+
+In [Swagger](http://localhost/swagger-ui.html), all under `/api/admin/songs`:
+
+1. `POST /api/admin/songs`: upload the MP3 with its `.lrc` file or text. Set a level (`A1` to `B2`): without one, the song can't be published.
+2. `GET /{id}`: wait until the status is `READY_FOR_REVIEW`. If it is `FAILED`, the answer says why, and `POST /{id}/analyze` tries again.
+3. `POST /{id}/publish`: the song is in the library. `POST /{id}/unpublish` takes it out.
+
 **Line translations (optional)**
 
 Put a [DeepL API Free](https://www.deepl.com/pro-api) key into `.env` as `DEEPL_API_KEY` and restart the backend. Without a key, songs are analysed but get no English lines; `POST /api/admin/songs/{id}/analyze` adds them later, until the song is published.
