@@ -10,13 +10,17 @@ from nlp.models import AnalyzedLine, LineIn, Token
 from nlp.pipeline import STRAIGHT_APOSTROPHES
 from nlp.verbs import VERBS, infinitive, pair_separable_verbs
 
+# All at once, the longest allowed song needs 1.2 GB; in groups of 50 it's half of that, and faster.
+LINES_AT_ONCE = 50
+
 
 def analyse_lines(nlp: Language, lines: Sequence[LineIn]) -> list[AnalyzedLine]:
     """Each line's word tokens, in the order the lines came in.
 
-    `nlp.pipe` processes the lines as a batch, which is much faster than one call per line.
+    `nlp.pipe` processes the lines in batches, which is much faster than one call per line.
     """
-    docs = nlp.pipe(line.text.translate(STRAIGHT_APOSTROPHES) for line in lines)
+    texts = (line.text.translate(STRAIGHT_APOSTROPHES) for line in lines)
+    docs = nlp.pipe(texts, batch_size=LINES_AT_ONCE)
     return [
         AnalyzedLine(index=line.index, tokens=_tokens(line.text, doc))
         for line, doc in zip(lines, docs, strict=True)
