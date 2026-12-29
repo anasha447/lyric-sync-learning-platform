@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.catalog.adapter.out.storage;
 
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;

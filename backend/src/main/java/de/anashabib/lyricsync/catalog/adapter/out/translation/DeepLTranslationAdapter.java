@@ -1,7 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.out.translation;
 
-import de.anashabib.lyricsync.catalog.application.port.out.TranslationException;
 import de.anashabib.lyricsync.catalog.application.port.out.TranslationPort;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.TranslationException;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;

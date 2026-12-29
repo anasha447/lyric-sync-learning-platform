@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.sun.net.httpserver.HttpServer;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.config.OutsideServicesConfig;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;

@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
