@@ -216,6 +216,8 @@ POST /api/admin/songs (multipart)
   → READY_FOR_REVIEW
 ```
 - Idempotent: re-running a song replaces its tokens.
+- Each analysis has a run id, which the nlp-service sends back. An answer to an earlier run changes nothing.
+- A song without an answer for an hour becomes FAILED and can be analysed again.
 - Failures go to a dead-letter queue; the song becomes FAILED with the reason shown to the admin.
 
 ### 7.5 API (behind Traefik)
@@ -263,8 +265,8 @@ Example token in `GET /api/songs/{slug}`:
 ### 7.6 Events
 | Event | From → to | Carries |
 |---|---|---|
-| `SongIngested` | catalog → nlp-service (RabbitMQ) | song id, lines |
-| `song.analyzed` | nlp-service → catalog (RabbitMQ) | tokens per line |
+| `SongIngested` | catalog → nlp-service (RabbitMQ) | song id, run id, lines |
+| `song.analyzed` | nlp-service → catalog (RabbitMQ) | song id, run id, tokens per line |
 | `AccountCreated` | identity → learning (RabbitMQ) | account id, email verified flag |
 | `AccountDeleted` | identity → learning, catalog (RabbitMQ) | account id |
 | `SongPublished`, `SongReanalysed`, `SongUnpublished`, `SongCompleted` | inside the backend (Modulith) | ids; the first three also clear cached song responses |

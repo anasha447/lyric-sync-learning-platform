@@ -45,6 +45,8 @@ class CatalogMigrationsKeepExistingDataTest {
             VALUES (?, '!!!', ?, 'de', 'C1', 180000, 'licensed', '9a2b-noise.mp3')
             """, NO_LETTERS, KRAFTWERK_LOWERCASE);
 
+        migrateTo("8");
+        jdbc.update("UPDATE catalog.song SET status = 'PROCESSING' WHERE id = ?", HAENSCHEN); // stuck
         migrateTo("latest");
 
         // the two spellings of Kraftwerk became one artist, and both songs point at it
@@ -54,16 +56,19 @@ class CatalogMigrationsKeepExistingDataTest {
         Map<String, Object> haenschen = jdbc.queryForMap("SELECT * FROM catalog.song WHERE id = ?", HAENSCHEN);
         assertThat(haenschen)
                 .containsEntry("slug", "haenschen-klein-10000000")
-                .containsEntry("status", "DRAFT")
+                .containsEntry("status", "PROCESSING")
                 .containsEntry("license_type", "own_recording")
                 .containsEntry("cefr_level", "B1")
                 .containsEntry("version", 0L)
                 .containsEntry("audio_key", "3f1c-haenschen.mp3");
+        assertThat(haenschen.get("analysis_run_id")).as("a run, so that the song can time out").isNotNull();
+        assertThat(haenschen.get("analysis_started_at")).isNotNull();
         assertThat((String) haenschen.get("license_note")).startsWith("(not recorded");
 
         Map<String, Object> noLetters = jdbc.queryForMap("SELECT * FROM catalog.song WHERE id = ?", NO_LETTERS);
         assertThat(noLetters)
                 .containsEntry("slug", "song-20000000")
+                .containsEntry("status", "DRAFT")
                 .containsEntry("license_type", "written_permission")
                 .containsEntry("cefr_level", null);
     }

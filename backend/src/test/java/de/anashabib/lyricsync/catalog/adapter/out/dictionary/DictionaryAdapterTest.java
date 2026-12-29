@@ -23,7 +23,7 @@ class DictionaryAdapterTest {
     @Test
     void asksInTheDictionarysTermsAndKeepsAnswersWithTheirWords() {
         LinkedWord haus = new LinkedWord(UUID.randomUUID(), "Haus", "NEUTER");
-        SongAnalysis linked = link(new SongAnalysis(UUID.randomUUID(), Map.of(
+        SongAnalysis linked = link(new SongAnalysis(UUID.randomUUID(), UUID.randomUUID(), Map.of(
                 4, List.of(new Token(0, "Häuser", 0, 6, "Häus", "NOUN", Map.of("Gender", "Masc"), null, null, null)),
                 1, List.of(half(0, "Ruf", 1), half(1, "an", 0)))),
                 Optional.of(anrufen), Optional.of(anrufen), Optional.of(haus));
@@ -42,7 +42,7 @@ class DictionaryAdapterTest {
 
     @Test
     void halvesWithDifferentEntriesAreNoLongerPartners() {
-        SongAnalysis linked = link(new SongAnalysis(UUID.randomUUID(), Map.of(0, List.of(half(0, "ist", 1), half(1, "still", 0)))),
+        SongAnalysis linked = link(new SongAnalysis(UUID.randomUUID(), UUID.randomUUID(), Map.of(0, List.of(half(0, "ist", 1), half(1, "still", 0)))),
                 Optional.of(new LinkedWord(UUID.randomUUID(), "sein", null)), Optional.empty());
 
         assertThat(linked.tokensByLine().get(0)).allSatisfy(token -> {

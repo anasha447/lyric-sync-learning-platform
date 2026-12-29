@@ -90,7 +90,7 @@ class SongTest {
 
             assertThatIllegalArgumentException().isThrownBy(() -> new Song(
                     draft.id(), draft.slug(), draft.title(), draft.artistId(), draft.languageCode(),
-                    draft.cefrLevel(), draft.durationMs(), SongStatus.DRAFT, "boom",
+                    draft.cefrLevel(), draft.durationMs(), SongStatus.DRAFT, "boom", null,
                     draft.licenseType(), draft.licenseNote(), draft.audioKey(), draft.coverImageUrl(),
                     draft.syncGranularity(), draft.lines(), draft.version(), draft.createdAt(), null));
         }
@@ -114,7 +114,7 @@ class SongTest {
         @Test
         void aSongGoesFromDraftToPublished() {
             Song published = TestSongs.draft()
-                    .submitForAnalysis()
+                    .submitForAnalysis(TestSongs.RUN)
                     .analysisSucceeded()
                     .publish(NOW);
 
@@ -124,27 +124,39 @@ class SongTest {
 
         @Test
         void failedAnalysisKeepsTheReasonUntilTheNextTry() {
-            Song failed = TestSongs.draft().submitForAnalysis().analysisFailed("nlp-service timed out");
+            Song failed = TestSongs.draft().submitForAnalysis(TestSongs.RUN).analysisFailed("nlp-service timed out");
 
             assertThat(failed.status()).isEqualTo(SongStatus.FAILED);
             assertThat(failed.failureReason()).isEqualTo("nlp-service timed out");
 
-            Song retried = failed.submitForAnalysis();
+            Song retried = failed.submitForAnalysis(TestSongs.RUN);
             assertThat(retried.status()).isEqualTo(SongStatus.PROCESSING);
             assertThat(retried.failureReason()).isNull();
         }
 
         @Test
         void aSongIsAnalysedAgainUntilItIsPublished() {
-            assertThat(readyForReview().submitForAnalysis().status()).isEqualTo(SongStatus.PROCESSING);
+            assertThat(readyForReview().submitForAnalysis(TestSongs.RUN).status()).isEqualTo(SongStatus.PROCESSING);
 
             Song published = readyForReview().publish(NOW);
-            assertThatIllegalStateException().isThrownBy(published::submitForAnalysis);
+            assertThatIllegalStateException().isThrownBy(() -> published.submitForAnalysis(TestSongs.RUN));
+        }
+
+        @Test
+        void onlyASongBeingAnalysedHasARun() {
+            Song processing = TestSongs.draft().submitForAnalysis(TestSongs.RUN);
+
+            assertThat(processing.isInRun(TestSongs.RUN.id())).isTrue();
+            assertThat(processing.isInRun(UUID.randomUUID())).as("an earlier run").isFalse();
+            assertThat(processing.isInRun(null)).isFalse();
+            assertThat(processing.analysisSucceeded().run()).isNull();
+            assertThat(processing.analysisFailed("boom").run()).isNull();
+            assertThat(TestSongs.draft().isInRun(TestSongs.RUN.id())).isFalse();
         }
 
         @Test
         void failingNeedsAReason() {
-            Song processing = TestSongs.draft().submitForAnalysis();
+            Song processing = TestSongs.draft().submitForAnalysis(TestSongs.RUN);
 
             assertThatIllegalArgumentException().isThrownBy(() -> processing.analysisFailed(" "));
         }
@@ -182,20 +194,20 @@ class SongTest {
         @Test
         void transitionsKeepEverythingElse() {
             Song draft = TestSongs.draft();
-            Song processing = draft.submitForAnalysis();
+            Song processing = draft.submitForAnalysis(TestSongs.RUN);
 
             assertThat(processing).usingRecursiveComparison()
-                    .ignoringFields("status")
+                    .ignoringFields("status", "run")
                     .isEqualTo(draft);
         }
 
         private Song readyForReview() {
-            return TestSongs.draft().submitForAnalysis().analysisSucceeded();
+            return TestSongs.draft().submitForAnalysis(TestSongs.RUN).analysisSucceeded();
         }
 
         private Song withoutLevel(Song s) {
             return new Song(s.id(), s.slug(), s.title(), s.artistId(), s.languageCode(), null,
-                    s.durationMs(), s.status(), s.failureReason(), s.licenseType(), s.licenseNote(),
+                    s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(),
                     s.audioKey(), s.coverImageUrl(), s.syncGranularity(), s.lines(), s.version(),
                     s.createdAt(), s.publishedAt());
         }

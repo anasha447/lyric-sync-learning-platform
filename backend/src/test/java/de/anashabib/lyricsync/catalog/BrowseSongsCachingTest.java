@@ -83,6 +83,14 @@ class BrowseSongsCachingTest {
     }
 
     @Test
+    void anEmptyPageIsNotCached() {
+        browse.listPublished(CefrLevel.A2, 900);
+        browse.listPublished(CefrLevel.A2, 900);
+
+        verify(database, times(2)).findPublished(eq(CefrLevel.A2), eq(900), any(Integer.class));
+    }
+
+    @Test
     void cacheHitsShowUpInTheMetrics() {
         Slug slug = publish("Weißt du, wie viel Sternlein stehen").slug();
         browse.findPublished(slug);

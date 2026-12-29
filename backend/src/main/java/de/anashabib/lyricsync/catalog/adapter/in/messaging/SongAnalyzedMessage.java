@@ -8,7 +8,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** song.analyzed, exactly as the nlp-service sends it (nlp-service/README.md). */
-record SongAnalyzedMessage(UUID songId, List<Line> lines) {
+record SongAnalyzedMessage(UUID songId, UUID runId, List<Line> lines) {
 
     record Line(int index, List<Token> tokens) {
     }
@@ -23,7 +23,7 @@ record SongAnalyzedMessage(UUID songId, List<Line> lines) {
     }
 
     SongAnalysis toAnalysis() {
-        return new SongAnalysis(songId, lines.stream().collect(Collectors.toMap(
+        return new SongAnalysis(songId, runId, lines.stream().collect(Collectors.toMap(
                 Line::index, line -> line.tokens().stream().map(Token::toDomain).toList())));
     }
 }

@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.catalog;
 
 import de.anashabib.lyricsync.TestcontainersConfiguration;
+import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -82,6 +84,7 @@ class IngestionPipelineTest {
     @Autowired RabbitMQContainer broker;
     @Autowired PostgreSQLContainer postgres;
     @Autowired IncompleteEventPublications outbox;
+    @Autowired RecordAnalysisUseCase results;
 
     @Test
     void anUploadedSongComesBackWithItsTokens() throws Exception {
@@ -95,7 +98,7 @@ class IngestionPipelineTest {
         assertThat(sent.at("/lines/1/index").asInt()).isEqualTo(2);
         await().atMost(PATIENCE).untilAsserted(() -> assertThat(waitingInOutbox()).isZero());
 
-        answer(analysed(song));
+        answer(analysed(sent));
         awaitStatus(song, "READY_FOR_REVIEW");
 
         assertThat(jdbc.queryForList("""
@@ -134,8 +137,8 @@ class IngestionPipelineTest {
         assertThat(lines.at("/2/tokens/0/gender").asString()).isEqualTo("NEUTER");
         jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", song);
 
-        answer(analysed(song)); // RabbitMQ may deliver a message twice
-        answer(analysed(UUID.randomUUID())); // and a song may be gone
+        answer(analysed(sent)); // RabbitMQ may deliver a message twice
+        answer(analysed(UUID.randomUUID().toString(), UUID.randomUUID().toString())); // and a song may be gone
         await().during(Duration.ofSeconds(2)).atMost(PATIENCE).untilAsserted(() -> {
             assertThat(tokens(song)).isEqualTo(4);
             assertThat(statusOf(song)).isEqualTo("READY_FOR_REVIEW");
@@ -145,21 +148,20 @@ class IngestionPipelineTest {
     @Test
     void everyLineIsTranslatedOnceEvenWhenStoringTheWordsFailsAtFirst() throws Exception {
         UUID song = upload("Übersetzt");
-        receive(song);
+        JsonNode firstTry = receive(song);
 
         // the tokens can't be stored: the listener tries three times and gives up
         JdbcTemplate owner = new JdbcTemplate(new DriverManagerDataSource(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
         owner.execute("ALTER TABLE catalog.token ADD CONSTRAINT no_words CHECK (false) NOT VALID");
         try {
-            answer(analysed(song));
+            answer(analysed(firstTry));
             awaitStatus(song, "FAILED");
         } finally {
             owner.execute("ALTER TABLE catalog.token DROP CONSTRAINT no_words");
         }
         mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
-        receive(song);
-        answer(analysed(song));
+        answer(analysed(receive(song)));
         awaitStatus(song, "READY_FOR_REVIEW");
 
         assertThat(translationsOf(song)).containsExactly("ICH RUFE DICH AN", null, "HAUS");
@@ -170,9 +172,9 @@ class IngestionPipelineTest {
     void aSongIsReadyForReviewWithoutDeepLAndGetsItsTranslationsLater() throws Exception {
         deepl.quotaIsUsedUp();
         UUID song = upload("Ohne Übersetzung");
-        receive(song);
+        JsonNode sent = receive(song);
 
-        answer(analysed(song));
+        answer(analysed(sent));
 
         awaitStatus(song, "READY_FOR_REVIEW");
         assertThat(translationsOf(song)).containsOnlyNulls();
@@ -181,8 +183,7 @@ class IngestionPipelineTest {
 
         deepl.reset(); // a new month
         mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
-        receive(song);
-        answer(analysed(song));
+        answer(analysed(receive(song)));
         awaitStatus(song, "READY_FOR_REVIEW");
         assertThat(translationsOf(song)).containsExactly("ICH RUFE DICH AN", null, "HAUS");
         assertThat(tokens(song)).isEqualTo(4);
@@ -213,8 +214,35 @@ class IngestionPipelineTest {
                 .andExpect(jsonPath("$.failureReason").doesNotExist());
         mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isConflict());
 
-        receive(song);
-        answer(analysed(song));
+        answer(analysed(receive(song)));
+        awaitStatus(song, "READY_FOR_REVIEW");
+        assertThat(tokens(song)).isEqualTo(4);
+    }
+
+    @Test
+    void aSongWithoutAnAnswerFailsAndOnlyItsNewAnalysisCounts() throws Exception {
+        UUID song = upload("Keine Antwort");
+        Message first = receiveMessage();
+
+        results.giveUpOnAnalysesStartedBefore(Instant.now().minus(Duration.ofHours(1)));
+        assertThat(statusOf(song)).as("it has only just started").isEqualTo("PROCESSING");
+        results.giveUpOnAnalysesStartedBefore(Instant.now().plusSeconds(1));
+        assertThat(statusOf(song)).isEqualTo("FAILED");
+        assertThat(reasonOf(song)).isEqualTo("The word analysis gave no answer in time. Analyse the song again.");
+
+        answer(analysed(first)); // late: the song has already failed
+        await().during(Duration.ofSeconds(2)).atMost(PATIENCE).untilAsserted(() ->
+                assertThat(statusOf(song)).isEqualTo("FAILED"));
+
+        mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
+        Message second = receiveMessage();
+        rabbit.send("lyricsync.dead", "song.ingested", first); // later still: the first run is given up
+        answer(analysed(first));
+        await().during(Duration.ofSeconds(2)).atMost(PATIENCE).untilAsserted(() ->
+                assertThat(statusOf(song)).as("the second run goes on").isEqualTo("PROCESSING"));
+        assertThat(tokens(song)).isZero();
+
+        answer(analysed(second));
         awaitStatus(song, "READY_FOR_REVIEW");
         assertThat(tokens(song)).isEqualTo(4);
     }
@@ -237,9 +265,9 @@ class IngestionPipelineTest {
     @Test
     void anAnalysisOfAnotherTextFailsTheSong() throws Exception {
         UUID song = upload("Falscher Text");
-        receive(song);
+        JsonNode sent = receive(song);
 
-        answer(analysed(song).replace("\"rufe\"", "\"rief\""));
+        answer(analysed(sent).replace("\"rufe\"", "\"rief\""));
 
         awaitStatus(song, "FAILED");
         assertThat(reasonOf(song)).isEqualTo("The word analysis doesn't fit the song: Line 0 doesn't have 'rief' at 4");
@@ -310,9 +338,18 @@ class IngestionPipelineTest {
                 .withBody(body.getBytes(StandardCharsets.UTF_8)).setContentType("application/json").build());
     }
 
-    private static String analysed(UUID song) {
+    private String analysed(Message request) {
+        return analysed(json.readTree(request.getBody()));
+    }
+
+    /** The answer names the song and the run of the request, like the nlp-service's. */
+    private static String analysed(JsonNode request) {
+        return analysed(request.get("songId").asString(), request.get("runId").asString());
+    }
+
+    private static String analysed(String song, String run) {
         return """
-                {"songId": "%s", "model": "de_core_news_md", "modelVersion": "3.8.0", "lines": [
+                {"songId": "%s", "runId": "%s", "model": "de_core_news_md", "modelVersion": "3.8.0", "lines": [
                   {"index": 0, "tokens": [
                     {"index": 0, "text": "Ich", "start": 0, "end": 3, "lemma": "ich", "pos": "PRON", "morph": {},
                      "partnerIndex": null, "separableLemma": null},
@@ -323,7 +360,7 @@ class IngestionPipelineTest {
                   {"index": 2, "tokens": [
                     {"index": 0, "text": "Haus", "start": 0, "end": 4, "lemma": "Haus", "pos": "NOUN",
                      "morph": {"Gender": "Neut"}, "partnerIndex": null, "separableLemma": null}]}]}
-                """.formatted(song);
+                """.formatted(song, run);
     }
 
     private void awaitStatus(UUID song, String expected) {

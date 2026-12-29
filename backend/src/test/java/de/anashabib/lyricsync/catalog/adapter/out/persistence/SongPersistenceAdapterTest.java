@@ -74,7 +74,7 @@ class SongPersistenceAdapterTest {
         Song original = songAdapter.save(draftBy(kraftwerk()));
         jpaRepository.flush();
 
-        songAdapter.save(original.submitForAnalysis());
+        songAdapter.save(original.submitForAnalysis(TestSongs.RUN));
         jpaRepository.flush();
 
         assertThat(songAdapter.findById(original.id()).orElseThrow().version()).isEqualTo(original.version() + 1);
@@ -84,12 +84,21 @@ class SongPersistenceAdapterTest {
     void savingAStaleCopyFailsInsteadOfOverwritingNewerChanges() {
         Song original = songAdapter.save(draftBy(kraftwerk()));
         jpaRepository.flush();
-        songAdapter.save(original.submitForAnalysis()); // someone else got there first
+        songAdapter.save(original.submitForAnalysis(TestSongs.RUN)); // someone else got there first
         jpaRepository.flush();
 
         // still holds the old version number
-        assertThatThrownBy(() -> songAdapter.save(original.submitForAnalysis()))
+        assertThatThrownBy(() -> songAdapter.save(original.submitForAnalysis(TestSongs.RUN)))
                 .isInstanceOf(OptimisticLockingFailureException.class);
+    }
+
+    @Test
+    void findsSongsWhoseAnalysisStartedTooLongAgo() {
+        Song stuck = songAdapter.save(draftBy(kraftwerk()).submitForAnalysis(TestSongs.RUN));
+        jpaRepository.flush();
+
+        assertThat(songAdapter.findAnalysisStartedBefore(TestSongs.RUN.startedAt().plusSeconds(1))).containsExactly(stuck.id());
+        assertThat(songAdapter.findAnalysisStartedBefore(TestSongs.RUN.startedAt())).isEmpty();
     }
 
     @Test
@@ -132,13 +141,13 @@ class SongPersistenceAdapterTest {
 
     private static Song withLines(Song s, List<SongLine> lines) {
         return new Song(s.id(), s.slug(), s.title(), s.artistId(), s.languageCode(), s.cefrLevel(),
-                s.durationMs(), s.status(), s.failureReason(), s.licenseType(), s.licenseNote(), s.audioKey(),
+                s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(), s.audioKey(),
                 s.coverImageUrl(), s.syncGranularity(), lines, s.version(), s.createdAt(), s.publishedAt());
     }
 
     private static Song withLanguage(Song s, String languageCode) {
         return new Song(s.id(), s.slug(), s.title(), s.artistId(), languageCode, s.cefrLevel(),
-                s.durationMs(), s.status(), s.failureReason(), s.licenseType(), s.licenseNote(), s.audioKey(),
+                s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(), s.audioKey(),
                 s.coverImageUrl(), s.syncGranularity(), s.lines(), s.version(), s.createdAt(), s.publishedAt());
     }
 }

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -65,7 +66,7 @@ public class IngestSongService implements IngestSongUseCase {
                 Song song = Song.draft(
                         uniqueSlugFor(command.title()), command.title().strip(), artistId, level,
                         command.durationMs(), licenseType, command.licenseNote().strip(), audioKey,
-                        toSongLines(lines)).submitForAnalysis();
+                        toSongLines(lines)).submitForAnalysis(AnalysisRun.startingAt(Instant.now()));
                 Song stored = songRepositoryPort.save(song);
                 // stored in the outbox by this same transaction: no song without its message, and no message without its song
                 events.publishEvent(AnalysisRequest.of(stored));

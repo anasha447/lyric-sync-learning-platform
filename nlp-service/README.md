@@ -19,8 +19,10 @@ With `RABBITMQ_HOST`, `RABBITMQ_USER` and `RABBITMQ_PASSWORD` set (compose does 
 
 | Message | Body |
 |---|---|
-| `song.ingested` (in) | `{"songId": "…", "lines": [{"index": 0, "text": "…"}]}` |
-| `song.analyzed` (out) | `{"songId": "…", "model": "…", "modelVersion": "…", "lines": [{"index": 0, "tokens": […]}]}`, tokens as below |
+| `song.ingested` (in) | `{"songId": "…", "runId": "…", "lines": [{"index": 0, "text": "…"}]}` |
+| `song.analyzed` (out) | `{"songId": "…", "runId": "…", "model": "…", "modelVersion": "…", "lines": [{"index": 0, "tokens": […]}]}`, tokens as below |
+
+`runId` goes back unchanged. The backend ignores an answer to an earlier run of the same song.
 
 A song it can't analyse goes to the `lyricsync.dead` exchange with the reason in the `x-failure-reason` header, and the backend shows that to the admin.
 

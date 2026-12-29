@@ -164,12 +164,15 @@ class SongControllerTest {
     }
 
     @Test
-    void rejectsAnUnknownLevelOrANegativePage() throws Exception {
+    void rejectsAnUnknownLevelOrAnImpossiblePage() throws Exception {
         mockMvc.perform(get("/api/songs").param("level", "C1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("level must be A1, A2, B1 or B2"));
-        mockMvc.perform(get("/api/songs").param("page", "-1"))
-                .andExpect(status().isBadRequest());
+        for (String page : List.of("-1", "1001", "2147483647", "99999999999")) {
+            mockMvc.perform(get("/api/songs").param("page", page)).andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(get("/api/songs").param("page", "1001"))
+                .andExpect(jsonPath("$.detail").value("page must be between 0 and 1000"));
 
         verifyNoInteractions(browse);
     }

@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +18,9 @@ interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
     boolean existsBySlug(String slug);
 
     Optional<SongEntity> findBySlugAndStatus(String slug, SongStatus status);
+
+    @Query("select s.id from SongEntity s where s.analysisStartedAt < :limit order by s.analysisStartedAt")
+    List<UUID> findAnalysisStartedBefore(@Param("limit") Instant limit);
 
     // a join with the artist for the name, and no lines: the library list never needs them
     @Query(value = """

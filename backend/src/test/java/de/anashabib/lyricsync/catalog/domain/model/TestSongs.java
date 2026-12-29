@@ -6,6 +6,9 @@ import java.util.UUID;
 
 /** Valid songs for tests, so each test only spells out what it's about. */
 public final class TestSongs {
+    /** One analysis, for tests that don't care which. */
+    public static final AnalysisRun RUN = new AnalysisRun(UUID.randomUUID(), Instant.parse("2026-11-22T09:00:00Z"));
+
     private TestSongs() {
     }
 
@@ -23,7 +26,7 @@ public final class TestSongs {
     /** The song as the repository hands it back: with an id, version 0 and a creation time. */
     public static Song saved(Song s) {
         return new Song(UUID.randomUUID(), s.slug(), s.title(), s.artistId(), s.languageCode(), s.cefrLevel(),
-                s.durationMs(), s.status(), s.failureReason(), s.licenseType(), s.licenseNote(), s.audioKey(),
+                s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(), s.audioKey(),
                 s.coverImageUrl(), s.syncGranularity(), s.lines(), 0L, Instant.parse("2026-11-22T10:00:00Z"),
                 s.publishedAt());
     }
@@ -33,7 +36,7 @@ public final class TestSongs {
         return Song.draft(Slug.fromTitle(title), title, artistId, level, 60_000, LicenseType.PUBLIC_DOMAIN,
                         "Public domain, Wikisource", new AudioKey("audio/" + Slug.fromTitle(title).value() + ".mp3"),
                         List.of(line(0, 1_000, 5_000, "Erste Zeile"), line(1, 5_000, 9_000, "Zweite Zeile")))
-                .submitForAnalysis().analysisSucceeded().publish(Instant.parse("2026-11-22T10:00:00Z"));
+                .submitForAnalysis(RUN).analysisSucceeded().publish(Instant.parse("2026-11-22T10:00:00Z"));
     }
 
     public static SongLine line(int index, int startMs, int endMs, String text) {

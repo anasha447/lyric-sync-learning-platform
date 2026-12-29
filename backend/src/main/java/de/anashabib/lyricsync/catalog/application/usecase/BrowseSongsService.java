@@ -41,8 +41,9 @@ public class BrowseSongsService implements BrowseSongsUseCase {
     private final TokenRepositoryPort tokens;
     private final DictionaryPort dictionary;
 
+    // empty pages aren't cached: pages that don't exist would otherwise push out the real ones
     @Override
-    @Cacheable(cacheNames = CatalogCaches.PUBLISHED_SONG_PAGES, key = "#level + ':' + #page")
+    @Cacheable(cacheNames = CatalogCaches.PUBLISHED_SONG_PAGES, key = "#level + ':' + #page", unless = "#result.items().isEmpty()")
     public SongPage<SongSummary> listPublished(CefrLevel level, int page) {
         return query.findPublished(level, page, PAGE_SIZE);
     }

@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,6 +30,12 @@ public class SongPersistenceAdapter implements SongRepositoryPort {
     @Transactional(readOnly = true)
     public Optional<Song> findById(UUID id) {
         return jpaRepository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findAnalysisStartedBefore(Instant limit) {
+        return jpaRepository.findAnalysisStartedBefore(limit);
     }
 
     @Override
