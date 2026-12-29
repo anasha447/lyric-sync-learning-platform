@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.adapter.out.persistence;
+package de.anashabib.lyricsync.catalog.adapter.out.persistence.repository;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongEntity;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
+public interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
     boolean existsBySlug(String slug);
 
     Optional<SongEntity> findBySlugAndStatus(String slug, SongStatus status);
@@ -24,7 +24,7 @@ interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
 
     // a join with the artist for the name, and no lines: the library list never needs them
     @Query(value = """
-            select new de.anashabib.lyricsync.catalog.adapter.out.persistence.PublishedSongRow(s.slug, s.title, a.name, s.cefrLevel, s.durationMs)
+            select new de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.PublishedSongRow(s.slug, s.title, a.name, s.cefrLevel, s.durationMs)
             from SongEntity s join ArtistEntity a on a.id = s.artistId
             where s.status = :status and (:level is null or s.cefrLevel = :level)
             order by s.title, s.slug

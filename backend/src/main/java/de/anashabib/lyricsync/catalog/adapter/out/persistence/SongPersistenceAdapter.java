@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.SongMapper;
+import de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.SongJpaRepository;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;

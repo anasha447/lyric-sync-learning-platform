@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.ArtistMapper;
+import de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.ArtistJpaRepository;
 import de.anashabib.lyricsync.catalog.domain.model.Artist;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

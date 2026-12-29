@@ -1,6 +1,9 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.SongMapper;
+import de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.ArtistJpaRepository;
+import de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.PublishedSongRow;
+import de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.SongJpaRepository;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
