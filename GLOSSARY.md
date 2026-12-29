@@ -79,7 +79,7 @@ Whether a token is linked to a dictionary entry (Matched) or still needs an admi
 ## People
 
 **Account**:
-A person's login identity: email, password and role.
+A person's login identity: an email address, a role, and one or both ways to sign in (password, Google).
 _Avoid_: User (ambiguous), profile
 
 **Learner**:
