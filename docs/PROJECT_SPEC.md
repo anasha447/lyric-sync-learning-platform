@@ -288,13 +288,15 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 
 - **Two ways in:** Google, or email and password. One email address is one account.
 - **Staying signed in:** each visit starts a new 25-day period. After 25 days without a visit the learner signs in again. The box "Keep me signed in" is ticked by default; without it, the login ends when the browser closes.
-- **Refresh tokens work once.** Using an old one again ends that login on that device.
-- **Password rule:** at least 6 letters and 2 numbers. Very common passwords are refused. The message says exactly what is missing, for example "Add 1 more number".
+- **Refresh tokens work once.** Using an old one again ends that login on that device, except in the first 30 seconds: two open tabs may renew at the same moment.
+- **Password rule:** at least 6 letters and 2 numbers, and at most 72 bytes, which is BCrypt's limit. Very common passwords are refused. The message says exactly what is missing, for example "Add 1 more number".
 - **Wrong email or password** gives one message for both, so nobody can find out who has an account.
 - **Email confirmation:** one mail with one button. The app works before that, with a small reminder.
-- **Forgot password:** a link by email that works once; a new password signs out every device.
+- **Forgot password:** a link by email that works once; a new password signs out every device. A signed-in learner can change the password in the settings by entering the old one.
 - **Signing out:** on this device, or on all devices. Other devices can stay signed in for up to 15 minutes, until their access token ends.
-- **Limits:** wrong passwords are counted per account in PostgreSQL, so a restart doesn't reset them.
+- **Limits:** wrong passwords are counted per account in PostgreSQL, so a restart doesn't reset them. Each wrong try makes the next one slower; the account is never locked, and "Forgot password" always works. An address gets at most 3 mails an hour.
+- **Requests from other websites (CSRF):** a request that changes something is refused unless its `Origin` is ours. `SameSite=Lax` alone isn't enough.
+- **Signing keys:** two can be valid at once, so a key can be replaced without signing anyone out.
 - **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
 
 ---
@@ -381,9 +383,9 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **2 · Foundation** (done) | Monorepo + Modulith, docs v2, CI, local stack, architecture tests, parser fixes, song lifecycle, ingestion hardening |
 | **3 · Player v1** (done) | R2 audio behind the CDN, cached public song API, Next.js app, synced player, loop and speed |
 | **4 · NLP and dictionary** (done) | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
-| **Reliability** | Caching, rate limits, circuit breakers, publishing, and the fixes from the code review ([plan](RELIABILITY_PLAN.md)) |
+| **Reliability** | Caching, rate limits, circuit breakers, publishing, and the fixes from the code review ([plan](RELIABILITY_PLAN.md)). Also the production setup (OPS-1), then a private server (OPS-2) |
 | **5 · Accounts and review** | identity-service, Google login, learner profile, saved words + sightings, FSRS reviews, guest merge, streak; then Fill the gap |
-| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, publishing, privacy features, VPS + Compose, Cloudflare Tunnel and cache rules, security headers, CD, monitoring, backups, seed songs, README — **launch** |
+| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, privacy features, security headers, seed songs, README — **launch** |
 | **7 · Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 
 After launch: AI line explanations (generated once at ingestion), Grammar focus, vocabulary coverage per song, level suggestion.

@@ -25,6 +25,14 @@ What we do before accounts (Sprint 5) to make lyricsync fast, safe and hard to b
 
 An unpublished song can stay visible for about 11 minutes in a browser that opened it before: we can't clear a learner's browser.
 
+## Order of work
+
+1. **REL-9, REL-1, REL-2:** first the checks, then the things they check.
+2. **OPS-1:** the production setup, before a server is rented, so an empty server costs nothing.
+3. **REL-3 to REL-8.** The server (**OPS-2**) can come at any time after OPS-1. Until login protects uploading, only the owner can open the site.
+4. **LRN-1**, then login (Sprint 5: ID-5.1, ID-5.2, BE-5.3, ID-5.9, FE-5.6).
+5. **OPS-3 and OPS-4**, then saved words and reviews, **LRN-2**, the admin and privacy pages, the public launch, and **LRN-3**.
+
 ## Tickets
 
 | Ticket | What |
@@ -33,15 +41,24 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 | **REL-2** Safer local stack | Traefik listens on 127.0.0.1 only; one database user for migrations and one for the app; updated backend base image |
 | **REL-3** Stuck songs and huge pages | PROCESSING for over an hour becomes FAILED; a page above 1,000 gets a 400; empty pages aren't cached |
 | **REL-4** Time limits and circuit breakers | DeepL and R2, with metrics |
-| **REL-5** Publish, unpublish and library freshness | Two admin endpoints; one module clears our cache and Cloudflare's, through an outbox; tested with a fake Cloudflare |
-| **REL-6** Limits and clean shutdown | Rate limit per real visitor, memory limits for each container, open requests finish before a stop |
+| **REL-5** Publish, unpublish and library freshness | Two admin endpoints; one module clears our cache and Cloudflare's, through an outbox; tested with a fake Cloudflare. A new dictionary import clears the caches too |
+| **REL-6** Limits and clean shutdown | Rate limit per real visitor, memory limits for each container, open requests finish before a stop, time limits for database queries, a fixed number of connections |
 | **REL-7** Load and failure tests | k6: cached load, backend restart, DeepL and R2 down |
 | **REL-8** Player fixes | One player module; timeline drag keeps auto-scroll; an error with "Try again" when audio fails; the wave eases out; Tab stays in the open sheet |
 | **REL-9** Cleanup | CI also tests `compose.yaml` and waits for the end-to-end test before a deploy; Dependabot watches npm and uv; `open-in-view` off; one retry when two uploads collide; stale comments |
 
-**In Sprint 5:** limits for login and sign-up per account, counted in PostgreSQL.
+| **OPS-1** Production setup | A Compose file for the server: restart after a crash, limited logs, no default passwords, an encrypted nightly backup and a tested restore |
+| **OPS-2** The server | A new VM with the Tunnel, a firewall, automatic security updates; the site opens only for the owner |
+| **OPS-3** Updates with a way back | Deploy, check the health, return to the old version if it fails |
+| **OPS-4** Alarms and Cloudflare's rules | Alarms for dead letters, disk, memory and downtime; the cache and rate-limit rules |
 
-**At launch (Sprint 6):** the Tunnel, Cloudflare's cache and rate-limit rules, security headers on the web app, and the measurements below.
+**In Sprint 5:** wrong passwords per account are counted in PostgreSQL and slow the next try down. They don't lock the account, because a stranger could then lock out its owner.
+
+**At launch (Sprint 6):** security headers on the web app, and the measurements below.
+
+## What we accept
+
+One server means that login and reviews are down while it is broken, and that up to one day of learning progress can be lost when a backup is restored.
 
 ## How we know it works
 
