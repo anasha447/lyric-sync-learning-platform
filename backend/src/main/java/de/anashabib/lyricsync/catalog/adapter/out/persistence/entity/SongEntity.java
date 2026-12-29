@@ -39,7 +39,7 @@ public class SongEntity {
     @Column(nullable = false)
     private String title;
 
-    // Raw FK columns, not @ManyToOne — see explanation below.
+    // The id, not a @ManyToOne: the domain's Song holds only the artist's id, so nothing loads the artist by accident.
     @Column(name = "artist_id", nullable = false)
     private UUID artistId;
 
