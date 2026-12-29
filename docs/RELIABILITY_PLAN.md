@@ -24,6 +24,10 @@ What we do before accounts (Sprint 5) to make lyricsync fast, safe and hard to b
 | The database, or the whole server | It is restored from last night's backup ([steps](../deploy/README.md)); at most one day of changes is lost |
 | R2 | The upload stops quickly with "try again later"; no half-saved song remains |
 
+**How long we wait:** DeepL gets 5 seconds to connect, 20 seconds per request and about a minute per song. R2 gets 2 seconds to connect, 5 seconds to say whether a file exists, and 2 minutes for an upload of up to 20 MB.
+
+**When we stop asking:** a circuit breaker opens when at least half of the last 10 calls (and at least 5) failed. Then calls fail at once, and after a minute one call tests the service again. No answer, 429 and 5xx count as failures. A refused key or used-up DeepL characters don't: waiting can't repair those. Prometheus shows the state as `resilience4j_circuitbreaker_state`.
+
 An unpublished song can stay visible for about 11 minutes in a browser that opened it before: we can't clear a learner's browser.
 
 ## Order of work
