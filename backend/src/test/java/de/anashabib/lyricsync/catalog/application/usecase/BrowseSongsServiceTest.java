@@ -7,10 +7,10 @@ import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort.Entry;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort.StoredToken;
-import de.anashabib.lyricsync.catalog.domain.model.CefrLevel;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

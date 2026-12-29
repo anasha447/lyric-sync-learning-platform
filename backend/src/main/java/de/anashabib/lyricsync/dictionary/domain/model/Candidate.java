@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.dictionary.domain.model;
 
+import de.anashabib.lyricsync.dictionary.domain.model.enums.Gender;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 import java.util.Set;
 import java.util.UUID;
 

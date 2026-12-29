@@ -3,6 +3,7 @@ package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.ArtistMapper;
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.SongMapper;
 import de.anashabib.lyricsync.catalog.domain.model.*;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;

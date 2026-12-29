@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.dictionary.domain.model;
+package de.anashabib.lyricsync.dictionary.domain.model.enums;
 
 /** The word types a learner can look up. */
 public enum PartOfSpeech {

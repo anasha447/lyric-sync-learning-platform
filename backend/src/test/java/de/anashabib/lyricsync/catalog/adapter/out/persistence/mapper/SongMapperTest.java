@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongEntity;
 import de.anashabib.lyricsync.catalog.domain.model.*;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

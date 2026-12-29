@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.domain.model;
+package de.anashabib.lyricsync.catalog.domain.model.enums;
 
 import java.util.Locale;
 

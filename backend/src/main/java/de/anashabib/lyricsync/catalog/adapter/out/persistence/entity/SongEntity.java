@@ -1,9 +1,9 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence.entity;
 
-import de.anashabib.lyricsync.catalog.domain.model.CefrLevel;
-import de.anashabib.lyricsync.catalog.domain.model.LicenseType;
-import de.anashabib.lyricsync.catalog.domain.model.SongStatus;
-import de.anashabib.lyricsync.catalog.domain.model.SyncGranularity;
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.LicenseType;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SyncGranularity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

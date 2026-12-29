@@ -8,8 +8,8 @@ import de.anashabib.lyricsync.dictionary.application.port.out.DictionaryLookupPo
 import de.anashabib.lyricsync.dictionary.domain.WordMatcher;
 import de.anashabib.lyricsync.dictionary.domain.WordMatcher.Word;
 import de.anashabib.lyricsync.dictionary.domain.model.Candidate;
-import de.anashabib.lyricsync.dictionary.domain.model.Gender;
-import de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.Gender;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

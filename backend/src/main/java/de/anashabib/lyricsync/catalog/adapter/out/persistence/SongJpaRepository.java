@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongEntity;
-import de.anashabib.lyricsync.catalog.domain.model.CefrLevel;
-import de.anashabib.lyricsync.catalog.domain.model.SongStatus;
+import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

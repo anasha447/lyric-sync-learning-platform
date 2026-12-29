@@ -5,9 +5,9 @@ import de.anashabib.lyricsync.dictionary.WordToLink;
 import de.anashabib.lyricsync.dictionary.WordToLink.SplitVerb;
 import de.anashabib.lyricsync.dictionary.application.port.out.DictionaryLookupPort;
 import de.anashabib.lyricsync.dictionary.domain.model.Candidate;
-import de.anashabib.lyricsync.dictionary.domain.model.Gender;
-import de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech;
 import de.anashabib.lyricsync.dictionary.domain.model.WordForm;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.Gender;
+import de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -17,8 +17,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import static de.anashabib.lyricsync.dictionary.domain.model.Gender.*;
-import static de.anashabib.lyricsync.dictionary.domain.model.PartOfSpeech.*;
+import static de.anashabib.lyricsync.dictionary.domain.model.enums.Gender.*;
+import static de.anashabib.lyricsync.dictionary.domain.model.enums.PartOfSpeech.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class WordLinkerServiceTest {
