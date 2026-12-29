@@ -63,4 +63,27 @@ class HexagonalArchitectureTest {
                 .should().resideInAPackage("..adapter.in.web..")
                 .check(productionClasses);
     }
+
+    @Test
+    void enumsOfTheDomainModelsHaveTheirOwnPackage() {
+        classes().that().resideInAPackage("..domain.model..").and().areEnums()
+                .should().resideInAPackage("..domain.model.enums")
+                .check(productionClasses);
+    }
+
+    @Test
+    void portsAreInterfacesAndKeepTheirDataAndExceptionsApart() {
+        classes().that().resideInAnyPackage("..application.port.in", "..application.port.out").and().areTopLevelClasses()
+                .should().beInterfaces()
+                .because("commands and results belong in port.in.dto, exceptions in port.out.exception")
+                .check(productionClasses);
+    }
+
+    @Test
+    void repositoriesAreUsedOnlyByThePersistenceAdapter() {
+        classes().that().resideInAPackage("..persistence.repository..")
+                .should().onlyHaveDependentClassesThat().resideInAPackage("..adapter.out.persistence..")
+                .because("they are public only because Java has no rights for sub-packages")
+                .check(productionClasses);
+    }
 }
