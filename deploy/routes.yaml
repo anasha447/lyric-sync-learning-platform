@@ -1,0 +1,13 @@
+# What the internet may reach. Uploading has no login yet, so /api/admin stays closed (until ID-5.2).
+# Limits per visitor come with REL-6.
+http:
+  routers:
+    api:
+      rule: PathPrefix(`/api`) && !PathPrefix(`/api/admin`)
+      entryPoints: [web]
+      service: backend
+  services:
+    backend:
+      loadBalancer:
+        servers:
+          - url: http://backend:8080
