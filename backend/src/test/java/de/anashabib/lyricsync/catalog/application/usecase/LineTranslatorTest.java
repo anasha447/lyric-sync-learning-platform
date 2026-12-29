@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
-import de.anashabib.lyricsync.catalog.application.port.out.TranslationException;
 import de.anashabib.lyricsync.catalog.application.port.out.TranslationPort;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.TranslationException;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongLine;
 import org.junit.jupiter.api.Test;

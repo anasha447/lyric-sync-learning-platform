@@ -1,6 +1,6 @@
 package de.anashabib.lyricsync.catalog.adapter.out.translation;
 
-import de.anashabib.lyricsync.catalog.application.port.out.TranslationException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.TranslationException;
 import de.anashabib.lyricsync.catalog.config.OutsideServicesConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.Test;
