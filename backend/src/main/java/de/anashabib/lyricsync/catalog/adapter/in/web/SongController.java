@@ -29,6 +29,8 @@ public class SongController {
             .cachePublic()
             .staleWhileRevalidate(Duration.ofMinutes(10));
 
+    private static final int MAX_PAGE = 1000; // 20,000 songs; the database reads and drops every song before a page
+
     private final BrowseSongsUseCase browse;
     private final String audioBaseUrl;
 
@@ -41,8 +43,8 @@ public class SongController {
     @GetMapping
     public ResponseEntity<SongPageResponse> list(@RequestParam(required = false) String level,
                                                  @RequestParam(defaultValue = "0") int page) {
-        if (page < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page can't be negative");
+        if (page < 0 || page > MAX_PAGE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be between 0 and " + MAX_PAGE);
         }
         return ResponseEntity.ok()
                 .cacheControl(SHARED_SHORT)
