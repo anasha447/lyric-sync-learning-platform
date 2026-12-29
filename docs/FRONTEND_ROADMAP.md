@@ -32,11 +32,17 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 |---|---|---|---|
 | **FE-4.8** Word tokens and word card | Every word a button; nouns in their gender colour with the `m`/`f`/`n` marker; the legend in the song header; separable-verb partners highlight together; the **word card** (popover on desktop, bottom sheet on phones) with lemma, article, word type, meanings, Replay line (plays the line once); opening pauses the audio. **Phone:** press and hold a word (500 ms, plum highlight, no copy menu) to open it, while a tap still plays from the line; the **press-and-hold hint** toast (7 s, until dismissed or used). **PC:** click a word. Tapping a word with translations off shows that line's translation. The **guest lookup limit** (5 a day, counted in the browser) and its card. | The Marker rule, word-card pop with `spring-soft`, the hint toast | BE-4.7 |
 
+## Reliability
+
+| Ticket | What | Design focus | Depends on |
+|---|---|---|---|
+| **REL-8** Player fixes | One player module hides the audio element, the loop and the line sync. Dragging the timeline keeps auto-scroll; an error with "Try again" when the audio can't load; the wave eases out over 450 ms on pause; Tab stays inside the open player sheet. | Signature motion 3, errors with "Try again" | FE-3.7 |
+
 ## Sprint 5 · Accounts and review
 
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
-| **FE-5.6** Auth and guest merge | Sign up (prefilled with the onboarding name), log in, verify email, reset password; guest data (name, level, reasons, daily goal, completions, a pending save, hints seen) sent once on sign-up, then cleared; the pending save completes after sign-up or log-in. **Save to review** in the word card; the **sign-up prompt** for guests (Sign up / I already have an account) from Save and from the lookup limit; learners have no lookup limit. Account block switches from guest to learner. | Calm forms, inline errors with icon and sentence | ID-5.1, ID-5.2, BE-5.3, BE-5.4 |
+| **FE-5.6** Auth and guest merge | Sign up (prefilled with the onboarding name), log in, **Continue with Google**, verify email, reset password, "Keep me signed in", sign out here or everywhere; guest data (name, level, reasons, daily goal, completions, a pending save, hints seen) sent once on sign-up, then cleared; the pending save completes after sign-up or log-in. **Save to review** in the word card; the **sign-up prompt** for guests (Sign up / I already have an account) from Save and from the lookup limit; learners have no lookup limit. Account block switches from guest to learner. | Calm forms, inline errors with icon and sentence | ID-5.1, ID-5.2, ID-5.9, BE-5.3, BE-5.4 |
 | **FE-5.7** Review and vocabulary | Review: card front with the word and its article, the line's audio clip, **Show**, grade bar (Again, Hard, Good, Easy) with intervals in mono, summary *"Nice work, Anas"*. Vocabulary: saved words list, search, sort, empty state. | One card at a time, gentle card transitions | BE-5.5 |
 | **FE-5.8** Streak and daily goal | Streak flame and number, daily-goal ring in the account block, Home's **Reviews due** card. | Steady Numbers rule | BE-5.8 |
 
@@ -52,7 +58,6 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ## After launch
 
-- Google sign-in button on the auth pages (ID-B.1).
 - "Explain this line" panel (AI, generated once at ingestion).
 - Gap-fill mode and "You know X % of this song".
 - Light theme (only if learners ask for it).
