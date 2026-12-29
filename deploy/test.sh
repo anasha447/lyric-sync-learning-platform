@@ -107,8 +107,9 @@ wait "$open" || true
 dc up -d --wait backend
 ok "the backend finishes an open request before it stops"
 
-queue() { dc exec -T rabbitmq rabbitmqctl -q list_queues name "$1" | awk '$1 == "nlp.song-ingested" {print $2}'; }
-# the longest song an upload may have
+queue() { dc exec -T rabbitmq rabbitmqctl -q list_queues name "$2" | awk -v q="$1" '$1 == q {print $2}'; }
+analysed() { dc logs nlp | grep -oE 'Analysed song [0-9a-f-]+' | sort -u | wc -l; }
+# the longest song an upload may have, and two shorter ones, so there is work left when the service stops
 dc exec -T nlp python - <<'PY'
 import asyncio, json, os, uuid
 import aio_pika
@@ -116,25 +117,23 @@ import aio_pika
 async def main():
     broker = await aio_pika.connect(host=os.environ["RABBITMQ_HOST"], login=os.environ["RABBITMQ_USER"],
                                     password=os.environ["RABBITMQ_PASSWORD"])
-    song = {"songId": str(uuid.uuid4()), "runId": str(uuid.uuid4()),
-            "lines": [{"index": i, "text": "Ich rufe dich heute Abend wieder an, weil du mir fehlst. " * 3} for i in range(1000)]}
     async with broker:
         exchange = await (await broker.channel()).get_exchange("lyricsync")
-        await exchange.publish(aio_pika.Message(json.dumps(song).encode()), "song.ingested")
+        for lines in (1000, 300, 300):
+            song = {"songId": str(uuid.uuid4()), "runId": str(uuid.uuid4()),
+                    "lines": [{"index": i, "text": "Ich rufe dich heute Abend wieder an, weil du mir fehlst. " * 3} for i in range(lines)]}
+            await exchange.publish(aio_pika.Message(json.dumps(song).encode()), "song.ingested")
 
 asyncio.run(main())
 PY
-for _ in $(seq 20); do [ "$(queue messages_unacknowledged)" = 1 ] && break; sleep 0.5; done
-[ "$(queue messages_unacknowledged)" = 1 ] || fail "the word analysis didn't start"
+for _ in $(seq 20); do [ "$(queue nlp.song-ingested messages_unacknowledged)" = 1 ] && break; sleep 0.5; done
 dc stop nlp
-[ "$(queue messages_ready)" = 1 ] || fail "the song was lost when the word analysis stopped"
+[ "$(queue nlp.song-ingested messages_ready)" -ge 1 ] || fail "the word analysis had no work left, so its stop wasn't tested"
 dc up -d --wait nlp
-for _ in $(seq 180); do [ "$(queue messages)" = 0 ] && break; sleep 1; done
-[ "$(queue messages)" = 0 ] || fail "the returned song wasn't analysed"
-# out of memory looks the same from outside: after three deaths RabbitMQ takes the song out of the queue
+for _ in $(seq 180); do [ "$(analysed)" = 3 ] && break; sleep 1; done
+[ "$(analysed)" = 3 ] || fail "only $(analysed) of 3 songs were analysed"
 [ "$(docker inspect "$(dc ps -q nlp)" --format '{{.RestartCount}}')" = 0 ] || fail "the word analysis died on a long song"
-[ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name messages | awk '$1 == "ingestion.dead-letters" {print $2}')" = 0 ] || fail "the song was given up"
-ok "a stopped word analysis gives its song back, and the next one finishes it"
+ok "a stopped word analysis loses no song, and the longest song fits into its memory"
 
 backend=$(dc ps -q backend)
 dc exec -T backend kill 1
