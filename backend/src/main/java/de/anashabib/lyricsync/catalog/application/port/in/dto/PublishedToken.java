@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.application.port.in;
+package de.anashabib.lyricsync.catalog.application.port.in.dto;
 
 import de.anashabib.lyricsync.catalog.domain.model.Token;
 

@@ -1,9 +1,9 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.SongMapper;
-import de.anashabib.lyricsync.catalog.application.port.in.PublishedSong;
-import de.anashabib.lyricsync.catalog.application.port.in.SongPage;
-import de.anashabib.lyricsync.catalog.application.port.in.SongSummary;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;

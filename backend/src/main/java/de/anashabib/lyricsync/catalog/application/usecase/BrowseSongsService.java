@@ -1,10 +1,10 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
-import de.anashabib.lyricsync.catalog.application.port.in.PublishedSong;
-import de.anashabib.lyricsync.catalog.application.port.in.PublishedToken;
-import de.anashabib.lyricsync.catalog.application.port.in.SongPage;
-import de.anashabib.lyricsync.catalog.application.port.in.SongSummary;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort.Entry;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;

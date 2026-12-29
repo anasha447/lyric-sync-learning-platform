@@ -1,7 +1,7 @@
 package de.anashabib.lyricsync.dictionary.application.usecase;
 
 import de.anashabib.lyricsync.dictionary.application.port.in.ImportDictionaryUseCase;
-import de.anashabib.lyricsync.dictionary.application.port.in.ImportSummary;
+import de.anashabib.lyricsync.dictionary.application.port.in.dto.ImportSummary;
 import de.anashabib.lyricsync.dictionary.application.port.out.DictionarySourcePort;
 import de.anashabib.lyricsync.dictionary.application.port.out.DictionaryStorePort;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord;

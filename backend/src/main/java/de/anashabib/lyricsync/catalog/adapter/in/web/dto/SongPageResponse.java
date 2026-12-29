@@ -1,7 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web.dto;
 
-import de.anashabib.lyricsync.catalog.application.port.in.SongPage;
-import de.anashabib.lyricsync.catalog.application.port.in.SongSummary;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 
 import java.util.List;
 

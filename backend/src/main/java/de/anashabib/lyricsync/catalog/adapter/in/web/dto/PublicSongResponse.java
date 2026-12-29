@@ -1,7 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web.dto;
 
-import de.anashabib.lyricsync.catalog.application.port.in.PublishedSong;
-import de.anashabib.lyricsync.catalog.application.port.in.PublishedToken;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongLine;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
