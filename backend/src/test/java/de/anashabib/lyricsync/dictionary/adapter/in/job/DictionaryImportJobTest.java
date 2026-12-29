@@ -32,6 +32,13 @@ class DictionaryImportJobTest {
             result.next();
             assertThat(result.getInt(1)).isPositive();
         }
+        // RabbitMQ isn't running here: the news waits in the outbox, and the backend sends it later
+        try (var connection = DriverManager.getConnection(
+                postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+             var result = connection.createStatement().executeQuery("SELECT event_type FROM events.event_publication")) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getString(1)).endsWith("DictionaryImported");
+        }
     }
 
     @Test

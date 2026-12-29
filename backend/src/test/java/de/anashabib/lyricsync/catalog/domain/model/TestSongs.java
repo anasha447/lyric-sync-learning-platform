@@ -35,10 +35,14 @@ public final class TestSongs {
 
     /** A song the library shows: analysed and published. */
     public static Song published(UUID artistId, String title, CefrLevel level) {
+        return readyForReview(artistId, title, level).publish(Instant.parse("2026-11-22T10:00:00Z"));
+    }
+
+    public static Song readyForReview(UUID artistId, String title, CefrLevel level) {
         return Song.draft(Slug.fromTitle(title), title, artistId, level, 60_000, LicenseType.PUBLIC_DOMAIN,
                         "Public domain, Wikisource", new AudioKey("audio/" + Slug.fromTitle(title).value() + ".mp3"),
                         List.of(line(0, 1_000, 5_000, "Erste Zeile"), line(1, 5_000, 9_000, "Zweite Zeile")))
-                .submitForAnalysis(RUN).analysisSucceeded().publish(Instant.parse("2026-11-22T10:00:00Z"));
+                .submitForAnalysis(RUN).analysisSucceeded();
     }
 
     public static SongLine line(int index, int startMs, int endMs, String text) {

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.dictionary.application.usecase;
 
+import de.anashabib.lyricsync.dictionary.DictionaryImported;
 import de.anashabib.lyricsync.dictionary.application.port.in.ImportDictionaryUseCase;
 import de.anashabib.lyricsync.dictionary.application.port.in.dto.ImportSummary;
 import de.anashabib.lyricsync.dictionary.application.port.out.DictionarySourcePort;
@@ -7,7 +8,9 @@ import de.anashabib.lyricsync.dictionary.application.port.out.DictionaryStorePor
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicLong;
@@ -22,8 +25,11 @@ class ImportDictionaryService implements ImportDictionaryUseCase {
 
     private final DictionarySourcePort source;
     private final DictionaryStorePort store;
+    private final ApplicationEventPublisher events;
 
+    // the news is saved with the new words, or not at all
     @Override
+    @Transactional
     public ImportSummary importFrom(Path file) {
         log.info("Importing the dictionary from {}", file);
         AtomicLong read = new AtomicLong();
@@ -35,6 +41,7 @@ class ImportDictionaryService implements ImportDictionaryUseCase {
             }));
             log.info("Dictionary imported: {} words read, {} entries, {} forms",
                     read, summary.entries(), summary.forms());
+            events.publishEvent(new DictionaryImported(summary.entries(), summary.forms()));
             return summary;
         }
     }

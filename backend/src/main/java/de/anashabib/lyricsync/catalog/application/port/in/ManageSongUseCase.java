@@ -16,4 +16,18 @@ public interface ManageSongUseCase {
      * @throws IllegalStateException if it is already being analysed, or done
      */
     Optional<Song> analyze(UUID id);
+
+    /**
+     * Shows an analysed song in the library.
+     *
+     * @throws IllegalStateException if it isn't ready for review, or has no level
+     */
+    Optional<Song> publish(UUID id);
+
+    /**
+     * Takes a song out of the library.
+     *
+     * @throws IllegalStateException if it isn't published
+     */
+    Optional<Song> unpublish(UUID id);
 }

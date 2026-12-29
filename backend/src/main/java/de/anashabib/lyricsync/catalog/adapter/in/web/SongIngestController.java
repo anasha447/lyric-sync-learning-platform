@@ -8,6 +8,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestSongCommand;
 import jakarta.validation.Valid;
+import de.anashabib.lyricsync.catalog.domain.model.Song;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -17,7 +18,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 @RestController
 @RequestMapping("/api/admin/songs")
@@ -51,8 +54,25 @@ public class SongIngestController {
     @PostMapping("/{id}/analyze")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SongResponse analyze(@PathVariable UUID id) {
+        return change(id, manageSong::analyze);
+    }
+
+    /** Shows the song in the library. It has to be analysed, and needs a level. */
+    @PostMapping("/{id}/publish")
+    public SongResponse publish(@PathVariable UUID id) {
+        return change(id, manageSong::publish);
+    }
+
+    /** Takes the song out of the library. */
+    @PostMapping("/{id}/unpublish")
+    public SongResponse unpublish(@PathVariable UUID id) {
+        return change(id, manageSong::unpublish);
+    }
+
+    // the rules in Song decide what is allowed now; a refusal is a 409 with the reason
+    private static SongResponse change(UUID id, Function<UUID, Optional<Song>> step) {
         try {
-            return manageSong.analyze(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
+            return step.apply(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
         } catch (IllegalStateException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
         }
