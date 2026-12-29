@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.adapter.in.web;
+package de.anashabib.lyricsync.catalog.adapter.in.web.error;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
@@ -86,7 +86,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** 422: the request was well-formed, but its content breaks the rules for a song. */
-    static ProblemDetail songRejected(List<ValidationError> errors) {
+    public static ProblemDetail songRejected(List<ValidationError> errors) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
                 "The song can't be added: " + errors.size() + (errors.size() == 1 ? " problem" : " problems"));
         problem.setTitle("Song rejected");
