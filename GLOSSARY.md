@@ -70,6 +70,10 @@ _Avoid_: Article (the article is how gender is shown: der, die, das)
 **Separable verb**:
 A verb whose prefix splits off in a sentence, such as *rufe … an* → *anrufen*.
 
+**Analysis run**:
+One request to analyse a song. A song can have several runs one after another, but it waits for only one at a time.
+_Avoid_: Job, attempt
+
 **Partner token**:
 The other half of a split separable verb in the same line.
 

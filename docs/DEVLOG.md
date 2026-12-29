@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-29 — REL-3: Stuck songs and huge pages
+
+- A song without an answer for an hour becomes FAILED with a reason, and can be analysed again. A job looks every five minutes
+- Each analysis has a run id that travels to the nlp-service and back. Without it, the late failure of an old run would have stopped the new one
+- V9 stores the run and its start. Songs that are stuck already get one hour from the migration
+- The backend and nlp images must be updated together: answers without a run id are ignored
+- Library pages above 1,000 get a 400, and empty pages are no longer cached, so they can't push out real ones
+
+**Branch:** `feature/REL-3-stuck-songs-huge-pages`
+
+---
+
 ## 2026-12-29 — Plan: statistics without tracking people
 
 - The admin will see listens, full listens, looked-up words and replayed lines, as totals per day

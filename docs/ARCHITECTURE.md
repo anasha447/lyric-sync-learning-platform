@@ -137,6 +137,8 @@ Audio goes to storage before the database transaction, so no database locks are 
 
 The outbox is Spring Modulith's `events.event_publication` table: `SongIngested` is stored in the same transaction as the song and removed once it is sent. If RabbitMQ is down, the upload still succeeds and the message is sent within about two minutes of its return. The backend declares every queue (`IngestionMessagingConfig`):
 
+Every five minutes, `StuckSongsJob` fails the songs that have waited for more than an hour, for example because the database was down when a failure should have been recorded. Each message carries the run id of its analysis, so a late answer can't change a newer run.
+
 | Queue | Read by | Holds |
 |---|---|---|
 | `nlp.song-ingested` | nlp-service | songs to analyse; three crashes on one song dead-letter it |
