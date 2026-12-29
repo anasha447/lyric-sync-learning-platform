@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.lrc.LrcReader;
@@ -262,6 +263,16 @@ class IngestSongServiceTest {
                 .extracting(ValidationError::message)
                 .containsExactly("The audio file is not an MP3", "Either an .lrc file or pasted .lrc text is required");
         verifyNoInteractions(audioStoragePort, songRepositoryPort);
+    }
+
+    @Test
+    void savesNothingWhenTheAudioStorageIsDown() {
+        when(audioStoragePort.store(any(), any())).thenThrow(new AudioStorageUnavailableException("R2 is down", null));
+
+        assertThatThrownBy(() -> useCase.ingest(validCommand("Traditional")))
+                .isInstanceOf(AudioStorageUnavailableException.class);
+
+        verifyNoInteractions(songRepositoryPort, artistRepositoryPort);
     }
 
     @Test

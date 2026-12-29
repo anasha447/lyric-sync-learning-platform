@@ -4,6 +4,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.model.*;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.junit.jupiter.api.Test;
@@ -138,6 +139,19 @@ class SongIngestControllerTest {
                 .andExpect(status().isPayloadTooLarge())
                 .andExpect(header().string("Content-Type", "application/problem+json"))
                 .andExpect(jsonPath("$.detail").value("The upload is larger than 20 MB"));
+    }
+
+    @Test
+    void storageThatIsDownIsA503ThatSaysWhenToTryAgain() throws Exception {
+        when(ingestSongUseCase.ingest(any())).thenThrow(new AudioStorageUnavailableException(
+                "Failed to store audio in R2: audio/secret.mp3", new IOException("connect timed out")));
+
+        mockMvc.perform(validUpload())
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "60"))
+                .andExpect(header().string("Content-Type", "application/problem+json"))
+                .andExpect(jsonPath("$.title").value("Audio storage unavailable"))
+                .andExpect(content().string(not(containsString("secret"))));
     }
 
     @Test

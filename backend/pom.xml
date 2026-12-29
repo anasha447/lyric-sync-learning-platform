@@ -31,6 +31,7 @@
         <spring-modulith.version>2.1.3</spring-modulith.version>
         <springdoc.version>3.2.0</springdoc.version>
         <aws-sdk.version>2.57.11</aws-sdk.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
     </properties>
     <dependencies>
         <dependency>
@@ -104,6 +105,17 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>url-connection-client</artifactId>
+        </dependency>
+        <!-- Circuit breakers for DeepL and R2. Two breakers in code need no Spring starter -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-micrometer</artifactId>
+            <version>${resilience4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>

@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.AudioStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -52,6 +53,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ex.getBody();
         problem.setDetail("The upload is larger than 20 MB");
         return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    /** 503: the storage is down or slow. Nothing was saved, and the same upload can work later. */
+    @ExceptionHandler(AudioStorageUnavailableException.class)
+    ResponseEntity<ProblemDetail> audioStorageUnavailable(AudioStorageUnavailableException ex) {
+        logger.warn("Audio storage unavailable", ex);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "The audio storage doesn't answer right now, so nothing was saved. Please try again later.");
+        problem.setTitle("Audio storage unavailable");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "60").body(problem);
     }
 
     /** 500, but with a useful title. The message may contain file paths, so it goes to the log only. */
