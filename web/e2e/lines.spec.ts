@@ -78,6 +78,17 @@ test("phone: the mini player shows the timeline, and tapping it seeks", async ({
   test.skip(testInfo.project.name !== "phone", "the mini player is the phone layout");
   const slider = page.getByRole("region", { name: "Player" }).getByRole("slider", { name: "Song position" });
   await expect(slider).toBeVisible();
+  // While the page rises in, its transform also moves the fixed mini player (REL-8). Measure after that.
+  await expect
+    .poll(() =>
+      slider.evaluate((element) => {
+        for (let e = element.parentElement; e; e = e.parentElement) {
+          if (getComputedStyle(e).transform !== "none") return "moving";
+        }
+        return "in place";
+      }),
+    )
+    .toBe("in place");
   const box = (await slider.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
 
