@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-29 — REL-1: Lyrics file module
+
+- `LrcReader` turns an `.lrc` file or pasted text into timed lines, or lists every mistake. Decoder, parser and validator are hidden behind it in `domain.lrc`, so the upload no longer has to know their order
+- Lyrics over 200 KB and lines over 500 characters are refused before anything looks at the content. The nlp-service has the same line limit
+- Tags like `[ti:…]` are read by hand and only at the start of a line. The old search pattern started again at every `[`: a line of 200,000 unusual characters ran into the 2-second limit of the new test, now it takes milliseconds
+- Mistakes in the lyrics are listed together with the other wrong fields, also when the file can't be read
+- The message that asks for an analysis has its own small class, so one use case doesn't call another
+
+**Branch:** `feature/REL-1-lyrics-file-module`
+
+---
+
 ## 2026-12-29 — REL-9: Cleanup from the code review
 
 - A change in `compose.yaml` now runs the end-to-end tests, and the web deploy waits for them

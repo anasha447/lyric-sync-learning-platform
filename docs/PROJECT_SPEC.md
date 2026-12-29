@@ -105,7 +105,7 @@ A day counts toward the *streak* (learner's timezone) when the daily goal is met
 ### 5.4 Admin: add a song
 ```
 /admin/songs/new
-  → audio (MP3 ≤ 20 MB) + .lrc file or pasted text + title, artist, level, license + license note
+  → audio (MP3 ≤ 20 MB) + .lrc file or pasted text (≤ 200 KB, lines ≤ 500 characters) + title, artist, level, license + license note
   → sync preview: play the audio with lines highlighting; duration read from the file
   → Submit → PROCESSING   (DRAFT until the analysis pipeline exists, BE-4.4)
   → pipeline (section 7.4): parse → NLP → dictionary linking → line translation
