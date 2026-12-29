@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import de.anashabib.lyricsync.catalog.adapter.in.web.dto.IngestSongRequest;
 import de.anashabib.lyricsync.catalog.adapter.in.web.dto.SongResponse;
+import de.anashabib.lyricsync.catalog.adapter.in.web.error.ApiExceptionHandler;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
