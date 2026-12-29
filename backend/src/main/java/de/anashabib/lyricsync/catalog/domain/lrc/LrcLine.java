@@ -1,4 +1,4 @@
-package de.anashabib.lyricsync.catalog.domain.model;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
 public record LrcLine(int startMs, Integer endMs, String text, boolean instrumental) {
     public LrcLine(int startMs, String text) {

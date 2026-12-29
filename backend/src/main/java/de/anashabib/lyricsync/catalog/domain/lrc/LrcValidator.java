@@ -1,15 +1,13 @@
-package de.anashabib.lyricsync.catalog.domain.validation;
+package de.anashabib.lyricsync.catalog.domain.lrc;
 
-import de.anashabib.lyricsync.catalog.domain.model.LrcLine;
-import de.anashabib.lyricsync.catalog.domain.model.ParsedLrc;
-import de.anashabib.lyricsync.catalog.domain.parser.LrcParser;
+import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public class LrcValidator {
+class LrcValidator {
     // Heuristic rules for data density
     private static final int MIN_LINES = 1;
     private static final long MIN_MS_PER_LINE = 250; // sustained density floor
