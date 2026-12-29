@@ -1,6 +1,6 @@
 # Production, for one server (docs/RELIABILITY_PLAN.md, deploy/README.md).
 # Nothing here is shared with the local stack in ../compose.yaml: other project name, volumes, networks and secrets.
-# ${NAME:?} has no default: without a value in deploy/.env nothing starts, and Compose names what is missing.
+# A setting with ":?" has no default: without a value in deploy/.env nothing starts, and Compose names what is missing.
 name: lyricsync-prod
 
 x-service: &service
