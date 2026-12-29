@@ -15,6 +15,7 @@ flowchart LR
     deepl[DeepL API Free<br/>line translations]
     kaikki[kaikki.org<br/>Wiktionary extract]
     resend[Resend<br/>emails]
+    google[Google<br/>login]
     grafana[Grafana Cloud<br/>metrics + logs]
 
     learner -->|listens, taps, reviews| app
@@ -24,6 +25,7 @@ flowchart LR
     app -->|once per line, at ingestion| deepl
     app -->|one-off import| kaikki
     app -->|verification + reset mails| resend
+    app -->|Google login, only when chosen| google
     app -->|telemetry| grafana
 ```
 
@@ -35,7 +37,7 @@ Learners never cause a call to DeepL or kaikki.org; those run only during ingest
 flowchart TB
     browser([Browser])
     edge[Cloudflare edge<br/>one origin]
-    traefik[Traefik<br/>TLS, routing, rate limits]
+    traefik[Traefik<br/>routing, rate limits]
     web[web<br/>Next.js on Workers]
     backend[backend<br/>Spring Boot + Modulith]
     identity[identity-service<br/>Spring Boot]
@@ -45,7 +47,7 @@ flowchart TB
 
     browser --> edge
     edge -->|/*| web
-    edge -->|/api/*| traefik
+    edge -->|/api/* through a Tunnel| traefik
     traefik -->|/api/auth/*| identity
     traefik -->|/api/*| backend
     backend -->|verifies JWT via JWKS| identity
@@ -61,7 +63,7 @@ flowchart TB
 | `web` | All UI, guest data in the browser; runs on Cloudflare Workers ([ADR-0012](adr/0012-web-on-cloudflare-workers.md)) | backend and identity through the same origin (`/api/*`) |
 | `backend` | catalog, dictionary and learning modules | Postgres, RabbitMQ, R2, DeepL |
 | `identity-service` | Accounts, passwords, tokens, verification mails | Postgres, RabbitMQ, Resend |
-| `nlp-service` | Tokens, lemmas, morphology, separable verbs | RabbitMQ only (stateless) |
+| `nlp-service` | Tokens, lemmas, morphology, separable verbs | RabbitMQ (stateless); `/analyze` over HTTP only for tests, without a public route |
 
 ## 3. Inside the backend
 
@@ -181,15 +183,17 @@ flowchart LR
 | Back to a song in the same session | TanStack Query (no request) |
 | The song's MP3 again, any time | Browser cache (immutable, content-hashed URL) |
 | Song JSON after a reload | Browser revalidates with `ETag` and gets `304 Not Modified` |
-| Song JSON for another learner | Cloudflare CDN |
+| Song JSON for another learner | Cloudflare CDN, also while the server is down |
 | First request after a publish | Caffeine, then PostgreSQL once |
 | Due reviews, saved words, streak | Always the backend and database (`private, no-store`) |
 
-`SongPublished`, `SongReanalysed` and `SongUnpublished` events clear the affected Caffeine entries and bump the song's version, which changes its `ETag`.
+`SongPublished`, `SongReanalysed` and `SongUnpublished` events clear the affected Caffeine entries, tell Cloudflare to delete its copy (planned, [REL-5](RELIABILITY_PLAN.md)) and bump the song's version, which changes its `ETag`.
 
 ## 7. Authentication
 
 - identity-service issues a short-lived RS256 access token and a rotating refresh token, both as httpOnly, `SameSite=Lax` cookies on the app's own domain ([ADR-0006](adr/0006-own-identity-service.md)).
+- Google login ends in the same two cookies. Google is connected to an existing account only after its password ([ADR-0014](adr/0014-google-login-and-linking.md)).
+- A login lasts until 25 days pass without a visit.
 - The backend validates tokens against identity's JWKS endpoint, checks the `ADMIN` role for admin routes, and never sees passwords.
 - `AccountCreated` creates the learner; `AccountDeleted` removes all learner data ([ADR-0009](adr/0009-account-and-learner.md)).
 
@@ -201,8 +205,9 @@ flowchart LR
 flowchart LR
     gh[GitHub Actions] -->|build, test, push| ghcr[(GHCR)]
     gh -->|ssh: compose pull + up| vps
+    edge[Cloudflare edge] -.->|Tunnel, no open web ports| tunnel
     subgraph vps [Hetzner CX33 · Docker Compose]
-        traefik[Traefik + Let's Encrypt] --> backend & identity
+        tunnel[cloudflared] --> traefik[Traefik] --> backend & identity
         backend & identity --> pg[(Postgres)]
         backend & identity & nlp --> mq{{RabbitMQ}}
         alloy[Grafana Alloy]

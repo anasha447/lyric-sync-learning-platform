@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-29 — DOC-R.1: Reliability and login plan
+
+- New sprint before accounts, for one small server: caching at Cloudflare, rate limits in three layers, circuit breakers, publishing, and fixes from a code review. Nine tickets in `docs/RELIABILITY_PLAN.md`
+- ADR-0013: the server is reachable only through a Cloudflare Tunnel. ADR-0011: Cloudflare keeps songs for a day and deletes them on request; still no Redis with one backend copy
+- Login: Google moves from after launch into Sprint 5, next to email and password. One email is one account, a login lasts until 25 days pass without a visit (ADR-0014, spec 7.8)
+- Three learning features planned: word forms, Fill the gap (typed, forgiving about ä, ö, ü and ß) and Grammar focus. The dictionary file has a plural for 87% of nouns and all three verb forms for 99% of verbs; the analysis got the case right for 51 of 55 words
+- The plan reviewed once more: 15 gaps closed, for example two tabs renewing a login, no account locking, tested backups. The server comes before the launch, private at first (OPS-1 to OPS-4)
+- README, spec and architecture page now describe what is built: Sprints 1 to 4, the web app on Workers, and `/analyze` for tests
+
+**Branch:** `docs/DOC-R.1-reliability-plan`
+
+---
+
 ## 2026-12-28 — FE-4.8: Word tokens and word card
 
 - Every word in the lyrics is a button. Nouns have their gender's colour with the m, f or n marker, and the song header explains them

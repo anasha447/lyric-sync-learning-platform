@@ -508,7 +508,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
   - display name, level, daily time, learning reasons, gender colours on or off
   - playback defaults
   - export data, delete account
-- **Sign up / Log in / Verify email / Reset password:** centred single column, 400 px max, wordmark on top. Sign up is prefilled with the onboarding name.
+- **Sign up / Log in / Verify email / Reset password:** centred single column, 400 px max, wordmark on top. Sign up is prefilled with the onboarding name. **Continue with Google** on top, then the email form; the Google logo is our own file. Password errors say what is missing.
 - **Privacy, Impressum:** Read mode, 65ch columns, Body text.
 - **404:** a generated-art graphic, *"This page isn't playing."* → **Go home**.
 - **Admin** (Sprint 6): the same tokens in a plain work-tool style: dense tables, no ambient glow, no signature motions except the play button.

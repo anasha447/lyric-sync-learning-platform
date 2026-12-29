@@ -25,10 +25,11 @@ English (UI and translations) → German. The data model leaves room for more pa
 
 ---
 
-## 2. Status (2026-11-21)
+## 2. Status (2026-12-29)
 
 - **Sprint 1 done:** `.lrc` parser, encoding decoder, validator, Flyway baseline, JPA persistence, admin ingestion endpoint.
-- **Sprint 2 in progress:** monorepo + Spring Modulith (done), these docs, CI, local stack, architecture tests, parser fixes, song lifecycle, ingestion hardening.
+- **Sprints 1 to 4 are done:** ingestion, the local stack and CI, the synced player, word analysis, dictionary, translations and the word card. Nothing is online yet.
+- **Next:** the Reliability sprint ([plan](RELIABILITY_PLAN.md)), then accounts and review.
 - `.lrc` files with exact per-line timestamps already exist for the first songs.
 
 ---
@@ -53,8 +54,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 
 ### Out of scope for the MVP
 - Word-level alignment (we sync *lines*, not words).
-- Google login (first item after launch).
-- AI line explanations, gap-fill exercises, "you know X% of this song", automatic level suggestion.
+- AI line explanations, "you know X% of this song", automatic level suggestion.
 - Payments, native apps, social features, other language pairs.
 
 ---
@@ -75,7 +75,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 Landing → "Start listening" → Onboarding (stored in the browser):
    name (optional) → level → why German (several, optional) → daily minutes (optional)
 → Home: "Welcome, Anas" + songs for that level → play songs, look up 5 words a day (no account needed)
-→ "Save to review", or a lookup past the limit → Sign up (email + password, name prefilled) or Log in → email verification mail sent
+→ "Save to review", or a lookup past the limit → Sign up (Google, or email + password; name prefilled) or Log in → email verification mail sent (not for Google)
 → onboarding answers + completions are merged into the new learner → the pending save completes
 ```
 
@@ -161,6 +161,24 @@ Three colours that pass WCAG AA on the background, each with an `m`/`f`/`n` mark
 ### 6.6 Guest data
 Onboarding answers (display name, level, learning reasons, daily goal), completions, a pending save, the hints already seen and today's word lookup count live in `localStorage`. On sign-up the web app sends them once to the backend to merge, then clears them. Guests have no server-side data.
 
+### 6.7 Learning features (planned)
+Built in this order. Fill the gap and Grammar focus are switched on by the learner and are off by default.
+
+**Word forms on the word card** (LRN-1, after the Reliability sprint)
+- Nouns show the plural (*die Bäume*); verbs show present, past and perfect with *haben* or *sein* (*er geht, er ging, er ist gegangen*).
+- The forms come from the Wiktionary import. A missing form is left out, never guessed. If there are several, the card shows the common one, and an entry corrected by hand wins over the import.
+
+**Fill the gap** (LRN-2, after accounts)
+- About every second line misses one word. The learner types it; there are no choices to pick from. The music pauses at the end of the line until they answer or skip. A wrong answer replays the line.
+- Typing is forgiving, because many keyboards have no German letters: capitals don't matter, *ä ö ü* can be typed as *a o u* or *ae oe ue*, and *ß* as *s* or *ss*. The right spelling is always shown afterwards.
+- For learners with an account, a missed word is offered for review.
+
+**Grammar focus** (LRN-3, after the admin pages)
+- The learner picks Akkusativ or Dativ, and the words in that case are highlighted. The word card then also explains why.
+- A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown.
+- Explanations are short texts written once per rule, not generated.
+- Before learners see it, at least 200 words from lyrics with known answers are measured.
+
 ---
 
 ## 7. Backend
@@ -185,7 +203,7 @@ Infrastructure: PostgreSQL (one schema per module/service), RabbitMQ, Cloudflare
 2. **NLP at ingestion:** nlp-service returns each token's text, character offsets, lemma, part of speech and morphology. For separable verbs it pairs the prefix (`svp` dependency) with its verb, so `rufe … an` gives `anrufen`.
 3. **Linking:** first look the surface up in *forms*, then fall back to (lemma, part of speech). Prefer entries with the same part of speech. A split separable verb links to the whole verb on both halves; if the dictionary doesn't have it as one verb (*weht … weg*), each half links on its own. Gender comes from the entry (a diminutive form is neuter: *das Röslein*), with spaCy morphology as a fallback. The entry's lemma replaces spaCy's guess.
 4. **Unmatched tokens** (names, slang): marked Unmatched for the admin.
-5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how much of the month's 500k characters is used. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
+5. **Line translations:** each line goes to DeepL API Free once at ingestion, a repeated line only once per song; admins can edit the result. Before sending, the backend asks DeepL how many characters are used, and stops at 500,000. If the lines don't fit, or DeepL can't help, the song is READY_FOR_REVIEW without translations; analysing it again fills in only what is missing.
 6. Learners never trigger an external call.
 
 ### 7.4 Ingestion pipeline
@@ -203,7 +221,9 @@ POST /api/admin/songs (multipart)
 ### 7.5 API (behind Traefik)
 | Method & path | App | Notes |
 |---|---|---|
-| `POST /api/auth/signup`, `/login`, `/refresh`, `/logout` | identity | Cookies: short access token, rotating refresh token |
+| `POST /api/auth/signup`, `/login`, `/refresh`, `/logout` | identity | Cookies: access token (15 minutes), rotating refresh token (section 7.8) |
+| `GET /api/auth/google`, `/google/callback`, `POST /api/auth/google/link` | identity | Google login; `link` connects Google to an existing account after its password |
+| `POST /api/auth/logout-all` | identity | Signs out every device |
 | `POST /api/auth/verify-email`, `/password/forgot`, `/password/reset` | identity | Mails via Resend |
 | `DELETE /api/auth/account` | identity | Emits `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
@@ -222,7 +242,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
 | `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
 | `PATCH /api/admin/tokens/{id}`, `PATCH /api/admin/lines/{id}` | backend | Fix entry / edit translation |
-| `POST /api/admin/songs/{id}/publish` | backend | Needs a level and no unmatched tokens |
+| `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level, and from Sprint 6 no unmatched tokens |
 
 Errors are `application/problem+json` (RFC 9457) with the same shape everywhere: 400 for missing or malformed fields, 413 for uploads over 20 MB, 422 when the content breaks a rule (for example a bad `.lrc` line), 500 for anything unexpected, which is logged and never exposes internals. Where it helps, `errors` lists each problem as `{ "field" | "line", "message" }`.
 
@@ -255,11 +275,29 @@ Details and reasons: [ADR-0011](adr/0011-caching-strategy.md).
 | What | Where it's cached | Until |
 |---|---|---|
 | Audio | Browser + Cloudflare CDN: public URL `audio/<sha256>.mp3`, `Cache-Control: public, max-age=31536000, immutable` | Forever (a new upload is a new URL) |
-| Published song JSON, library pages | Browser (TanStack Query, `ETag` revalidation), CDN (`max-age=60, stale-while-revalidate=600`), backend Caffeine | The song is republished, re-analysed or unpublished |
+| Published song JSON, library pages | Browser (TanStack Query, `ETag` revalidation), Cloudflare (1 day, and up to 7 days old while the server is down), backend Caffeine | The song is republished, re-analysed or unpublished |
 | Frequent dictionary forms (ingestion) | Backend Caffeine | Size limit |
 | Learner data (reviews, saved words, streak, settings) | Browser memory only; server sends `Cache-Control: private, no-store` | Every change the learner makes |
 
+Browsers get `max-age=60, stale-while-revalidate=600`; Cloudflare gets its own, longer time and deletes its copy when we tell it to.
+
 No Redis while there's a single backend instance; no Hibernate second-level cache. Cache hit ratios are exported as Prometheus metrics.
+
+### 7.8 Accounts and staying signed in
+Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](adr/0014-google-login-and-linking.md).
+
+- **Two ways in:** Google, or email and password. One email address is one account.
+- **Staying signed in:** each visit starts a new 25-day period. After 25 days without a visit the learner signs in again. The box "Keep me signed in" is ticked by default; without it, the login ends when the browser closes.
+- **Refresh tokens work once.** Using an old one again ends that login on that device, except in the first 30 seconds: two open tabs may renew at the same moment.
+- **Password rule:** at least 6 letters and 2 numbers, and at most 72 bytes, which is BCrypt's limit. Very common passwords are refused. The message says exactly what is missing, for example "Add 1 more number".
+- **Wrong email or password** gives one message for both, so nobody can find out who has an account.
+- **Email confirmation:** one mail with one button. The app works before that, with a small reminder.
+- **Forgot password:** a link by email that works once; a new password signs out every device. A signed-in learner can change the password in the settings by entering the old one.
+- **Signing out:** on this device, or on all devices. Other devices can stay signed in for up to 15 minutes, until their access token ends.
+- **Limits:** wrong passwords are counted per account in PostgreSQL, so a restart doesn't reset them. Each wrong try makes the next one slower; the account is never locked, and "Forgot password" always works. An address gets at most 3 mails an hour.
+- **Requests from other websites (CSRF):** a request that changes something is refused unless its `Origin` is ours. `SameSite=Lax` alone isn't enough.
+- **Signing keys:** two can be valid at once, so a key can be replaced without signing anyone out.
+- **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
 
 ---
 
@@ -287,8 +325,10 @@ No Redis while there's a single backend instance; no Hibernate second-level cach
 - `streak_day` (learner_id, day, reviews_done, goal_met)
 
 **identity**
-- `account` (id, email, password_hash, role, email_verified_at, created_at)
+- `account` (id, email, password_hash (empty for Google-only accounts), role, email_verified_at, created_at)
 - `refresh_token` (id, account_id, token_hash, family_id, expires_at, revoked_at)
+- `external_login` (account_id, provider = google, subject, created_at) — unique (provider, subject)
+- `login_attempt` (account_id, failed_count, locked_until)
 - `email_token` (id, account_id, purpose = verify | reset, token_hash, expires_at, used_at)
 
 ---
@@ -301,7 +341,8 @@ No Redis while there's a single backend instance; no Hibernate second-level cach
 - **Observability:** Actuator health, Prometheus metrics and JSON logs, shipped to Grafana Cloud's free tier.
 - **Performance:** layered caching from the browser to the backend (section 7.7); returning to a song downloads nothing.
 - **Accessibility:** keyboard-navigable player and tokens, visible focus, WCAG AA contrast, never colour alone.
-- **Security:** BCrypt, httpOnly cookies, ADMIN checked in the service (and routed only via Traefik), input validation, upload size and type limits, rate limits at the edge.
+- **Security:** BCrypt, httpOnly cookies, ADMIN checked in the service (and routed only via Traefik), input validation, upload size and type limits, rate limits in three layers: Cloudflare, Traefik per visitor, the app per account.
+- **Reliability:** time limits on every outside call, circuit breakers for DeepL and R2, one server with no open web ports ([plan](RELIABILITY_PLAN.md), [ADR-0013](adr/0013-cloudflare-tunnel.md)).
 - **Privacy:** only essential cookies, no tracking, account deletion and export.
 - **README:** architecture diagram, one-command local run, live demo link, demo GIF.
 
@@ -320,7 +361,7 @@ No Redis while there's a single backend instance; no Hibernate second-level cach
 | Item | Choice | Cost |
 |------|--------|------|
 | Word meanings | Wiktionary data (kaikki.org) in Postgres | €0 |
-| Line translations | DeepL API Free (500k characters/month), once per line | €0 |
+| Line translations | DeepL's free API plan, once per line. Our account has 1,000,000 characters **in total**, not per month; the backend stops at 500,000 | €0 until then |
 | NLP | spaCy, self-hosted | €0 |
 | Audio | Cloudflare R2 free tier (10 GB, no egress fees) | €0 |
 | CDN | Cloudflare (comes with the domain) caches audio and public API responses | €0 |
@@ -339,14 +380,15 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | Sprint | Goal |
 |--------|------|
 | **1 · LRC ingestion core** (done) | Parser, decoder, validator, schema, persistence, admin endpoint |
-| **2 · Foundation** | Monorepo + Modulith, docs v2, CI, local stack, architecture tests, parser fixes, song lifecycle, ingestion hardening |
-| **3 · Player v1** | R2 audio behind the CDN, cached public song API, Next.js app, synced player, loop and speed |
-| **4 · NLP and dictionary** | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
-| **5 · Accounts and review** | identity-service, learner profile, saved words + sightings, FSRS reviews, guest merge, streak |
-| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, publishing, privacy features, VPS + Compose, CD, monitoring, backups, seed songs, README — **launch** |
+| **2 · Foundation** (done) | Monorepo + Modulith, docs v2, CI, local stack, architecture tests, parser fixes, song lifecycle, ingestion hardening |
+| **3 · Player v1** (done) | R2 audio behind the CDN, cached public song API, Next.js app, synced player, loop and speed |
+| **4 · NLP and dictionary** (done) | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
+| **Reliability** | Caching, rate limits, circuit breakers, publishing, and the fixes from the code review ([plan](RELIABILITY_PLAN.md)). Also the production setup (OPS-1), then a private server (OPS-2) |
+| **5 · Accounts and review** | identity-service, Google login, learner profile, saved words + sightings, FSRS reviews, guest merge, streak; then Fill the gap |
+| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, privacy features, security headers, seed songs, README — **launch** |
 | **7 · Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 
-After launch: Google login, AI line explanations (generated once at ingestion), gap-fill mode, vocabulary coverage per song, level suggestion.
+After launch: AI line explanations (generated once at ingestion), Grammar focus, vocabulary coverage per song, level suggestion.
 
 ---
 

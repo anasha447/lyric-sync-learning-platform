@@ -2,7 +2,7 @@
 
 Learn German through music. Lyrics light up line by line as the song plays, every word can be tapped for its meaning, base form and gender, and saved words come back in spaced-repetition reviews that replay the exact line you heard them in.
 
-> **Status:** in development. The ingestion backend works; the player, NLP pipeline and accounts are next. See the [roadmap](docs/PROJECT_SPEC.md#12-roadmap).
+> **Status:** in development. Uploading, word analysis, translations, the synced player and the word card work locally; reliability work and accounts are next. See the [roadmap](docs/PROJECT_SPEC.md#12-roadmap).
 
 ## Highlights
 
@@ -14,12 +14,13 @@ Learn German through music. Lyrics light up line by line as the song plays, ever
 
 ## Architecture
 
-A Spring Modulith backend (catalog, dictionary and learning modules), a separate identity service, a Python NLP service with spaCy, and a Next.js web app, connected through RabbitMQ and fronted by Traefik.
+A Spring Modulith backend (catalog, dictionary and learning modules), a separate identity service, a Python NLP service with spaCy, and a Next.js web app, connected through RabbitMQ. The web app runs on Cloudflare Workers; Traefik routes the API.
 
 ```mermaid
 flowchart LR
-    browser([Browser]) --> traefik[Traefik]
-    traefik --> web[web · Next.js]
+    browser([Browser]) --> edge[Cloudflare]
+    edge --> web[web · Next.js on Workers]
+    edge -->|/api| traefik[Traefik]
     traefik --> identity[identity-service]
     traefik --> backend[backend · Spring Modulith]
     backend <--> mq{{RabbitMQ}} <--> nlp[nlp-service · spaCy]
@@ -29,6 +30,7 @@ flowchart LR
 More detail:
 - [Architecture overview](docs/ARCHITECTURE.md)
 - [Project spec](docs/PROJECT_SPEC.md)
+- [Reliability plan](docs/RELIABILITY_PLAN.md)
 - [Architecture decision records](docs/adr/)
 - [Glossary](GLOSSARY.md)
 - [Development log](docs/DEVLOG.md)
