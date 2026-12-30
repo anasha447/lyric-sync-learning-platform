@@ -47,12 +47,13 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-5.8** Streak and daily goal | Streak flame and number, daily-goal ring in the account block, Home's **Reviews due** card. | Steady Numbers rule | BE-5.8 |
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |
 | **FE-5.11** One row per line | Every line and translation on one row with even gaps; the active line in the middle; no letters on nouns and no colour moving through the line until words have times. | Marker and Follow-the-Song rules | FE-5.10 |
+| **FE-5.12** Home, Library and brighter covers | Home with continue listening, the song of the day and songs by level; larger Library cards while there are few songs, with the length and a play sign; covers that fill their square. | Sound Rule, ambient glow | FE-5.11 |
 
 ## Sprint 6 · Levels, admin and launch
 
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
-| **FE-6.1** Onboarding and Home | The four onboarding screens (name, level, why German, daily time) with option cards and sideways step motion; *"Your A2 songs are ready, Anas"*; **Home** in full: welcome line, continue listening, reviews due, songs for your level, recently added; completion tracking ("4 / 12 completed" per level); Settings for all onboarding answers. | Option-card selection, staggered Home sections | BE-5.3 (learner fields) |
+| **FE-6.1** Onboarding and Home | The four onboarding screens (name, level, why German, daily time) with option cards and sideways step motion; *"Your A2 songs are ready, Anas"*; **Home** in full (continue listening and songs by level come with FE-5.12): welcome line with the name, reviews due, your level first, recently added; completion tracking ("4 / 12 completed" per level); Settings for all onboarding answers. | Option-card selection, staggered Home sections | BE-5.3 (learner fields) |
 | **FE-6.2** Admin songs | Song list with statuses and failure reasons, upload form (audio, `.lrc` or pasted text, title, artist, level, license and note, **cover and cover note**), sync preview with the real player, duration read from the audio file. Work-tool style. | Dense tables, no glow | BE cover upload, BE-2.8 |
 | **FE-6.3** Token review | Fix unmatched words, edit line translations, publish (needs a level and no unmatched words). | Work-tool style | BE-6.3 |
 | **FE-6.4** Privacy pages | Impressum, Datenschutz (naming Cloudflare, R2, Resend, Grafana as processors), credits footer (Wiktionary CC BY-SA), data export and account deletion in Settings. | Read mode, 65ch | BE/ID-6.4 |

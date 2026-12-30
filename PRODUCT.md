@@ -26,7 +26,7 @@ The review replays the learner's own moment: the same song, the same line, the s
   4. *Daily time*, skippable: 5, 10, 15 or 20 minutes a day, stored as a daily goal of 10, 20, 30 or 40 reviews
 
   Answers live in the browser until sign-up, then move to the learner. All of them can be changed in Settings.
-- **Home:** a welcome line using the display name, continue listening, reviews due, songs for the learner's level, recently added.
+- **Home:** a welcome line using the display name, continue listening, the song of the day, reviews due, songs for the learner's level, recently added.
 - **A song:** play it, read along, jump to a line, loop it, slow it down, look up words, save them.
 - **Review:** hear the line again, recall the word, grade it.
 - **Admin:** upload audio, `.lrc` lyrics, a cover and its note; check the sync; fix words; publish.

@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-30 — FE-5.12: Home, Library and brighter covers
+
+- `teal` was missing in the running app: Tailwind leaves out tokens that no class uses, and the covers read theirs directly. All tokens stay now, and a browser test checks it
+- Covers fill the whole square with a bright colour pair. Pink is left to sound
+- Home: continue listening, a song of the day and songs by level. Part of FE-6.1, brought forward
+- Continue listening goes on where the learner stopped. Only this browser knows the place
+- Library: larger cards while there are few songs, the length on each card, a play sign on hover, and levels that can be linked
+
+**Branch:** `feature/FE-5.12-home-and-library`
+
+---
+
 ## 2026-12-30 — OPS-5: Steadier CI runs
 
 - The browser for the tests is installed without system packages. The runner already has the libraries; the rest were fonts, and a slow mirror once took 8 minutes for them. A cache for the browser wouldn't have helped: it downloads in a second
