@@ -58,7 +58,7 @@ limited "$(burst $tunnel '2001:db8:1:2::N')" "many addresses of one IPv6 network
 limited "$(burst $edge.9 '198.51.100.N')" "the header is trusted from another container than the tunnel"
 ok "faked and changing addresses don't help"
 
-learner_password="Linde-$(secret)-42"
+learner_password="Linden-$(secret)-42"
 # signs up or logs in through Traefik and prints the status: path, Origin, email address
 account() {
   dc exec -T traefik wget -S -qO /dev/null --header "Origin: $2" --header "Content-Type: application/json" \

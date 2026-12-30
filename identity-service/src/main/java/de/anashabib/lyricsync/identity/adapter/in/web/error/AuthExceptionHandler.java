@@ -2,9 +2,10 @@ package de.anashabib.lyricsync.identity.adapter.in.web.error;
 
 import de.anashabib.lyricsync.identity.adapter.in.web.AuthCookies;
 import de.anashabib.lyricsync.identity.application.port.in.exception.EmailTakenException;
+import de.anashabib.lyricsync.identity.application.port.in.exception.LinkNotValidException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.NotSignedInException;
-import de.anashabib.lyricsync.identity.application.port.in.exception.SignUpRejectedException;
-import de.anashabib.lyricsync.identity.application.port.in.exception.SignUpRejectedException.Problem;
+import de.anashabib.lyricsync.identity.application.port.in.exception.FormRejectedException;
+import de.anashabib.lyricsync.identity.application.port.in.exception.FormRejectedException.Problem;
 import de.anashabib.lyricsync.identity.application.port.in.exception.TooManyAttemptsException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.WrongCredentialsException;
 import lombok.RequiredArgsConstructor;
@@ -43,8 +44,8 @@ class AuthExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler
-    ProblemDetail rejected(SignUpRejectedException ex) {
-        ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "Sign-up rejected", "Please correct the marked fields.");
+    ProblemDetail rejected(FormRejectedException ex) {
+        ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "Form rejected", "Please correct the marked fields.");
         problem.setProperty("errors", ex.problems());
         return problem;
     }
@@ -52,6 +53,11 @@ class AuthExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail emailTaken(EmailTakenException ex) {
         return problem(HttpStatus.CONFLICT, "Email already used", "This email already has an account. Log in instead.");
+    }
+
+    @ExceptionHandler
+    ProblemDetail linkNotValid(LinkNotValidException ex) {
+        return problem(HttpStatus.GONE, "Link not valid", ex.getMessage());
     }
 
     @ExceptionHandler

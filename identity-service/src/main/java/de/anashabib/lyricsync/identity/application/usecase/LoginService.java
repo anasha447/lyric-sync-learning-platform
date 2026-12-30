@@ -17,7 +17,6 @@ import de.anashabib.lyricsync.identity.domain.model.EmailAddress;
 import de.anashabib.lyricsync.identity.domain.model.Login;
 import de.anashabib.lyricsync.identity.domain.password.PasswordRule;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,13 +24,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 class LoginService implements SignInUseCase, SignOutUseCase {
 
     private final AccountStore accounts;
     private final LoginStore logins;
+    private final RunningLogins running;
     private final LoginAttemptStore attempts;
     private final PasswordHasher passwords;
     private final TokenIssuer tokens;
@@ -63,8 +62,7 @@ class LoginService implements SignInUseCase, SignOutUseCase {
     @Transactional(noRollbackFor = NotSignedInException.class) // ending a stolen login must be saved
     public SignedIn renew(String refreshToken) {
         Instant now = clock.instant();
-        LoginStore.Found found = running(refreshToken, now);
-        Login login = found.login().visited(now);
+        Login login = running.find(refreshToken, now).visited(now);
         String newToken = tokens.refreshToken();
         logins.renew(login, refreshToken, newToken, now);
         // read again, so a new role works without signing in again
@@ -81,22 +79,6 @@ class LoginService implements SignInUseCase, SignOutUseCase {
     @Override
     @Transactional(noRollbackFor = NotSignedInException.class)
     public void signOutEverywhere(String refreshToken) {
-        logins.endAll(running(refreshToken, clock.instant()).login().accountId());
-    }
-
-    private LoginStore.Found running(String refreshToken, Instant now) {
-        LoginStore.Found found = logins.findAndLock(refreshToken).orElseThrow(NotSignedInException::new);
-        Login login = found.login();
-        if (Login.isStolen(found.replacedAt(), now)) {
-            // we can't know who of the two is the thief, so both have to sign in again
-            log.warn("A used refresh token came again; ended login {} of account {}", login.id(), login.accountId());
-            logins.end(login.id());
-            throw new NotSignedInException();
-        }
-        if (login.isOver(now)) {
-            logins.end(login.id());
-            throw new NotSignedInException();
-        }
-        return found;
+        logins.endAll(running.find(refreshToken, clock.instant()).accountId());
     }
 }

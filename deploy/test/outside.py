@@ -4,9 +4,11 @@
          when we are down and "stale-if-error" allows it. Says in "Cf-Cache-Status" what it did.
   :9000  R2. Takes every file, until somebody asks for /silent: then it accepts connections and never answers.
   :9001  DeepL, which never answers.
+  :9002  Resend. Has an outage until somebody asks for /works; then it takes mails, and /mails shows them.
 """
 
 import http.client
+import json
 import re
 import threading
 import time
@@ -15,6 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 OURS = ("content-type", "etag", "cache-control", "retry-after")
 copies = {}
 r2_is_silent = threading.Event()
+resend_works = threading.Event()
+mails = []
 
 
 class Quiet(BaseHTTPRequestHandler):
@@ -96,6 +100,29 @@ class DeepL(Quiet):
     do_POST = do_GET
 
 
-for port, service in ((9000, R2), (9001, DeepL)):
+class Resend(Quiet):
+    def body(self):
+        if "Content-Length" in self.headers:
+            return self.rfile.read(int(self.headers["Content-Length"]))
+        parts = []  # Java sends its JSON in chunks: a line with the size, then the bytes; size 0 is the end
+        while size := int(self.rfile.readline(), 16):
+            parts.append(self.rfile.read(size))
+            self.rfile.readline()
+        self.rfile.readline()
+        return b"".join(parts)
+
+    def do_GET(self):
+        if self.path == "/works":
+            resend_works.set()
+        self.answer(200, json.dumps(mails).encode())
+
+    def do_POST(self):
+        mail = json.loads(self.body())
+        if resend_works.is_set():
+            mails.append(mail)
+        self.answer(200 if resend_works.is_set() else 503)
+
+
+for port, service in ((9000, R2), (9001, DeepL), (9002, Resend)):
     threading.Thread(target=ThreadingHTTPServer(("", port), service).serve_forever, daemon=True).start()
 ThreadingHTTPServer(("", 80), Cloudflare).serve_forever()

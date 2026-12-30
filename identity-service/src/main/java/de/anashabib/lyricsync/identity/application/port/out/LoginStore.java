@@ -25,6 +25,9 @@ public interface LoginStore {
 
     void endAll(UUID accountId);
 
+    /** Ends every login of the account except this one. */
+    void endOthers(UUID accountId, UUID loginId);
+
     /** Deletes logins that are over, and used tokens so old that no browser has them any more. */
     int deleteOld(Instant now);
 }

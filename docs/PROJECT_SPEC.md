@@ -229,7 +229,8 @@ POST /api/admin/songs (multipart)
 | `POST /api/auth/signup`, `/login`, `/refresh`, `/logout` | identity | Cookies: access token (15 minutes), rotating refresh token (section 7.8) |
 | `GET /api/auth/google`, `/google/callback`, `POST /api/auth/google/link` | identity | Google login; `link` connects Google to an existing account after its password |
 | `POST /api/auth/logout-all` | identity | Signs out every device |
-| `POST /api/auth/verify-email`, `/password/forgot`, `/password/reset` | identity | Mails via Resend |
+| `POST /api/auth/verify-email`, `/verify-email/again` | identity | Confirm the address; one more mail. Mails via Resend |
+| `POST /api/auth/password/forgot`, `/password/reset`, `/password/change` | identity | Forgot password by mail; change it while signed in |
 | `DELETE /api/auth/account` | identity | Emits `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
@@ -299,10 +300,10 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 - **Refresh tokens work once.** Using an old one again ends that login on that device, except in the first 30 seconds: two open tabs may renew at the same moment.
 - **Password rule:** at least 6 letters and 2 numbers, and at most 72 bytes, which is BCrypt's limit. Very common passwords are refused, also with numbers around them (*password12*), and so is the name from the email address (*anna* for anna@…). The message says exactly what is missing, for example "Add 1 more number".
 - **Wrong email or password** gives one message for both. Sign-up does say when an email already has an account: a new learner is signed in at once, so the difference would show anyway. A limit per visitor (30 at once, then 10 a minute) keeps strangers from testing many addresses.
-- **Email confirmation:** one mail with one button. The app works before that, with a small reminder.
-- **Forgot password:** a link by email that works once; a new password signs out every device. A signed-in learner can change the password in the settings by entering the old one.
+- **Email confirmation:** one mail with one button; the link works for 3 days. The app works before that, with a small reminder.
+- **Forgot password:** a link by email that works once, for one hour; a new password signs out every device and signs in here, so waiting after wrong passwords ends too. The answer never tells whether the address has an account. A signed-in learner can change the password in the settings by entering the old one.
 - **Signing out:** on this device, or on all devices. Other devices can stay signed in for up to 15 minutes, until their access token ends.
-- **Limits:** wrong passwords are counted per email address in PostgreSQL, so a restart doesn't reset them; also for an address without an account, or the wait would tell. After three tries the wait is 5 seconds, then doubles up to a minute. The account is never locked, and "Forgot password" always works. An address gets at most 3 mails an hour.
+- **Limits:** wrong passwords are counted per email address in PostgreSQL, so a restart doesn't reset them; also for an address without an account, or the wait would tell. After three tries the wait is 5 seconds, then doubles up to a minute. The account is never locked, and "Forgot password" always works. An address gets at most 3 mails an hour, and a warning is logged at 80 mails a day. A mail that can't be sent waits in the outbox and is tried again for an hour.
 - **Requests from other websites (CSRF):** a request that changes something is refused unless its `Origin` is ours. `SameSite=Lax` alone isn't enough.
 - **Signing keys:** two can be valid at once, so a key can be replaced without signing anyone out.
 - **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
@@ -355,7 +356,7 @@ The admin sees which songs work and which words and lines are hard. We count son
 - `external_login` (account_id, provider = google, subject, created_at) — unique (provider, subject)
 - `login` (id, account_id, keep_signed_in, created_at, expires_at): one sign-in in one browser
 - `login_attempt` (email_hash, tries, next_try_at)
-- `email_token` (id, account_id, purpose = verify | reset, token_hash, expires_at, used_at)
+- `email_token` (id, account_id, purpose = confirm email | reset password, token_hash, created_at, expires_at, used_at)
 
 ---
 

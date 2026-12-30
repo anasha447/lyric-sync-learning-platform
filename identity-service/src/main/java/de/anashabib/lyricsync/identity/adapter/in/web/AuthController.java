@@ -1,7 +1,13 @@
 package de.anashabib.lyricsync.identity.adapter.in.web;
 
 import de.anashabib.lyricsync.identity.adapter.in.web.dto.AccountResponse;
+import de.anashabib.lyricsync.identity.adapter.in.web.dto.ChangePasswordRequest;
 import de.anashabib.lyricsync.identity.adapter.in.web.dto.CredentialsRequest;
+import de.anashabib.lyricsync.identity.adapter.in.web.dto.EmailRequest;
+import de.anashabib.lyricsync.identity.adapter.in.web.dto.LinkRequest;
+import de.anashabib.lyricsync.identity.adapter.in.web.dto.NewPasswordRequest;
+import de.anashabib.lyricsync.identity.application.port.in.ChangePasswordUseCase;
+import de.anashabib.lyricsync.identity.application.port.in.ConfirmEmailUseCase;
 import de.anashabib.lyricsync.identity.application.port.in.SignInUseCase;
 import de.anashabib.lyricsync.identity.application.port.in.SignOutUseCase;
 import de.anashabib.lyricsync.identity.application.port.in.SignUpUseCase;
@@ -30,6 +36,8 @@ class AuthController {
     private final SignUpUseCase signUp;
     private final SignInUseCase signIn;
     private final SignOutUseCase signOut;
+    private final ConfirmEmailUseCase confirmEmail;
+    private final ChangePasswordUseCase changePassword;
     private final AuthCookies cookies;
 
     @PostMapping("/signup")
@@ -64,6 +72,41 @@ class AuthController {
     ResponseEntity<Void> logoutAll(@CookieValue(name = AuthCookies.REFRESH, required = false) String token) {
         signOut.signOutEverywhere(present(token));
         return signedOut();
+    }
+
+    @PostMapping("/verify-email")
+    @Operation(summary = "Confirm the email address with the link from the mail")
+    ResponseEntity<Void> verifyEmail(@Valid @RequestBody LinkRequest request) {
+        confirmEmail.confirm(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/verify-email/again")
+    @Operation(summary = "Send the confirmation mail again", description = "At most 3 mails an hour; above that, nothing is sent.")
+    ResponseEntity<Void> verifyEmailAgain(@CookieValue(name = AuthCookies.REFRESH, required = false) String token) {
+        confirmEmail.sendAgain(present(token));
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password/forgot")
+    @Operation(summary = "Ask for a mail to set a new password", description = "The answer is the same with and without an account.")
+    ResponseEntity<Void> forgotPassword(@Valid @RequestBody EmailRequest request) {
+        changePassword.forgot(request.email());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/password/reset")
+    @Operation(summary = "Set a new password with the link from the mail", description = "Signs out every device, and signs in here.")
+    ResponseEntity<AccountResponse> resetPassword(@Valid @RequestBody NewPasswordRequest request) {
+        return signedIn(HttpStatus.OK, changePassword.reset(request.toNewPassword()));
+    }
+
+    @PostMapping("/password/change")
+    @Operation(summary = "Change the password while signed in", description = "Signs out every other device.")
+    ResponseEntity<Void> changePassword(@CookieValue(name = AuthCookies.REFRESH, required = false) String token,
+                                        @Valid @RequestBody ChangePasswordRequest request) {
+        changePassword.change(present(token), request.currentPassword(), request.newPassword());
+        return ResponseEntity.noContent().build();
     }
 
     private static String present(String token) {

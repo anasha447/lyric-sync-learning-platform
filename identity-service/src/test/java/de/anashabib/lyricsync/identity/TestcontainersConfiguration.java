@@ -25,6 +25,7 @@ public class TestcontainersConfiguration {
             registry.add("spring.flyway.user", postgres::getUsername);
             registry.add("spring.flyway.password", postgres::getPassword);
             registry.add("app.tokens.allow-temporary-key", () -> true);
+            registry.add("app.mail.to-log", () -> true);
         };
     }
 
@@ -32,6 +33,12 @@ public class TestcontainersConfiguration {
     @ServiceConnection
     RabbitMQContainer rabbitmq() {
         return new RabbitMQContainer("rabbitmq:4.3.6-management-alpine");
+    }
+
+    @Bean
+    @Primary
+    FakeMails fakeMails() {
+        return new FakeMails();
     }
 
     @Bean

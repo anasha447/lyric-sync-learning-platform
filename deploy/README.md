@@ -29,6 +29,8 @@ docker compose run --rm -v /path/to/folder:/import:ro backend \
 docker compose run --rm identity --make-admin=<email> --spring.main.web-application-type=none
 ```
 
+**Mails** go through [Resend](https://resend.com); the free plan sends 100 a day. Verify our domain there, make a key with "Sending access" only, and put both into `.env` (`RESEND_API_KEY`, `MAIL_FROM`). Before the domain is verified, `onboarding@resend.dev` as the sender works, but only to the owner's own address. The log of `identity` warns at 80 mails a day and says when a mail couldn't be sent for an hour.
+
 **Replace the signing key**, once a year or when it may have leaked. Nobody is signed out:
 
 1. In `.env`, move the value of `TOKEN_SIGNING_KEY` to `TOKEN_PREVIOUS_KEY`.

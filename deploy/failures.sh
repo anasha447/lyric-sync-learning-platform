@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# What visitors notice when something breaks: DeepL and R2 that never answer, and a backend that is off.
+# What visitors notice when something breaks: DeepL and R2 that never answer, mails that can't be sent, and a
+# backend that is off.
 # Uses a throwaway copy of the production setup (test/stack.sh).
 #   BACKEND_TAG=main NLP_TAG=main IDENTITY_TAG=main deploy/failures.sh
 set -euo pipefail
@@ -20,6 +21,18 @@ visitors() {
 }
 upload() { dc exec -T outside python - "$1" < test/upload.py; }
 healthy() { [ "$(docker inspect "$(dc ps -q backend)" --format '{{.State.Health.Status}} {{.RestartCount}}')" = "healthy 0" ]; }
+
+# --- mails can't be sent; the end of this script looks for the mail ---
+dc exec -T outside python - <<'PY'
+import json, time, urllib.request
+form = json.dumps({"email": "anna@example.com", "password": "Linden-" + str(time.time_ns())}).encode()
+urllib.request.urlopen(urllib.request.Request("http://traefik/api/auth/signup", form,
+    {"Origin": "https://lyricsync.test", "Content-Type": "application/json"}), timeout=5)
+time.sleep(3)
+urllib.request.urlopen("http://localhost:9002/works")
+PY
+[ "$(sql "SELECT count(*) FROM identity.event_publication WHERE event_type LIKE '%MailRequested'")" = 1 ] || fail "the mail isn't waiting"
+ok "Resend is down: people can still sign up, and the mail waits"
 
 # --- DeepL never answers ---
 visitors 60 http://backend:8080 50 > "$work/visitors" 2>&1 & reading=$!
@@ -69,3 +82,17 @@ dc up -d --wait backend
 wait "$reading" || { cat "$work/visitors"; fail "visitors noticed the restart of the backend"; }
 [ "$(page GET api/songs/lied-40)" = "200 MISS" ] || fail "the backend doesn't answer after its restart"
 ok "the backend was off and started again: songs in Cloudflare's cache stayed open, no request failed"
+
+# --- the mail from the beginning ---
+dc exec -T outside python - <<'PY' || fail "the mail never arrived"
+import json, sys, time, urllib.request
+for _ in range(150):
+    mails = json.load(urllib.request.urlopen("http://localhost:9002/mails"))
+    if mails:
+        sys.exit(len(mails) != 1 or mails[0]["to"] != ["anna@example.com"]
+                 or "https://lyricsync.test/verify-email#token=" not in mails[0]["text"])
+    time.sleep(1)
+sys.exit(1)
+PY
+[ "$(sql "SELECT count(*) FROM identity.event_publication")" = 0 ] || fail "something still waits in the outbox"
+ok "the waiting mail arrived once Resend worked again, and only once"

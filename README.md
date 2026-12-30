@@ -62,6 +62,8 @@ docker compose --profile app up -d --build  # Postgres, RabbitMQ, Traefik, backe
 |---|---|
 | http://localhost/swagger-ui.html | API docs (Swagger UI), through Traefik |
 | http://localhost:8081/swagger-ui.html | API docs of the login service |
+
+Mails (confirm the address, forgot password) are only written to the log until you put a `RESEND_API_KEY` into `.env`: `docker compose logs identity`.
 | http://localhost/api/… | Backend API, through Traefik |
 | http://localhost:8090 | Traefik dashboard |
 | http://localhost:15672 | RabbitMQ management (`lyricsync` / `local_dev_only`) |
