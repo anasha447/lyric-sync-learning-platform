@@ -2,7 +2,6 @@
 
 import { RotateCcw, X } from "lucide-react";
 import { animate, motion, useReducedMotion } from "motion/react";
-import Link from "next/link";
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { keepTabInside } from "@/lib/focus";
 import { duration, ease, springSoft } from "@/lib/motion";
@@ -23,7 +22,13 @@ export type LookedUp = {
   allowed: boolean;
 };
 
-type Props = { lookedUp: LookedUp; onClose: () => void; onReplay: () => void };
+type Props = {
+  lookedUp: LookedUp;
+  onClose: () => void;
+  onReplay: () => void;
+  /** From the guest lookup limit: opens the login popup, and the card again afterwards. */
+  onSignIn: (step: "sign-up" | "log-in") => void;
+};
 
 export type CardLayout = "sheet" | "popover" | "panel";
 
@@ -194,7 +199,7 @@ function WordSheet(props: Props) {
 const button = "inline-flex h-12 items-center justify-center gap-2 rounded-pill px-6 text-label transition-colors duration-(--duration-instant) md:h-11";
 const secondary = `${button} border border-hairline text-violet-light hover:border-hairline-strong`;
 
-function CardContent({ lookedUp, titleId, onClose, onReplay }: Props & { titleId: string }) {
+function CardContent({ lookedUp, titleId, onClose, onReplay, onSignIn }: Props & { titleId: string }) {
   const { word, line, allowed } = lookedUp;
   const partner = partnerOf(word, line);
   const sung = partner ? [word, partner].sort((a, b) => a.start - b.start).map((w) => w.text).join(" … ") : word.text;
@@ -267,12 +272,12 @@ function CardContent({ lookedUp, titleId, onClose, onReplay }: Props & { titleId
             You&apos;ve used today&apos;s 5 free words. Sign up to look up as many as you like.
           </p>
           <div className="flex flex-col gap-2">
-            <Link href="/sign-up" className={`${button} bg-violet text-ink hover:bg-violet/90`}>
+            <button type="button" onClick={() => onSignIn("sign-up")} className={`${button} bg-violet text-ink hover:bg-violet/90`}>
               Sign up
-            </Link>
-            <Link href="/log-in" className={secondary}>
+            </button>
+            <button type="button" onClick={() => onSignIn("log-in")} className={secondary}>
               I already have an account
-            </Link>
+            </button>
           </div>
         </>
       )}

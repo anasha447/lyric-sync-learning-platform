@@ -242,12 +242,12 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 **Breakpoints.**
 - **Phone** (< 768 px): one column, bottom tab bar (64 px), mini player above it (84 px, with the wave timeline) while a song plays, 16 px side margins.
 - **Tablet** (768–1023 px): collapsed sidebar (72 px, icons only), 24 px margins.
-- **Desktop** (≥ 1024 px): full sidebar (264 px), 32 px margins.
+- **Desktop** (≥ 1024 px): the same sidebar, which can be pinned open (264 px); 32 px margins.
 
 **App shell.**
-- **Desktop:** the sidebar on the left (`dusk`):
-  - wordmark
-  - navigation: Home, Library, Review, Vocabulary
+- **Tablet and desktop:** the sidebar on the left (`dusk`, 24 px radius on its right corners), closed to 72 px of icons. It opens to 264 px under the mouse or the keyboard, over the page, so nothing moves behind it (see Navigation):
+  - wordmark, and on desktop a pin that keeps it open; then the page makes room
+  - navigation: Home, Library; under "Learn": Review, Vocabulary
   - the **account block** at the bottom:
     - display name, or "Guest"
     - level badge
@@ -255,7 +255,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
     - daily-goal ring ("12 / 20")
     - "N reviews due"
     - Settings link
-  - guests see *"Sign up to save words"* instead of streak and reviews
+  - guests see "Guest" and *"Sign up or log in"* instead
 - **Player bar:** full width along the bottom (88 px) whenever a song is loaded.
 - **Phone:** the tab bar has Home, Library, Review and Profile; the account block lives on Profile.
 
@@ -453,8 +453,17 @@ The translation sits below each line in `teal-light` (Translation style). A line
 A small dialog (`plum`, 24 px radius on phones as a sheet, centred on desktop) when a guest does something that needs an account, such as **Save to review**:
 - one line: *"Sign up to save words and review them later."*
 - **Sign up** (primary) and **I already have an account** (secondary, to Log in)
-- either way, the learner comes back to the same song and line, and the action they started (the save) completes on its own
+- both open the login popup over the song; afterwards the action they started (the save, the word card) completes on its own
 - closing it changes nothing; the song stays where it was
+
+### Login popup
+Signing up and logging in never leave the page: a dialog opens over it.
+- **Look:** `dusk`, 1 px `hairline`, 24 px radius, `shadow-overlay`; the page behind is dimmed (`night` 60 %) and blurred (8 px). From tablets on it's centred, 440 px wide; on phones a sheet from the bottom. If it's taller than the screen, it scrolls inside.
+- **Order:** close button top right, title (Headline) and one line, centred. **Continue with Google** (outlined pill, our own copy of the logo), an "or" line, the fields, "Keep me signed in", one full-width primary button. Last a line to the other form: *"Already have an account? Log in"*. Without a Google client there's no button and no "or" line.
+- **Sign up:** name (optional, prefilled from onboarding), email, password, the password again. **Log in:** email, password, *"Forgot password?"*.
+- **More steps in the same popup:** check your inbox, forgot password, set a new password, confirm the email, connect Google with the password. The email stays filled in between steps.
+- **Passwords:** an eye button shows the text. Errors say what is missing (*"Add 1 more number."*).
+- **Behaviour:** Escape, the close button and a press on the page behind close it; nothing typed is kept. Focus stays inside and goes back to where it was. While it sends, the button is disabled and says so.
 
 ### Option card (onboarding)
 `plum`, 16 px radius, 20 px padding, Title text plus a short description in `ink-muted`.
@@ -463,20 +472,24 @@ A small dialog (`plum`, 24 px radius on phones as a sheet, centred on desktop) w
 - **Multi-select** ("Why German?"): checkboxes semantically, same visuals.
 
 ### Navigation
-- **Sidebar items:** icon (Lucide, 20 px, 1.5 px stroke) plus Label.
-  - active: `violet-light` text and a 3 px `violet` bar on the left
+- **Sidebar items:** 48 px high; icon (Lucide, 22 px, 1.5 px stroke) in its own colour (`violet-light`, `amber`, `teal-light`; never pink) plus the name in Plus Jakarta Sans.
+  - active: `plum` background, `ink` text and a 3 px `violet` bar on the left
   - hover: `plum` 50 % background
+  - opening: the width grows over `duration-standard`, the names fade in; the icons don't move. A group's name is a thin line while it's closed
 - **Tab bar items:** icon plus a small label; active in `violet-light`.
 
 ### Account block
-Bottom of the sidebar or on Profile:
+Bottom of the sidebar or on Profile. In the sidebar a card with a round picture (the first letter on `violet`), the name, one line, and sign out; closed, only the picture:
 - **Top row:** display name in Title (or "Guest"), with the level badge.
 - **Stats:** the streak (flame icon in `karaoke` with a `mono` number), and a daily-goal **ring** (32 px, `violet` progress on a `hairline` track, "12 / 20" in `mono`).
 - **Reviews:** "N reviews due" as a link.
-- **Guests:** *"Sign up to save words"* (primary button) instead of the stats.
+- **Guests:** "Guest" and *"Sign up or log in"*, which opens the login popup. On Profile **Sign up** (primary) and **Log in**.
+- **Until the email is confirmed:** a small line, *"Confirm your email"*. On Profile it can be sent again.
+- **Signing out:** in the sidebar's card and on Profile; on every device only on Profile.
 
 ### Inputs / Fields
 `dusk` background, 1 px `hairline` border, 12 px radius, 48 px high, Body text, labels above in Label.
+- **In the login popup** (`dusk` itself) the background is `night`.
 - **Focus:** border becomes `violet` plus the focus ring.
 - **Error:** message below in `#FF6B6B` with an icon, and `aria-describedby`.
 - **Disabled:** 40 % opacity.
@@ -492,6 +505,7 @@ Shapes of the real content (cover squares, two text lines) in `plum` at 60 % wit
 ### Empty and error states
 One calm line plus one action, centred, with a soft generated-art graphic.
 - **Vocabulary empty:** *"Look up a word in any song to save it."* → **Browse songs**
+- **Review and Vocabulary before anything is saved:** an example of what will be there, clearly marked "Example", with the empty state's line and action.
 - **Vocabulary for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.
@@ -516,7 +530,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
   - display name, level, daily time, learning reasons, gender colours on or off
   - playback defaults
   - export data, delete account
-- **Sign up / Log in / Verify email / Reset password:** centred single column, 400 px max, wordmark on top. Sign up is prefilled with the onboarding name. **Continue with Google** on top, then the email form; the Google logo is our own file. Password errors say what is missing.
+- **Sign up / Log in / Verify email / Reset password:** no pages of their own, but the login popup (see Components). Their addresses, which mails and Google lead to, open it over Home or over the page the learner came from.
 - **Privacy, Impressum:** Read mode, 65ch columns, Body text.
 - **404:** a generated-art graphic, *"This page isn't playing."* → **Go home**.
 - **Admin** (Sprint 6): the same tokens in a plain work-tool style: dense tables, no ambient glow, no signature motions except the play button.

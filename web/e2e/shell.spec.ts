@@ -42,6 +42,52 @@ test("keyboard: skip link first, then every nav item is reachable", async ({ pag
   }
 });
 
+test("the sidebar opens under the mouse, over the page, and can stay open", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "phones have the tab bar");
+  await page.goto("/library");
+  const sidebar = page.getByRole("complementary");
+  const heading = page.getByRole("heading", { level: 1 });
+  const width = async () => (await sidebar.boundingBox())!.width;
+  await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
+  expect(await width()).toBe(72);
+  const x = (await heading.boundingBox())!.x;
+
+  await sidebar.getByRole("link", { name: "Review" }).hover();
+  await expect.poll(width).toBe(264);
+  expect((await heading.boundingBox())!.x).toBe(x);
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBe(72);
+
+  await sidebar.getByRole("link", { name: "Library" }).hover();
+  await sidebar.getByRole("button", { name: "Keep the sidebar open" }).click();
+  await page.mouse.move(900, 500);
+  await page.reload();
+  await expect.poll(width).toBe(264);
+  expect((await heading.boundingBox())!.x).toBeGreaterThan(264);
+});
+
+test("the sidebar opens when the mouse was already on it while the page loaded", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "phones have the tab bar");
+  await page.mouse.move(36, 500);
+  await page.goto("/library");
+  const sidebar = page.getByRole("complementary");
+  await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
+  await page.mouse.move(36, 250);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(264);
+});
+
+test("the sidebar opens for the keyboard, and a guest signs up from it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "phones have the tab bar");
+  await page.goto("/library");
+  const sidebar = page.getByRole("complementary");
+  await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(264);
+  await sidebar.getByRole("button", { name: /Guest/ }).click();
+  await expect(page.getByRole("dialog", { name: "Sign up" })).toBeVisible();
+});
+
 test("the page background is night from the first paint", async ({ page }) => {
   await page.goto("/");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);

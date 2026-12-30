@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isActive, sidebarItems, tabItems } from "./nav";
+import { isActive, sidebarGroups, tabItems } from "./nav";
 
 describe("isActive", () => {
   it("matches Home only on /", () => {
@@ -16,7 +16,7 @@ describe("isActive", () => {
 
 describe("navigation", () => {
   it("sidebar: Home, Library, Review, Vocabulary", () => {
-    expect(sidebarItems.map((i) => i.label)).toEqual(["Home", "Library", "Review", "Vocabulary"]);
+    expect(sidebarGroups.flatMap((group) => group.items.map((i) => i.label))).toEqual(["Home", "Library", "Review", "Vocabulary"]);
   });
 
   it("phone tab bar: Home, Library, Review, Profile", () => {

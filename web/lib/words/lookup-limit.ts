@@ -1,4 +1,4 @@
-import { readStored, writeStored } from "./storage";
+import { readStored, removeStored, writeStored } from "./storage";
 
 /** GLOSSARY: Guest lookup limit. A nudge to sign up, not a paywall (PRODUCT.md), so the browser counts. */
 export const GUEST_LOOKUPS_PER_DAY = 5;
@@ -6,6 +6,9 @@ export const GUEST_LOOKUPS_PER_DAY = 5;
 const KEY = "lyricsync.lookups";
 
 const localDay = (now: Date) => `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+/** Learners have no limit, so the count goes with the guest. */
+export const forgetLookups = () => removeStored(KEY);
 
 /**
  * Counts a guest's word lookup; false once today's words are used up. A word counts once a
