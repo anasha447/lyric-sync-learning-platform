@@ -47,6 +47,7 @@ function PlayerBar({ song, player, state, onSeek, translations }: Props) {
   return (
     <section
       aria-label="Player"
+      data-covers="bottom"
       className={`fixed right-0 bottom-0 left-(--width-sidebar-collapsed) z-30 grid h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 lg:left-(--width-sidebar) ${blurredDusk}`}
     >
       <SongTitle song={song} />
@@ -84,6 +85,7 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
       */}
       <section
         aria-label="Player"
+        data-covers="bottom"
         className={`fixed inset-x-2 bottom-[calc(var(--height-tab-bar)+8px)] z-30 h-(--height-mini-player) rounded-pill border ${blurredDusk}`}
       >
         <button

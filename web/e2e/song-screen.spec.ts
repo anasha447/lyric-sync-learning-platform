@@ -9,7 +9,7 @@ const song = {
   slug: "long-song",
   lines: Array.from({ length: 12 }, (_, index) => ({
     index, text: index % 2 ? long : "Am Brunnen vor dem Tore", startMs: index * 500, endMs: (index + 1) * 500,
-    instrumental: false, translation: "A line in English", tokens: [],
+    instrumental: false, translation: index % 2 ? "In its shade I dreamed so many a sweet dream" : "By the well", tokens: [],
   })),
 };
 
@@ -49,7 +49,7 @@ test("phone: Back leads to the library, and the title is there once", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
 });
 
-test("PC: the header becomes a thin bar when the song starts, and the active line rests at its place", async ({ page }, testInfo) => {
+test("PC: the header becomes a thin bar when the song starts, and stays readable", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "phones have a small header from the start");
   const cover = page.getByRole("img", { name: /^Cover of/ });
   expect((await cover.boundingBox())!.width).toBe(280);
@@ -61,16 +61,64 @@ test("PC: the header becomes a thin bar when the song starts, and the active lin
   await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   expect((await page.getByRole("heading", { level: 1 }).boundingBox())!.y).toBeLessThan(64);
-  await page.waitForTimeout(700); // the scrolling has settled
-  const active = (await page.locator('li[aria-current="true"]').boundingBox())!;
-  expect(Math.abs(active.y + active.height / 2 - 360)).toBeLessThan(10);
 });
 
 test("with reduced motion, the page doesn't stay 8 px too low", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await expect(page.getByRole("list", { name: "Lyrics" })).toBeVisible();
-  // plus the scroll: this song's first line starts at 0 s, so the page may already have moved to it
-  const top = () => page.locator("article").evaluate((article) => article.getBoundingClientRect().top + window.scrollY);
+  const top = () => page.locator("article").evaluate((article) => article.getBoundingClientRect().top);
   await expect.poll(top).toBeCloseTo(32, 0);
+});
+
+test("every line and every translation is on one row, with the same gaps", async ({ page }) => {
+  const rows = () => page.getByRole("list", { name: "Lyrics" }).getByRole("listitem").evaluateAll((all) => all.map((line) => {
+    // how many rows of its own size the text is high
+    const rowsOf = (element: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize) / 1.3);
+    };
+    return [rowsOf(line.querySelector("[data-words]")!), rowsOf(line.querySelector("[lang=en] span")!), Math.round(line.getBoundingClientRect().height)];
+  }));
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500); // the sizes glide
+  const all = await rows();
+  expect(new Set(all.map(([text, translation]) => `${text} ${translation}`))).toEqual(new Set(["1 1"]));
+  const heights = all.map(([, , height]) => height);
+  expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(4);
+});
+
+test("the active line rests in the middle, from the first to the last, until the learner scrolls", async ({ page }) => {
+  const offMiddle = () => page.evaluate(() => {
+    const line = document.querySelector('li[aria-current="true"]')?.getBoundingClientRect();
+    if (!line) return 999;
+    const bars = [...document.querySelectorAll("[data-covers]")]
+      .filter((bar) => bar.getClientRects().length && getComputedStyle(bar).position !== "relative")
+      .map((bar) => ({ edge: bar.getAttribute("data-covers"), rect: bar.getBoundingClientRect() }));
+    const top = Math.max(...bars.filter(({ edge }) => edge === "top").map(({ rect }) => rect.bottom));
+    const bottom = Math.min(...bars.filter(({ edge }) => edge === "bottom").map(({ rect }) => rect.top));
+    return Math.abs(line.top + line.height / 2 - (top + bottom) / 2);
+  });
+  // stops on a line, so the check doesn't race the song
+  const stopAt = (index: number) => page.evaluate((i) => {
+    const audio = document.querySelector("audio")!;
+    audio.pause();
+    audio.currentTime = i * 0.5 + 0.1;
+  }, index);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.05);
+  const lines = page.getByRole("list", { name: "Lyrics" }).getByRole("listitem");
+  for (const index of [0, 5, 11]) {
+    await stopAt(index);
+    await expect(lines.nth(index)).toHaveAttribute("aria-current", "true");
+    await expect.poll(offMiddle).toBeLessThan(3);
+  }
+  await page.evaluate(() => {
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: -400 }));
+    window.scrollTo(0, 0);
+  });
+  await stopAt(3);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

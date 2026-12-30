@@ -26,11 +26,11 @@ export function wordGroups(text: string, words: readonly Word[]): Piece[][] {
   return groups.filter((group) => group.length > 0);
 }
 
-/** How a gender looks and reads: always the colour together with the marker (the Marker rule). */
-export const GENDERS: Record<Gender, { article: string; marker: string; name: string; color: string }> = {
-  MASCULINE: { article: "der", marker: "m", name: "masculine", color: "text-gender-der" },
-  FEMININE: { article: "die", marker: "f", name: "feminine", color: "text-gender-die" },
-  NEUTER: { article: "das", marker: "n", name: "neuter", color: "text-gender-das" },
+/** How a gender looks and reads: never only the colour (DESIGN.md → The Marker Rule). */
+export const GENDERS: Record<Gender, { article: string; name: string; color: string }> = {
+  MASCULINE: { article: "der", name: "masculine", color: "text-gender-der" },
+  FEMININE: { article: "die", name: "feminine", color: "text-gender-die" },
+  NEUTER: { article: "das", name: "neuter", color: "text-gender-das" },
 };
 
 /** Names have a gender but are learned without an article. */

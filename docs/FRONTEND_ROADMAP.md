@@ -7,7 +7,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 **Definition of done for every ticket**
 - Built only from design tokens; no raw colours, sizes or timings.
 - Checked at 390 px and 1440 px, keyboard only, and with `prefers-reduced-motion`.
-- Text contrast at least 4.5:1; gender never only by colour (legend with letters to switch on, word card, screen readers).
+- Text contrast at least 4.5:1; gender never only by colour (word card, screen readers).
 - Loading uses skeletons, empty states have one line and one action, errors offer "Try again".
 - Unit tests (Vitest) for logic; Playwright for the happy paths named below.
 - Server rendering stays light: data that changes per learner is fetched in the browser, so each Worker request stays under the free plan's 10 ms CPU.
@@ -46,6 +46,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-5.7** Review and vocabulary | Review: card front with the word and its article, the line's audio clip, **Show**, grade bar (Again, Hard, Good, Easy) with intervals in mono, summary *"Nice work, Anas"*. Vocabulary: saved words list, search, sort, empty state. | One card at a time, gentle card transitions | BE-5.5 |
 | **FE-5.8** Streak and daily goal | Streak flame and number, daily-goal ring in the account block, Home's **Reviews due** card. | Steady Numbers rule | BE-5.8 |
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |
+| **FE-5.11** One row per line | Every line and translation on one row with even gaps; the active line in the middle; no letters on nouns and no colour moving through the line until words have times. | Marker and Follow-the-Song rules | FE-5.10 |
 
 ## Sprint 6 · Levels, admin and launch
 

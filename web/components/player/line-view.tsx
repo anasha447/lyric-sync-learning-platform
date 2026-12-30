@@ -1,16 +1,17 @@
 import { Play, Repeat1 } from "lucide-react";
-import { Fragment, type CSSProperties, type MouseEvent, type Ref } from "react";
+import { Fragment, type MouseEvent, type Ref } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
+import { fitOneRow, rowWrap } from "@/lib/player/fit-text";
 import { cn } from "@/lib/utils";
 import type { Line, Word } from "@/lib/songs";
-import { GENDERS, wordGroups, type Piece } from "@/lib/words/words";
+import { wordGroups } from "@/lib/words/words";
 import { WordButton } from "./words/word-button";
 
 export type LineState = "upcoming" | "active" | "done";
 
 /**
  * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active
- * and lights up as it's sung (the singing line, DESIGN.md → Motion). Its height never changes.
+ * and turns white (DESIGN.md → Motion). It stays on one row: a long line gets smaller text.
  *
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
  * PC ▶, the translation or the empty space, since a click on a word opens its word card; for
@@ -18,6 +19,7 @@ export type LineState = "upcoming" | "active" | "done";
  */
 export function LineView({
   line,
+  widths,
   state,
   showTranslation,
   looped = false,
@@ -27,6 +29,8 @@ export function LineView({
   ref,
 }: {
   line: Line;
+  /** How wide its texts are, in em (fit-text.ts). */
+  widths: { text: number; translation: number };
   state: LineState;
   showTranslation: boolean;
   /** The line the learner is looping: marked with an icon, not colour alone. */
@@ -83,42 +87,36 @@ export function LineView({
           <Play size={18} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      {/*
-        The invisible ::before is the text in its active size. It keeps the room, so the lines below
-        don't move when this one grows, also when it then needs two rows.
-      */}
-      <p
-        data-text={line.text}
-        data-lettered={withLetters(line)}
-        className="grid w-full grid-cols-1 text-balance before:invisible before:col-start-1 before:row-start-1 before:font-display before:text-lyric-active before:content-[attr(data-text)] group-data-letters/letters:before:content-[attr(data-lettered)] md:px-12"
-      >
+      {/* always as high as the active size, so nothing below moves when the line grows */}
+      <p className="@container flex min-h-[calc(var(--text-lyric-active)*1.25)] w-full items-end justify-center md:px-12">
         <span
           data-size
+          style={{ fontSize: fitOneRow(active ? "--text-lyric-active" : "--text-lyric", widths.text, looped ? "28px" : undefined) }}
           className={cn(
-            "col-start-1 row-start-1 self-end font-display transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
+            "font-display transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
+            rowWrap(widths.text),
             active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted",
           )}
         >
           <span data-words>
             {line.instrumental ? (
-              <span aria-label="Instrumental" className="sung" style={WHOLE_LINE}>♪</span>
+              <span aria-label="Instrumental">♪</span>
             ) : line.tokens.length === 0 ? (
-              <span className="sung" style={WHOLE_LINE}>{line.text}</span>
+              line.text
             ) : (
-              withShares(wordGroups(line.text, line.tokens)).map((group, i) => (
+              wordGroups(line.text, line.tokens).map((group, i) => (
                 <Fragment key={i}>
                   {i > 0 && " "}
                   <span className="whitespace-nowrap">
-                    {group.map(({ text, word, sung }, j) =>
+                    {group.map(({ text, word }, j) =>
                       word ? (
                         <WordButton
                           key={word.id}
                           word={word}
-                          sung={sung}
                           highlighted={lookedUpId !== undefined && (word.id === lookedUpId || word.partnerTokenId === lookedUpId)}
                         />
                       ) : (
-                        <span key={j} className="sung" style={sung}>{text}</span>
+                        <Fragment key={j}>{text}</Fragment>
                       ),
                     )}
                   </span>
@@ -135,35 +133,12 @@ export function LineView({
         </span>
       </p>
       {showTranslation && line.translation && !line.instrumental && (
-        <span lang="en" className="max-w-[65ch] text-translation text-teal-light md:px-12">
-          {line.translation}
-        </span>
+        <p lang="en" className="@container w-full text-translation md:px-12">
+          <span className={cn("leading-none text-teal-light", rowWrap(widths.translation))} style={{ fontSize: fitOneRow("--text-translation", widths.translation) }}>
+            {line.translation}
+          </span>
+        </p>
       )}
     </li>
   );
 }
-
-/** From where to where in the line a piece is sung, both from 0 to 1 (globals.css → .sung). */
-const share = (from: number, length: number) => ({ "--from": from, "--share": length }) as CSSProperties;
-const WHOLE_LINE = share(0, 1);
-
-/** We only know when a line starts and ends, so every letter gets the same time and a space none. */
-function withShares(groups: Piece[][]) {
-  const total = groups.flat().reduce((sum, { text }) => sum + text.length, 0);
-  let before = 0;
-  return groups.map((group) =>
-    group.map((piece) => {
-      const sung = share(before / total, piece.text.length / total);
-      before += piece.text.length;
-      return { ...piece, sung };
-    }),
-  );
-}
-
-/** The line's text with m, f, n after its nouns: how wide it gets when the letters are on. */
-const withLetters = (line: Line): string =>
-  line.tokens.length === 0
-    ? line.text
-    : wordGroups(line.text, line.tokens)
-        .map((group) => group.map(({ text, word }) => text + (word?.gender ? GENDERS[word.gender].marker : "")).join(""))
-        .join(" ");

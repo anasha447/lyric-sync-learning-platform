@@ -10,7 +10,7 @@ import type { Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 import { cardPosition } from "@/lib/words/card-position";
 import { articleFor, GENDERS, headword, partnerOf, wordTypeLabel } from "@/lib/words/words";
-import { GenderMarker } from "./word-button";
+import { GenderName } from "./word-button";
 
 export type LookedUp = {
   word: Word;
@@ -213,7 +213,7 @@ function CardContent({ lookedUp, titleId, onClose, onReplay }: Props & { titleId
             <h2 id={titleId} lang="de" className={cn("font-display text-headline break-words", gender ? gender.color : "text-ink")}>
               {article && `${article} `}
               {headword(word)}
-              <GenderMarker word={word} />
+              <GenderName word={word} />
             </h2>
             {wordType && <p className="text-label text-ink-muted">{gender ? `${wordType}, ${gender.name}` : wordType}</p>}
           </div>

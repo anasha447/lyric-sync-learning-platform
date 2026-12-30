@@ -26,7 +26,7 @@ export function SongHeader({ song, started }: { song: PublicSong; started: boole
     <>
       <AmbientGlow slug={song.slug} />
 
-      <div className={cn("sticky top-0 z-20 -mx-4 -mt-8 flex h-14 items-center justify-between px-2 md:hidden", bar)}>
+      <div data-covers="top" className={cn("sticky top-0 z-20 -mx-4 -mt-8 flex h-14 items-center justify-between px-2 md:hidden", bar)}>
         <Link
           href="/library"
           aria-label="Back to the library"
@@ -38,6 +38,7 @@ export function SongHeader({ song, started }: { song: PublicSong; started: boole
       </div>
 
       <header
+        data-covers="top"
         className={cn(
           "relative flex items-center gap-4 md:gap-8",
           glide,

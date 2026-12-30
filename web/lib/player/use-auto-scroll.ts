@@ -3,10 +3,10 @@
 import { animate, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { duration, ease } from "@/lib/motion";
-import { SCROLL_KEYS, scrollTargetFor } from "./scroll";
+import { freeSpace, SCROLL_KEYS, scrollTargetFor } from "./scroll";
 
 /**
- * Keeps the active line at about 40 % of the viewport, gliding over duration-slow.
+ * Keeps the active line in the middle of the free space, gliding over duration-slow.
  * As soon as the learner scrolls themselves (wheel, touch, scroll keys) it lets go and
  * reports `following = false`, so the page can offer "Back to the song". Only real input
  * counts: our own scrolling fires scroll events too, so those can't be used.
@@ -17,24 +17,21 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
   const animation = useRef<AnimationPlaybackControls | null>(null);
 
   const scrollToActive = useCallback(
-    (smooth: boolean) => {
+    () => {
       const line = activeLineRef.current;
       if (!line) return;
       const target = () => {
         const rect = line.getBoundingClientRect();
-        return scrollTargetFor(rect.top + window.scrollY, rect.height, window.innerHeight);
+        return scrollTargetFor(rect.top + window.scrollY, rect.height, freeSpace());
       };
       animation.current?.stop();
-      if (!smooth || reduceMotion) {
-        window.scrollTo(0, target());
-        return;
-      }
       const from = window.scrollY;
       animation.current = animate(0, 1, {
         duration: duration.slow,
         ease: ease.out,
-        // looks for the line again on every frame: the header may be getting smaller above it
-        onUpdate: (share) => window.scrollTo(0, from + (target() - from) * share),
+        // looks for the line again on every frame: when the song starts, the page above it changes too.
+        // With reduced motion it jumps there at once, and stays there while that happens.
+        onUpdate: (share) => window.scrollTo(0, reduceMotion ? target() : from + (target() - from) * share),
       });
     },
     [activeLineRef, reduceMotion],
@@ -42,7 +39,7 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
 
   // a new line starts: follow it, unless the learner is looking elsewhere
   useEffect(() => {
-    if (following && activeIndex !== -1) scrollToActive(true);
+    if (following && activeIndex !== -1) scrollToActive();
   }, [activeIndex, following, scrollToActive]);
 
   useEffect(() => {
@@ -72,7 +69,7 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
 
   const backToSong = useCallback(() => {
     setFollowing(true);
-    scrollToActive(true);
+    scrollToActive();
   }, [scrollToActive]);
 
   /** The learner chose a line or a time: follow the song again from there (it scrolls on the next line change). */

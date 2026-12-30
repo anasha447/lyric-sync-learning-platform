@@ -4,13 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import NotFound from "@/app/not-found";
 import { isNotFound } from "@/lib/api";
 import { songQuery } from "@/lib/songs";
-import { useGenderLetters } from "@/lib/words/gender-letters";
 import { LyricsPlayer } from "./lyrics-player";
 
 /** The song page. Data is fetched in the browser, so the Worker's render stays light (ADR-0012). */
 export function SongScreen({ slug }: { slug: string }) {
   const { data: song, error, isPending, refetch, isRefetching } = useQuery(songQuery(slug));
-  const [letters] = useGenderLetters();
 
   if (isPending) return <SongSkeleton />;
   if (error && isNotFound(error)) return <NotFound />;
@@ -31,7 +29,7 @@ export function SongScreen({ slug }: { slug: string }) {
   }
 
   return (
-    <article data-letters={letters || undefined} className="group/letters relative flex flex-col gap-6 md:gap-12">
+    <article className="relative flex flex-col gap-6 md:gap-12">
       <LyricsPlayer key={song.slug} song={song} />
     </article>
   );

@@ -75,28 +75,6 @@ body {
   }
 }
 
-/*
- * The singing line (DESIGN.md → Motion → signature 4): each piece of the active line goes from 70 %
- * to its full colour while it's sung. --line-progress (0 to 1) belongs to the line and is set by
- * lyrics-player.tsx; --from and --share say where in the line this piece is.
- */
-[data-state="active"] .sung {
-  --lit: calc((var(--line-progress, 0) - var(--from)) / var(--share) * 100%);
-  background-image: linear-gradient(
-    90deg,
-    currentcolor var(--lit),
-    color-mix(in srgb, currentcolor 70%, transparent) var(--lit)
-  );
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-@media (forced-colors: active) {
-  [data-state="active"] .sung {
-    background-image: none;
-    -webkit-text-fill-color: currentcolor;
-  }
-}
-
 /* Reduced motion: short crossfades only, and nothing loops. Motion components follow MotionConfig. */
 @media (prefers-reduced-motion: reduce) {
   *,
