@@ -272,7 +272,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
   - *Desktop:* a 280 px square cover on the left; title (Display), artist (Title, `ink-muted`) and the level badge on the right.
   - *Phone:* the cover nearly full width (calc(100% − 32px)), title and artist below. As the lyrics scroll, the cover shrinks smoothly into a 40 px thumbnail in a compact header.
 - **Behind everything:** the ambient glow (see Elevation).
-- **Lyrics:** centred, max 720 px wide. The active line is kept at about 40 % of the viewport height by smooth auto-scroll; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed. Scrolling never changes the song's time.
+- **Lyrics:** centred, max 720 px wide. The active line is kept at about 40 % of the viewport height by smooth auto-scroll; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
 - **Playing from a line:** jumps to the line's exact start time and plays; with Loop on, the loop moves to that line; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
 - **Translation:** under each line, toggled in the player bar.
 - **Player bar** (desktop and tablet):
@@ -488,6 +488,7 @@ One calm line plus one action, centred, with a soft generated-art graphic.
 - **Vocabulary for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.
+- **Audio that can't load:** *"We couldn't play this song."* → **Try again**, floating above the player, so the lyrics stay readable.
 - **A song that doesn't exist or isn't published (404):** the 404 page, not "Try again".
 - **Offline:** a slim notice at the top: *"You're offline. Songs you've opened still play."*
 
