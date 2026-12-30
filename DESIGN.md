@@ -242,12 +242,12 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 **Breakpoints.**
 - **Phone** (< 768 px): one column, bottom tab bar (64 px), mini player above it (84 px, with the wave timeline) while a song plays, 16 px side margins.
 - **Tablet** (768–1023 px): collapsed sidebar (72 px, icons only), 24 px margins.
-- **Desktop** (≥ 1024 px): full sidebar (264 px), 32 px margins.
+- **Desktop** (≥ 1024 px): the same sidebar, which can be pinned open (264 px); 32 px margins.
 
 **App shell.**
-- **Desktop:** the sidebar on the left (`dusk`):
-  - wordmark
-  - navigation: Home, Library, Review, Vocabulary
+- **Tablet and desktop:** the sidebar on the left (`dusk`, 24 px radius on its right corners), closed to 72 px of icons. It opens to 264 px under the mouse or the keyboard, over the page, so nothing moves behind it (see Navigation):
+  - wordmark, and on desktop a pin that keeps it open; then the page makes room
+  - navigation: Home, Library; under "Learn": Review, Vocabulary
   - the **account block** at the bottom:
     - display name, or "Guest"
     - level badge
@@ -255,7 +255,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
     - daily-goal ring ("12 / 20")
     - "N reviews due"
     - Settings link
-  - guests see *"Sign up to save words"* instead of streak and reviews
+  - guests see "Guest" and *"Sign up or log in"* instead
 - **Player bar:** full width along the bottom (88 px) whenever a song is loaded.
 - **Phone:** the tab bar has Home, Library, Review and Profile; the account block lives on Profile.
 
@@ -472,20 +472,20 @@ Signing up and logging in never leave the page: a dialog opens over it.
 - **Multi-select** ("Why German?"): checkboxes semantically, same visuals.
 
 ### Navigation
-- **Sidebar items:** icon (Lucide, 20 px, 1.5 px stroke) plus Label.
-  - active: `violet-light` text and a 3 px `violet` bar on the left
+- **Sidebar items:** 48 px high; icon (Lucide, 22 px, 1.5 px stroke) in its own colour (`violet-light`, `amber`, `teal-light`; never pink) plus the name in Plus Jakarta Sans.
+  - active: `plum` background, `ink` text and a 3 px `violet` bar on the left
   - hover: `plum` 50 % background
+  - opening: the width grows over `duration-standard`, the names fade in; the icons don't move. A group's name is a thin line while it's closed
 - **Tab bar items:** icon plus a small label; active in `violet-light`.
 
 ### Account block
-Bottom of the sidebar or on Profile:
+Bottom of the sidebar or on Profile. In the sidebar a card with a round picture (the first letter on `violet`), the name, one line, and sign out; closed, only the picture:
 - **Top row:** display name in Title (or "Guest"), with the level badge.
 - **Stats:** the streak (flame icon in `karaoke` with a `mono` number), and a daily-goal **ring** (32 px, `violet` progress on a `hairline` track, "12 / 20" in `mono`).
 - **Reviews:** "N reviews due" as a link.
-- **Guests:** **Sign up** (primary) and **Log in** instead of the stats. They say *"Sign up to save words"* once words can be saved.
+- **Guests:** "Guest" and *"Sign up or log in"*, which opens the login popup. On Profile **Sign up** (primary) and **Log in**.
 - **Until the email is confirmed:** a small line, *"Confirm your email"*. On Profile it can be sent again.
-- **Tablet:** the narrow sidebar has a Profile icon instead.
-- **Signing out** is on Profile: here, or on every device.
+- **Signing out:** in the sidebar's card and on Profile; on every device only on Profile.
 
 ### Inputs / Fields
 `dusk` background, 1 px `hairline` border, 12 px radius, 48 px high, Body text, labels above in Label.
