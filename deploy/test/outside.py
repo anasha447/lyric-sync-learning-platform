@@ -101,13 +101,23 @@ class DeepL(Quiet):
 
 
 class Resend(Quiet):
+    def body(self):
+        if "Content-Length" in self.headers:
+            return self.rfile.read(int(self.headers["Content-Length"]))
+        parts = []  # Java sends its JSON in chunks: a line with the size, then the bytes; size 0 is the end
+        while size := int(self.rfile.readline(), 16):
+            parts.append(self.rfile.read(size))
+            self.rfile.readline()
+        self.rfile.readline()
+        return b"".join(parts)
+
     def do_GET(self):
         if self.path == "/works":
             resend_works.set()
         self.answer(200, json.dumps(mails).encode())
 
     def do_POST(self):
-        mail = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        mail = json.loads(self.body())
         if resend_works.is_set():
             mails.append(mail)
         self.answer(200 if resend_works.is_set() else 503)
