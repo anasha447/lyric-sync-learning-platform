@@ -79,7 +79,7 @@ class LearnerApiTest {
     @Test
     void theBrowserCanBeFasterThanTheNews() throws Exception {
         send(get(LEARNER), null).andExpect(status().isOk()).andExpect(content().json("""
-                {"displayName": null, "level": null, "learningReasons": [], "dailyGoal": 10, "timezone": "UTC",
+                {"displayName": null, "level": null, "learningReasons": [], "timezone": "UTC",
                  "settings": {"playbackSpeed": 1.0, "genderColours": true}, "hintsSeen": []}"""));
 
         learners.create(anna); // and then the news arrives
@@ -89,24 +89,24 @@ class LearnerApiTest {
     @Test
     void aChangeIsKeptAndTheRestStays() throws Exception {
         send(patch(LEARNER), """
-                {"displayName": "Anna", "level": "A2", "learningReasons": ["WORK", "MOVING"], "dailyGoal": 20,
+                {"displayName": "Anna", "level": "A2", "learningReasons": ["WORK", "MOVING"],
                  "timezone": "Europe/Berlin", "settings": {"playbackSpeed": 0.75, "genderColours": false}, "hintsSeen": ["press-and-hold"]}""")
                 .andExpect(status().isOk());
         send(patch(LEARNER), "{\"level\": \"B1\", \"settings\": {\"genderColours\": true}, \"hintsSeen\": [\"colours\"]}")
                 .andExpect(status().isOk());
 
         send(get(LEARNER), null).andExpect(content().json("""
-                {"displayName": "Anna", "level": "B1", "learningReasons": ["MOVING", "WORK"], "dailyGoal": 20,
+                {"displayName": "Anna", "level": "B1", "learningReasons": ["MOVING", "WORK"],
                  "timezone": "Europe/Berlin", "settings": {"playbackSpeed": 0.75, "genderColours": true},
                  "hintsSeen": ["colours", "press-and-hold"]}"""));
     }
 
     @Test
     void aWrongValueSaysWhichFieldAndChangesNothing() throws Exception {
-        send(patch(LEARNER), "{\"displayName\": \"Anna\", \"dailyGoal\": 7}")
+        send(patch(LEARNER), "{\"displayName\": \"Anna\", \"timezone\": \"Berlin\"}")
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.errors[0].field").value("dailyGoal"))
-                .andExpect(jsonPath("$.errors[0].message").value("must be 10, 20, 30 or 40"));
+                .andExpect(jsonPath("$.errors[0].field").value("timezone"))
+                .andExpect(jsonPath("$.errors[0].message").value("must be a timezone like Europe/Berlin"));
         send(patch(LEARNER), "{\"level\": \"C2\"}").andExpect(status().isBadRequest());
         send(patch(LEARNER), "not json").andExpect(status().isBadRequest());
 
@@ -134,13 +134,12 @@ class LearnerApiTest {
     @Test
     void theGuestDataIsTakenOverOnce() throws Exception {
         String guest = """
-                {"displayName": "Anna", "level": "A2", "learningReasons": ["CULTURE"], "dailyGoal": 30, "timezone": "Europe/Berlin",
+                {"displayName": "Anna", "level": "A2", "learningReasons": ["CULTURE"], "timezone": "Europe/Berlin",
                  "hintsSeen": ["press-and-hold"], "completedSongs": ["%s", "%s", "%s", "%s", null]}"""
                 .formatted(published, published, draft, UUID.randomUUID());
         send(post(IMPORT), guest).andExpect(status().isOk())
                 .andExpect(jsonPath("$.displayName").value("Anna"))
-                .andExpect(jsonPath("$.level").value("A2"))
-                .andExpect(jsonPath("$.dailyGoal").value(30));
+                .andExpect(jsonPath("$.level").value("A2"));
         assertThat(count("song_completion WHERE learner_id", anna)).isEqualTo(1); // no draft, no unknown song, no double
 
         send(patch(LEARNER), "{\"displayName\": \"\"}").andExpect(status().isOk());

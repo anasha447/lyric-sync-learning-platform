@@ -263,7 +263,7 @@ POST /api/admin/songs (multipart)
 | `POST`, `DELETE /api/reviews/{id}/answer` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
-| `GET /api/me/week` | backend | Today's goal, the last seven days, and the summary of the last three days |
+| `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
 | `POST /api/admin/songs`, `GET /api/admin/songs` | backend | ADMIN |
 | `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED |
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |

@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.learning.application.usecase;
 
 import de.anashabib.lyricsync.catalog.PublishedSongs;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
+import de.anashabib.lyricsync.learning.application.port.out.ActivityStore;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.domain.model.InvalidLearnerException;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
@@ -24,6 +25,7 @@ class LearnerService implements LearnerUseCase {
     private static final int GUEST_SONGS_TO_REVIEW = 10; // more would bury a new learner in cards
 
     private final LearnerStore learners;
+    private final ActivityStore activity;
     private final PublishedSongs songs;
     private final ReviewCards reviewCards;
 
@@ -73,7 +75,9 @@ class LearnerService implements LearnerUseCase {
         create(accountId);
         Instant now = Instant.now();
         learners.addCompletions(accountId, Set.of(songId), now);
-        reviewCards.finished(learners.getToChange(accountId), songId, now);
+        Learner learner = learners.getToChange(accountId);
+        activity.addSongDay(accountId, learner.dayOf(now)); // every time, also for a song they know already
+        reviewCards.finished(learner, songId, now);
         return true;
     }
 }

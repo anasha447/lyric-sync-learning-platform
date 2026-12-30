@@ -27,9 +27,9 @@ class LearnerStoreAdapter implements LearnerStore {
     @Override
     public void add(Learner learner) {
         values(jdbc.sql("""
-                INSERT INTO learning.learner (account_id, display_name, cefr_level, learning_reasons, daily_goal, timezone,
+                INSERT INTO learning.learner (account_id, display_name, cefr_level, learning_reasons, timezone,
                                               playback_speed, gender_colours, hints_seen, created_at, guest_imported_at)
-                VALUES (:id, :name, :level, :reasons, :goal, :timezone, :speed, :colours, :hints, :createdAt, :importedAt)
+                VALUES (:id, :name, :level, :reasons, :timezone, :speed, :colours, :hints, :createdAt, :importedAt)
                 ON CONFLICT (account_id) DO NOTHING
                 """), learner)
                 .param("createdAt", Timestamp.from(learner.createdAt()))
@@ -50,7 +50,7 @@ class LearnerStoreAdapter implements LearnerStore {
     public void save(Learner learner) {
         values(jdbc.sql("""
                 UPDATE learning.learner
-                SET display_name = :name, cefr_level = :level, learning_reasons = :reasons, daily_goal = :goal, timezone = :timezone,
+                SET display_name = :name, cefr_level = :level, learning_reasons = :reasons, timezone = :timezone,
                     playback_speed = :speed, gender_colours = :colours, hints_seen = :hints, guest_imported_at = :importedAt
                 WHERE account_id = :id
                 """), learner).update();
@@ -75,7 +75,6 @@ class LearnerStoreAdapter implements LearnerStore {
                 .param("name", learner.displayName())
                 .param("level", learner.level() == null ? null : learner.level().name())
                 .param("reasons", learner.learningReasons().stream().map(Enum::name).sorted().toArray(String[]::new))
-                .param("goal", learner.dailyGoal())
                 .param("timezone", learner.timezone())
                 .param("speed", learner.playbackSpeed())
                 .param("colours", learner.genderColours())
@@ -89,7 +88,7 @@ class LearnerStoreAdapter implements LearnerStore {
             Timestamp importedAt = row.getTimestamp("guest_imported_at");
             return new Learner(accountId, row.getString("display_name"), level == null ? null : CefrLevel.valueOf(level),
                     texts(row, "learning_reasons").map(LearningReason::valueOf).collect(Collectors.toSet()),
-                    row.getInt("daily_goal"), row.getString("timezone"), row.getDouble("playback_speed"),
+                    row.getString("timezone"), row.getDouble("playback_speed"),
                     row.getBoolean("gender_colours"), Set.copyOf(texts(row, "hints_seen").toList()),
                     row.getTimestamp("created_at").toInstant(), importedAt == null ? null : importedAt.toInstant());
         }).single();

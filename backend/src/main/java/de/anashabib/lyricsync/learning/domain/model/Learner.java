@@ -4,6 +4,7 @@ import de.anashabib.lyricsync.learning.domain.model.enums.CefrLevel;
 import de.anashabib.lyricsync.learning.domain.model.enums.LearningReason;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.Objects;
@@ -19,13 +20,11 @@ import java.util.stream.Collectors;
  * @param level           null until the learner chooses one
  * @param guestImportedAt when the answers from the time as a guest were taken over; null if they weren't yet
  */
-public record Learner(UUID accountId, String displayName, CefrLevel level, Set<LearningReason> learningReasons, int dailyGoal,
+public record Learner(UUID accountId, String displayName, CefrLevel level, Set<LearningReason> learningReasons,
                       String timezone, double playbackSpeed, boolean genderColours, Set<String> hintsSeen,
                       Instant createdAt, Instant guestImportedAt) {
 
     private static final int MAX_NAME_LENGTH = 30;
-    /** 5, 10, 15 or 20 minutes a day. */
-    private static final Set<Integer> DAILY_GOALS = Set.of(10, 20, 30, 40);
     private static final double SLOWEST = 0.5;
     private static final int MAX_HINTS = 50;
     private static final Pattern HINT = Pattern.compile("[a-z][a-z-]{0,39}"); // the web app's names, like "press-and-hold"
@@ -36,7 +35,7 @@ public record Learner(UUID accountId, String displayName, CefrLevel level, Set<L
     }
 
     public static Learner create(UUID accountId, Instant now) {
-        return new Learner(accountId, null, null, Set.of(), 10, "UTC", 1, true, Set.of(), now, null);
+        return new Learner(accountId, null, null, Set.of(), "UTC", 1, true, Set.of(), now, null);
     }
 
     public Learner with(LearnerChange change) {
@@ -44,7 +43,6 @@ public record Learner(UUID accountId, String displayName, CefrLevel level, Set<L
                 change.displayName() == null ? displayName : checkedName(change.displayName()),
                 change.level() == null ? level : change.level(),
                 change.learningReasons() == null ? learningReasons : withoutNulls(change.learningReasons()),
-                change.dailyGoal() == null ? dailyGoal : checkedGoal(change.dailyGoal()),
                 change.timezone() == null ? timezone : checkedTimezone(change.timezone()),
                 change.playbackSpeed() == null ? playbackSpeed : checkedSpeed(change.playbackSpeed()),
                 change.genderColours() == null ? genderColours : change.genderColours(),
@@ -59,13 +57,17 @@ public record Learner(UUID accountId, String displayName, CefrLevel level, Set<L
                 displayName == null ? guest.displayName() : null,
                 level == null ? guest.level() : null,
                 learningReasons.isEmpty() ? guest.learningReasons() : null,
-                dailyGoal == start.dailyGoal ? guest.dailyGoal() : null,
                 timezone.equals(start.timezone) ? guest.timezone() : null,
                 playbackSpeed == start.playbackSpeed ? guest.playbackSpeed() : null,
                 genderColours == start.genderColours ? guest.genderColours() : null,
                 guest.hintsSeen()));
-        return new Learner(accountId, merged.displayName, merged.level, merged.learningReasons, merged.dailyGoal, merged.timezone,
+        return new Learner(accountId, merged.displayName, merged.level, merged.learningReasons, merged.timezone,
                 merged.playbackSpeed, merged.genderColours, merged.hintsSeen, createdAt, now);
+    }
+
+    /** The date on this learner's calendar. */
+    public LocalDate dayOf(Instant moment) {
+        return LocalDate.ofInstant(moment, ZoneId.of(timezone));
     }
 
     private static String checkedName(String name) {
@@ -80,13 +82,6 @@ public record Learner(UUID accountId, String displayName, CefrLevel level, Set<L
             throw new InvalidLearnerException("displayName", "must be one line of text");
         }
         return stripped;
-    }
-
-    private static int checkedGoal(int goal) {
-        if (!DAILY_GOALS.contains(goal)) {
-            throw new InvalidLearnerException("dailyGoal", "must be 10, 20, 30 or 40");
-        }
-        return goal;
     }
 
     private static String checkedTimezone(String timezone) {
