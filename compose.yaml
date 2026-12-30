@@ -124,6 +124,8 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local_dev_only}
       TOKEN_SIGNING_KEY: ${TOKEN_SIGNING_KEY:-}
       TOKEN_TEMPORARY_KEY: "true"   # local only: without a key, one that lasts until the next start
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}           # empty: no Google login
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-lyricsync <onboarding@resend.dev>}
       MAIL_TO_LOG: "true"           # local only: without a key, mails and their links are in the log
@@ -149,7 +151,7 @@ services:
       traefik.http.routers.identity.priority: "900"   # before the backend's rule, which is longer
       traefik.http.routers.identity.middlewares: api-ratelimit
       # checking a password is slow on purpose, sign-up tells whether an address is taken, and mails are few
-      traefik.http.routers.passwords.rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`) || PathPrefix(`/api/auth/password/`) || PathPrefix(`/api/auth/verify-email`)
+      traefik.http.routers.passwords.rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`) || PathPrefix(`/api/auth/password/`) || PathPrefix(`/api/auth/verify-email`) || Path(`/api/auth/google/link`)
       traefik.http.routers.passwords.entrypoints: web
       traefik.http.routers.passwords.priority: "1000"
       traefik.http.routers.passwords.middlewares: password-ratelimit

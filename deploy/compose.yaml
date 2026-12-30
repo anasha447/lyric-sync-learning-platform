@@ -133,6 +133,8 @@ services:
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
       APP_ORIGINS: ${PUBLIC_ORIGIN:?}
       PUBLIC_SITE: ${PUBLIC_ORIGIN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}           # empty: no Google login
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       RESEND_API_KEY: ${RESEND_API_KEY:?}
       RESEND_BASE_URL: ${RESEND_BASE_URL:-https://api.resend.com}
       MAIL_FROM: ${MAIL_FROM:?}

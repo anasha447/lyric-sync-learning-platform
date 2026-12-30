@@ -31,6 +31,8 @@ docker compose run --rm identity --make-admin=<email> --spring.main.web-applicat
 
 **Mails** go through [Resend](https://resend.com); the free plan sends 100 a day. Verify our domain there, make a key with "Sending access" only, and put both into `.env` (`RESEND_API_KEY`, `MAIL_FROM`). Before the domain is verified, `onboarding@resend.dev` as the sender works, but only to the owner's own address. The log of `identity` warns at 80 mails a day and says when a mail couldn't be sent for an hour.
 
+**Google login** is optional. In the [Google Cloud console](https://console.cloud.google.com), open "Google Auth Platform", make a client of the type "Web application" with the redirect address `<PUBLIC_ORIGIN>/api/auth/google/callback`, ask only for the scopes `openid` and `email`, and put the id and the secret into `.env`. Without them the button is hidden.
+
 **Replace the signing key**, once a year or when it may have leaked. Nobody is signed out:
 
 1. In `.env`, move the value of `TOKEN_SIGNING_KEY` to `TOKEN_PREVIOUS_KEY`.
