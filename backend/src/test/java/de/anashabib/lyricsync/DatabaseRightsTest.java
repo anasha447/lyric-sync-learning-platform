@@ -37,7 +37,7 @@ class DatabaseRightsTest {
     void theAppMayReadAndWriteRowsInEveryTableOfItsSchemas() {
         List<String> withoutRights = jdbc.queryForList("""
                 SELECT schemaname || '.' || tablename FROM pg_tables
-                WHERE schemaname IN ('catalog', 'dictionary', 'events')
+                WHERE schemaname IN ('catalog', 'dictionary', 'learning', 'events')
                   AND NOT (has_table_privilege(format('%I.%I', schemaname, tablename), 'SELECT')
                        AND has_table_privilege(format('%I.%I', schemaname, tablename), 'INSERT')
                        AND has_table_privilege(format('%I.%I', schemaname, tablename), 'UPDATE')

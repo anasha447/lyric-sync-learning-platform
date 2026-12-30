@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
@@ -44,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(SongController.class)
+@AutoConfigureMockMvc(addFilters = false) // who may ask is tested in WebSecurityTest
 @TestPropertySource(properties = "app.storage.public-base-url=https://media.example.org/")
 class SongControllerTest {
 
@@ -119,7 +121,7 @@ class SongControllerTest {
 
         mockMvc.perform(get("/api/songs/haenschen-klein")).andExpect(content().json("""
                 {
-                  "slug": "haenschen-klein", "title": "Hänschen klein", "artist": "Traditional", "level": "A1",
+                  "id": "%s", "slug": "haenschen-klein", "title": "Hänschen klein", "artist": "Traditional", "level": "A1",
                   "durationMs": 60000, "audioUrl": "https://media.example.org/audio/haenschen-klein.mp3", "coverUrl": null,
                   "lines": [
                     {"index": 0, "text": "Erste Zeile", "startMs": 1000, "endMs": 5000, "instrumental": false,
@@ -136,7 +138,7 @@ class SongControllerTest {
                     {"index": 1, "text": "Zweite Zeile", "startMs": 5000, "endMs": 9000, "instrumental": false,
                      "translation": null, "tokens": []}
                   ]
-                }""", JsonCompareMode.STRICT));
+                }""".formatted(song.id()), JsonCompareMode.STRICT));
     }
 
     private PublishedSong withWords(String meaningOfSee) {
@@ -175,7 +177,7 @@ class SongControllerTest {
     @Test
     void listsPublishedSongsForALevel() throws Exception {
         when(browse.listPublished(CefrLevel.B1, 1)).thenReturn(new SongPage<>(
-                List.of(new SongSummary("die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000)),
+                List.of(new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000)),
                 1, 20, 21));
 
         mockMvc.perform(get("/api/songs").param("level", "b1").param("page", "1"))
@@ -190,8 +192,8 @@ class SongControllerTest {
 
     @Test
     void aBrowserThatHasTheListGetsA304UntilTheListChanges() throws Exception {
-        SongSummary first = new SongSummary("die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000);
-        SongSummary second = new SongSummary("die-loreley", "Die Loreley", "Traditional", CefrLevel.B1, 60_000);
+        SongSummary first = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000);
+        SongSummary second = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000002"), "die-loreley", "Die Loreley", "Traditional", CefrLevel.B1, 60_000);
         when(browse.listPublished(null, 0)).thenReturn(new SongPage<>(List.of(first), 0, 20, 1));
         String tag = mockMvc.perform(get("/api/songs"))
                 .andExpect(header().string("Cloudflare-CDN-Cache-Control", containsString("max-age=86400")))

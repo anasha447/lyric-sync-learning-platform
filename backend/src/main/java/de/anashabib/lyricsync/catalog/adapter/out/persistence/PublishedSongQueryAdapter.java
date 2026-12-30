@@ -32,7 +32,7 @@ public class PublishedSongQueryAdapter implements PublishedSongQueryPort {
     public SongPage<SongSummary> findPublished(CefrLevel level, int page, int size) {
         Page<PublishedSongRow> rows = songs.findPublished(SongStatus.PUBLISHED, level, PageRequest.of(page, size));
         return new SongPage<>(
-                rows.map(r -> new SongSummary(r.slug(), r.title(), r.artistName(), r.level(), r.durationMs()))
+                rows.map(r -> new SongSummary(r.id(), r.slug(), r.title(), r.artistName(), r.level(), r.durationMs()))
                         .getContent(),
                 page, size, rows.getTotalElements());
     }

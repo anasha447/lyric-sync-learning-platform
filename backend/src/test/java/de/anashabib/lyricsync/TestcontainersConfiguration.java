@@ -26,6 +26,7 @@ public class TestcontainersConfiguration {
             registry.add("spring.datasource.url", postgres::getJdbcUrl);
             registry.add("spring.flyway.user", postgres::getUsername);
             registry.add("spring.flyway.password", postgres::getPassword);
+            registry.add("app.login.keys-url", TestLogin::keysUrl);
         };
     }
 

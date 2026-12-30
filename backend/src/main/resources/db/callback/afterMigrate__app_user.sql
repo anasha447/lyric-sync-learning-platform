@@ -17,7 +17,7 @@ BEGIN
     EXECUTE format('ALTER ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD %L',
                    app_user, app_password);
 
-    EXECUTE format('GRANT USAGE ON SCHEMA catalog, dictionary, events TO %I', app_user);
-    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA catalog, dictionary, events TO %I', app_user);
+    EXECUTE format('GRANT USAGE ON SCHEMA catalog, dictionary, learning, events TO %I', app_user);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA catalog, dictionary, learning, events TO %I', app_user);
 END
 $do$;
