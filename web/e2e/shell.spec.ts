@@ -66,6 +66,16 @@ test("the sidebar opens under the mouse, over the page, and can stay open", asyn
   expect((await heading.boundingBox())!.x).toBeGreaterThan(264);
 });
 
+test("the sidebar opens when the mouse was already on it while the page loaded", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "phone", "phones have the tab bar");
+  await page.mouse.move(36, 500);
+  await page.goto("/library");
+  const sidebar = page.getByRole("complementary");
+  await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
+  await page.mouse.move(36, 250);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(264);
+});
+
 test("the sidebar opens for the keyboard, and a guest signs up from it", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "phones have the tab bar");
   await page.goto("/library");

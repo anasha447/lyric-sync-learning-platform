@@ -36,7 +36,8 @@ export function useSidebar() {
     },
     handlers: {
       // a finger has no hover: a tap on an icon goes to its page
-      onPointerEnter: (event: PointerEvent) => event.pointerType === "mouse" && setInside(true),
+      // over, not enter: the mouse may have come in before the page listened
+      onPointerOver: (event: PointerEvent) => event.pointerType === "mouse" && setInside(true),
       onPointerLeave: () => setInside(false),
       onFocus: (event: FocusEvent<HTMLElement>) => event.target.matches(":focus-visible") && setInside(true),
       onBlur: (event: FocusEvent<HTMLElement>) => !event.currentTarget.contains(event.relatedTarget) && setInside(false),
