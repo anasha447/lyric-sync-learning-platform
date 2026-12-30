@@ -7,6 +7,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -63,6 +64,7 @@ class WebSecurityTest {
     @MockitoBean IngestSongUseCase ingest;
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean LearnerUseCase learners;
+    @MockitoBean SavedWordsUseCase savedWords;
 
     @Test
     void songsNeedNoLoginAndStayCacheable() throws Exception {
