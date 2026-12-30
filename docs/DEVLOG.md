@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-30 — ID-5.9: Continue with Google
+
+- Login with Google (OpenID Connect) through Spring Security's OAuth client. It ends in the same two cookies as the login with a password
+- People are found by Google's permanent id, never by the address. We ask Google only for the address, and forget its tokens at once
+- If the address already has an account, its password is asked for once. Until then nothing is connected
+- The server keeps no session: a short cookie remembers a started login, so an answer counts only in the browser that asked
+- After the login only our own pages are possible targets
+- Without a client id there is no Google login. The tests use a fake Google
+
+**Branch:** `feature/ID-5.9-google-login`
+
+---
+
 ## 2026-12-30 — BE-5.3: The learner, and a lock on the admin area
 
 - The backend checks login tokens with the public keys of the identity-service (Spring Security). Every address is closed unless it is opened on purpose

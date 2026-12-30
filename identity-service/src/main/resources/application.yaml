@@ -51,8 +51,16 @@ management:
 app:
   # our own pages. Any other website that sends a request here is refused
   origins: ${APP_ORIGINS:http://localhost,http://localhost:5173,http://localhost:8081}
+  site: ${PUBLIC_SITE:http://localhost:5173}     # where the links in our mails lead, and where Google sends people back to
+  google:
+    # from console.cloud.google.com; without them there is no Google login
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+    token-uri: https://oauth2.googleapis.com/token
+    keys-uri: https://www.googleapis.com/oauth2/v3/certs
+    issuer: https://accounts.google.com
   mail:
-    site: ${PUBLIC_SITE:http://localhost:5173}    # where the links in our mails lead
     from: ${MAIL_FROM:lyricsync <onboarding@resend.dev>} # this address of Resend can only write to the owner of the key
     to-log: ${MAIL_TO_LOG:false}                 # local: without a key, write mails to the log
     resend:

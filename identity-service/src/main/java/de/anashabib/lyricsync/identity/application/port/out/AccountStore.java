@@ -10,12 +10,17 @@ import java.util.UUID;
 
 public interface AccountStore {
 
-    /** False if the email address already has an account; then nothing is saved. */
+    /** False if the email address or the Google user already has an account; then nothing is saved. */
     boolean add(Account account);
 
     Optional<Account> findByEmail(EmailAddress email);
 
     Optional<Account> findById(UUID id);
+
+    Optional<Account> findByGoogleId(String googleId);
+
+    /** False if this Google user already belongs to another account. */
+    boolean connectGoogle(UUID id, String googleId);
 
     void changePassword(UUID id, String passwordHash);
 

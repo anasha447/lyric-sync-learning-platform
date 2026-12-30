@@ -24,10 +24,10 @@ class AccountStoreAdapter implements AccountStore {
     @Override
     public boolean add(Account account) {
         return jdbc.sql("""
-                        INSERT INTO identity.account (id, email, password_hash, role, email_verified_at, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING
+                        INSERT INTO identity.account (id, email, password_hash, google_id, role, email_verified_at, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
                         """)
-                .params(account.id(), account.email().value(), account.passwordHash(), account.role().name(),
+                .params(account.id(), account.email().value(), account.passwordHash(), account.googleId(), account.role().name(),
                         account.emailVerified() ? Timestamp.from(account.createdAt()) : null, Timestamp.from(account.createdAt()))
                 .update() == 1;
     }
@@ -42,6 +42,21 @@ class AccountStoreAdapter implements AccountStore {
     public Optional<Account> findById(UUID id) {
         return jdbc.sql("SELECT * FROM identity.account WHERE id = ?").param(id)
                 .query(AccountStoreAdapter::account).optional();
+    }
+
+    @Override
+    public Optional<Account> findByGoogleId(String googleId) {
+        return jdbc.sql("SELECT * FROM identity.account WHERE google_id = ?").param(googleId)
+                .query(AccountStoreAdapter::account).optional();
+    }
+
+    @Override
+    public boolean connectGoogle(UUID id, String googleId) {
+        return jdbc.sql("""
+                        UPDATE identity.account SET google_id = :google
+                        WHERE id = :id AND NOT EXISTS (SELECT 1 FROM identity.account WHERE google_id = :google AND id <> :id)
+                        """)
+                .param("google", googleId).param("id", id).update() == 1;
     }
 
     @Override
@@ -62,7 +77,7 @@ class AccountStoreAdapter implements AccountStore {
 
     private static Account account(ResultSet row, int number) throws SQLException {
         return new Account(row.getObject("id", UUID.class), new EmailAddress(row.getString("email")),
-                row.getString("password_hash"), Role.valueOf(row.getString("role")),
+                row.getString("password_hash"), row.getString("google_id"), Role.valueOf(row.getString("role")),
                 row.getTimestamp("email_verified_at") != null, row.getTimestamp("created_at").toInstant());
     }
 }
