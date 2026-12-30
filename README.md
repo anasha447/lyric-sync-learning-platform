@@ -98,6 +98,8 @@ docker compose --profile app run --rm -l traefik.enable=false -v ./backend/data/
 
 kaikki.org plans to remove the per-language files. The import also accepts its extract of the whole Wiktionary (2.9 GB) and keeps only the German words. Running it again is safe: entries keep their ids, and entries added by hand stay as they are.
 
+Did you fill the dictionary before 31 December 2026? Then run the import once more: plurals and verb forms are new, and the word card shows them only afterwards. Songs don't have to be uploaded again.
+
 **Add a song**
 
 In [Swagger](http://localhost/swagger-ui.html), all under `/api/admin/songs`:

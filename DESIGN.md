@@ -440,6 +440,7 @@ The translation sits below each line in `teal-light` (Translation style). A line
   - the **lemma** with its article in the gender colour ("das Herz")
   - word type and gender in words ("Noun, neuter")
   - 1–3 meanings
+  - the key forms, one quiet line each: the name in `ink-muted` (Label), the form in `ink` (Body). A noun has its plural ("die Herzen"), a verb its present, past and perfect ("er ruft an", "er rief an", "er hat angerufen"). A form we aren't sure of has no line
   - **Save to review** (primary) and **Replay line** (secondary)
 - **Behaviour:** opening pauses the audio. **Replay line** plays the line once, then pauses (unlike playing from a line, which keeps playing).
 - **When saved:** the save icon turns `teal` and a toast confirms ("Saved: das Herz").

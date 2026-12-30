@@ -56,6 +56,10 @@ The legal basis for showing a song: public domain or CC0, CC BY, CC BY-SA, own r
 A headword with its part of speech, gender for nouns, and English meanings.
 _Avoid_: Word, vocab, definition
 
+**Key forms**:
+The forms to learn together with a word: the plural of a noun ("die Herzen"), and the present, past and perfect of a verb ("er geht, er ging, er ist gegangen").
+_Avoid_: Conjugation, inflections, principal parts
+
 **Lemma**:
 The base form of a word, such as *gehen* for *ging*.
 _Avoid_: Root, stem, infinitive
