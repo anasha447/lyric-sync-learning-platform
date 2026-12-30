@@ -19,14 +19,23 @@ public class TestcontainersConfiguration {
 
     // only Flyway is the owner; the app signs in as its own restricted user, so a missing right fails a test
     @Bean
-    DynamicPropertyRegistrar settings(PostgreSQLContainer postgres) {
+    DynamicPropertyRegistrar settings(PostgreSQLContainer postgres, FakeGoogle google) {
         return registry -> {
             registry.add("spring.datasource.url", postgres::getJdbcUrl);
             registry.add("spring.flyway.user", postgres::getUsername);
             registry.add("spring.flyway.password", postgres::getPassword);
             registry.add("app.tokens.allow-temporary-key", () -> true);
             registry.add("app.mail.to-log", () -> true);
+            registry.add("app.google.client-id", () -> FakeGoogle.CLIENT);
+            registry.add("app.google.client-secret", () -> "for-tests-only");
+            registry.add("app.google.token-uri", () -> google.address("/token"));
+            registry.add("app.google.keys-uri", () -> google.address("/keys"));
         };
+    }
+
+    @Bean
+    FakeGoogle google() {
+        return new FakeGoogle();
     }
 
     @Bean

@@ -62,12 +62,8 @@
         </dependency>
         <!-- Only these two parts of Spring Security: BCrypt, and signed tokens (JWT, JWKS) -->
         <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-crypto</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.security</groupId>
-            <artifactId>spring-security-oauth2-jose</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-client</artifactId>
         </dependency>
         <!-- Outbox: events are stored in the same transaction, then sent to RabbitMQ -->
         <dependency>

@@ -18,7 +18,7 @@ class MailConfig {
     MailSender mailSender(@Value("${app.mail.resend.base-url}") String baseUrl,
                           @Value("${app.mail.resend.api-key}") String apiKey,
                           @Value("${app.mail.from}") String from,
-                          @Value("${app.mail.site}") String site,
+                          @Value("${app.site}") String site,
                           @Value("${app.mail.to-log}") boolean toLog) {
         if (!apiKey.isBlank()) {
             return new ResendMailSender(client(baseUrl, apiKey.strip(), Duration.ofSeconds(10)), from, site);

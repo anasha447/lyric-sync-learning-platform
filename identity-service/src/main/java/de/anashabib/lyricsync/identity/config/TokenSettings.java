@@ -8,6 +8,8 @@ public final class TokenSettings {
     public static final String ISSUER = "lyricsync-identity";
     public static final String AUDIENCE = "lyricsync";
     public static final Duration ACCESS_TOKEN_LIFETIME = Duration.ofMinutes(15);
+    /** Enough to choose an account at Google, or to type the password. */
+    public static final Duration GOOGLE_STEP_LIFETIME = Duration.ofMinutes(10);
 
     private TokenSettings() {
     }
