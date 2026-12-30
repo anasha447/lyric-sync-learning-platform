@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-30 — REL-7: Load and failure tests
+
+- `deploy/load.sh` measures the production setup with k6 on 4 cores: 1,200 requests a second from memory without an error, 300 from the database. The results and what they mean are in `docs/TRAFFIC.md`
+- Found: Traefik was killed at 1,200 requests a second with 128 MB. It has 256 MB and `GOMEMLIMIT` now
+- Found: the library loaded every song page in advance, 24 page requests for one view. Now 4, because Cloudflare's free plan counts them
+- `deploy/failures.sh`, also in CI: DeepL silent, R2 silent, and the backend off with a cache in front. Visitors notice nothing in all three
+- The 90% target can only be measured on the real Cloudflare, at launch
+
+**Branch:** `feature/REL-7-load-and-failure-tests`
+
+---
+
 ## 2026-12-30 — REL-6: Fair limits and a clean stop
 
 - Production: 20 requests a second for each visitor, 100 at once. Traefik takes the last address in `X-Forwarded-For`, trusts it only from the tunnel's address, and counts an IPv6 /64 as one visitor. Tested with faked headers

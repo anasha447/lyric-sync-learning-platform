@@ -31,6 +31,7 @@ More detail:
 - [Architecture overview](docs/ARCHITECTURE.md)
 - [Project spec](docs/PROJECT_SPEC.md)
 - [Reliability plan](docs/RELIABILITY_PLAN.md)
+- [How much traffic we can take](docs/TRAFFIC.md)
 - [Architecture decision records](docs/adr/)
 - [Glossary](GLOSSARY.md)
 - [Development log](docs/DEVLOG.md)

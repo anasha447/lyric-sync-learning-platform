@@ -1,0 +1,8 @@
+# The planned server has 4 cores. On a bigger computer, the load generator gets the others (load.sh).
+services:
+  postgres: {cpuset: "0-3"}
+  rabbitmq: {cpuset: "0-3"}
+  traefik: {cpuset: "0-3"}
+  backend: {cpuset: "0-3"}
+  nlp: {cpuset: "0-3"}
+  backup: {cpuset: "0-3"}

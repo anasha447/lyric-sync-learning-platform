@@ -6,45 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 project=lyricsync-prod-test
-work=$(mktemp -d)
-secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
-cat > "$work/env" <<ENV
-BACKEND_TAG=${BACKEND_TAG:-main}
-NLP_TAG=${NLP_TAG:-main}
-POSTGRES_VOLUME=$project-postgres
-EDGE_NETWORK=172.30.83
-POSTGRES_PASSWORD=$(secret)
-APP_DB_PASSWORD=$(secret)
-RABBITMQ_PASSWORD=$(secret)
-STORAGE_PUBLIC_BASE_URL=https://audio.invalid
-R2_ENDPOINT=https://r2.invalid
-R2_BUCKET=none
-R2_ACCESS_KEY_ID=none
-R2_SECRET_ACCESS_KEY=none
-DEEPL_API_KEY=none
-BACKUP_REPOSITORY=/tmp/repository
-BACKUP_ACCESS_KEY_ID=none
-BACKUP_SECRET_ACCESS_KEY=none
-BACKUP_PASSWORD=$(secret)
-ENV
-
-dc() { docker compose -p "$project" --env-file "$work/env" "$@"; }
-sql() { dc exec -T postgres psql -U lyricsync -d "${2:-lyricsync}" -v ON_ERROR_STOP=1 -tAc "$1"; }
-ok() { echo "ok: $1"; }
-fail() { echo "FAILED: $1" >&2; exit 1; }
-remove() {
-  dc down -v --timeout 5 >/dev/null 2>&1 || true
-  docker volume rm "$project-postgres" >/dev/null 2>&1 || true
-}
-cleanup() {
-  local code=$?
-  [ "$code" = 0 ] || dc logs --tail 30 || true
-  remove
-  rm -rf "$work"
-  exit "$code"
-}
-trap cleanup EXIT
-remove   # what a stopped run left behind: its volumes have other passwords
+edge=172.30.83
+source test/stack.sh
 
 for name in $(grep -oE '\$\{[A-Z0-9_]+:\?' compose.yaml | tr -d '${:?' | sort -u); do
   grep -v "^$name=" "$work/env" > "$work/incomplete"
@@ -82,7 +45,7 @@ burst() {
   docker run --rm --network "${project}_edge" --ip "$1" -e FORWARDED="$2" --entrypoint sh traefik:v3.7.17 -c '
     seq 400 | xargs -P 20 -I N sh -c "wget -S -qO /dev/null --header \"X-Forwarded-For: $FORWARDED\" http://traefik/api/limit-test 2>&1 | grep -q \" 429 \" && echo refused" | wc -l'
 }
-tunnel=172.30.83.2
+tunnel=$edge.2
 limited() { [ "$1" -gt 100 ] || fail "$2 (refused: $1 of 400)"; }
 limited "$(burst $tunnel 203.0.113.7)" "one visitor isn't limited"
 other=$(docker run --rm --network "${project}_edge" --ip $tunnel --entrypoint sh traefik:v3.7.17 -c \
@@ -92,7 +55,7 @@ ok "one visitor is limited, the next one isn't"
 # Cloudflare adds the real address at the end of whatever the visitor sent
 limited "$(burst $tunnel '198.51.100.N, 203.0.113.9')" "a faked address helps a visitor"
 limited "$(burst $tunnel '2001:db8:1:2::N')" "many addresses of one IPv6 network help a visitor"
-limited "$(burst 172.30.83.9 '198.51.100.N')" "the header is trusted from another container than the tunnel"
+limited "$(burst $edge.9 '198.51.100.N')" "the header is trusted from another container than the tunnel"
 ok "faked and changing addresses don't help"
 
 # a table lock keeps one request waiting while the backend gets the signal to stop

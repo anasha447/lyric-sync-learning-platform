@@ -55,3 +55,17 @@ test("/songs leads to the library", async ({ page }) => {
   await expect(page).toHaveURL(/\/library$/);
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
 });
+
+// Cloudflare's free plan counts every page request (docs/TRAFFIC.md). Only a built app loads links in advance.
+test("the library doesn't load the pages of its songs in advance", async ({ page }) => {
+  const songPages: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/songs/")) songPages.push(pathname);
+  });
+  await mockList(page);
+  await page.goto("/library");
+  await expect(page.getByRole("tabpanel").getByRole("link")).toHaveCount(3);
+  await page.waitForLoadState("networkidle");
+  expect(songPages).toEqual([]);
+});
