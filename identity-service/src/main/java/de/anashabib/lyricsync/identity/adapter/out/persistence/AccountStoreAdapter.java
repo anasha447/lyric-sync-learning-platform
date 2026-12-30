@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,6 +42,17 @@ class AccountStoreAdapter implements AccountStore {
     public Optional<Account> findById(UUID id) {
         return jdbc.sql("SELECT * FROM identity.account WHERE id = ?").param(id)
                 .query(AccountStoreAdapter::account).optional();
+    }
+
+    @Override
+    public void changePassword(UUID id, String passwordHash) {
+        jdbc.sql("UPDATE identity.account SET password_hash = ? WHERE id = ?").params(passwordHash, id).update();
+    }
+
+    @Override
+    public void confirmEmail(UUID id, Instant now) {
+        jdbc.sql("UPDATE identity.account SET email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?")
+                .params(Timestamp.from(now), id).update();
     }
 
     @Override

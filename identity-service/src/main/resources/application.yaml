@@ -51,6 +51,13 @@ management:
 app:
   # our own pages. Any other website that sends a request here is refused
   origins: ${APP_ORIGINS:http://localhost,http://localhost:5173,http://localhost:8081}
+  mail:
+    site: ${PUBLIC_SITE:http://localhost:5173}    # where the links in our mails lead
+    from: ${MAIL_FROM:lyricsync <onboarding@resend.dev>} # this address of Resend can only write to the owner of the key
+    to-log: ${MAIL_TO_LOG:false}                 # local: without a key, write mails to the log
+    resend:
+      base-url: ${RESEND_BASE_URL:https://api.resend.com}
+      api-key: ${RESEND_API_KEY:}
   cookies:
     secure: ${COOKIES_SECURE:true}               # false only locally, where there is no HTTPS
   tokens:

@@ -9,6 +9,7 @@ import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.modulith.events.IncompleteEventPublications;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import tools.jackson.databind.json.JsonMapper;
@@ -24,6 +25,7 @@ import static org.springframework.amqp.core.BindingBuilder.bind;
  */
 @Configuration
 @EnableScheduling
+@EnableAsync
 class MessagingConfig {
 
     @Bean

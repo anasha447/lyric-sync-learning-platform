@@ -70,6 +70,11 @@ class LoginStoreAdapter implements LoginStore {
     }
 
     @Override
+    public void endOthers(UUID accountId, UUID loginId) {
+        jdbc.sql("DELETE FROM identity.login WHERE account_id = ? AND id <> ?").params(accountId, loginId).update();
+    }
+
+    @Override
     public int deleteOld(Instant now) {
         jdbc.sql("DELETE FROM identity.refresh_token WHERE replaced_at < ?")
                 .param(Timestamp.from(now.minus(KEEP_USED_TOKENS))).update();

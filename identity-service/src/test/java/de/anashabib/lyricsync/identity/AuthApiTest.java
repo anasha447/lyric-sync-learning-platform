@@ -310,7 +310,8 @@ class AuthApiTest {
     // ---- everything else
 
     @ParameterizedTest
-    @ValueSource(strings = {"/signup", "/login", "/refresh", "/logout", "/logout-all"})
+    @ValueSource(strings = {"/signup", "/login", "/refresh", "/logout", "/logout-all",
+            "/verify-email", "/verify-email/again", "/password/forgot", "/password/reset", "/password/change"})
     void otherWebsitesCannotActInALearnersName(String path) throws Exception {
         for (String origin : new String[]{"https://evil.example", "null", OURS + ".evil.example", null}) {
             MockHttpServletRequestBuilder request = post("/api/auth" + path).contentType(MediaType.APPLICATION_JSON)

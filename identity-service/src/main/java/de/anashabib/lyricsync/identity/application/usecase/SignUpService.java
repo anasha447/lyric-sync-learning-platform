@@ -3,10 +3,11 @@ package de.anashabib.lyricsync.identity.application.usecase;
 import de.anashabib.lyricsync.identity.AccountCreated;
 import de.anashabib.lyricsync.identity.application.port.in.SignUpUseCase;
 import de.anashabib.lyricsync.identity.application.port.in.dto.Credentials;
+import de.anashabib.lyricsync.identity.application.port.in.dto.MailRequested;
 import de.anashabib.lyricsync.identity.application.port.in.dto.SignedIn;
 import de.anashabib.lyricsync.identity.application.port.in.exception.EmailTakenException;
-import de.anashabib.lyricsync.identity.application.port.in.exception.SignUpRejectedException;
-import de.anashabib.lyricsync.identity.application.port.in.exception.SignUpRejectedException.Problem;
+import de.anashabib.lyricsync.identity.application.port.in.exception.FormRejectedException;
+import de.anashabib.lyricsync.identity.application.port.in.exception.FormRejectedException.Problem;
 import de.anashabib.lyricsync.identity.application.port.out.AccountStore;
 import de.anashabib.lyricsync.identity.application.port.out.LoginStore;
 import de.anashabib.lyricsync.identity.application.port.out.PasswordHasher;
@@ -14,6 +15,7 @@ import de.anashabib.lyricsync.identity.application.port.out.TokenIssuer;
 import de.anashabib.lyricsync.identity.domain.model.Account;
 import de.anashabib.lyricsync.identity.domain.model.EmailAddress;
 import de.anashabib.lyricsync.identity.domain.model.Login;
+import de.anashabib.lyricsync.identity.domain.model.enums.MailPurpose;
 import de.anashabib.lyricsync.identity.domain.password.PasswordRule;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -56,6 +58,7 @@ class SignUpService implements SignUpUseCase {
             }
             logins.start(login, refreshToken, now);
             events.publishEvent(new AccountCreated(account.id(), account.emailVerified()));
+            events.publishEvent(MailRequested.now(email.value(), MailPurpose.CONFIRM_EMAIL, now));
         });
         return new SignedIn(account, login, tokens.accessToken(account, now), refreshToken);
     }
@@ -69,7 +72,7 @@ class SignUpService implements SignUpUseCase {
         }
         passwordRule.problemsOf(password, email).forEach(message -> problems.add(new Problem("password", message)));
         if (!problems.isEmpty()) {
-            throw new SignUpRejectedException(problems);
+            throw new FormRejectedException(problems);
         }
         return email;
     }
