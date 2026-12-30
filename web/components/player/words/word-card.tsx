@@ -4,6 +4,7 @@ import { RotateCcw, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { keepTabInside } from "@/lib/focus";
 import { duration, ease, springSoft } from "@/lib/motion";
 import type { Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
@@ -110,14 +111,7 @@ function WordSheet(props: Props) {
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") close();
-    if (event.key !== "Tab") return;
-    // the page behind a modal sheet is out of reach: Tab goes round inside
-    const stops = [...event.currentTarget.querySelectorAll<HTMLElement>("button, a[href]")];
-    const next = event.shiftKey ? stops[0] : stops[stops.length - 1];
-    if (document.activeElement !== next && document.activeElement !== event.currentTarget) return;
-    if (document.activeElement === event.currentTarget && !event.shiftKey) return;
-    event.preventDefault();
-    (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+    keepTabInside(event);
   };
 
   return (

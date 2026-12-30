@@ -4,7 +4,7 @@ import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@
 import { cn } from "@/lib/utils";
 import type { Line, Word } from "@/lib/songs";
 import { wordGroups } from "@/lib/words/words";
-import { WordButton } from "./word-button";
+import { WordButton } from "./words/word-button";
 
 export type LineState = "upcoming" | "active" | "done";
 
@@ -93,7 +93,7 @@ export function LineView({
           )}
           // The karaoke underline is a background on the inline text: when the line wraps, the
           // rows form one strip, so it fills the first row and carries on into the next. Linear,
-          // because it is time; useLineSync sets --line-progress.
+          // because it is time; lyrics-player.tsx sets --line-progress.
           style={
             active
               ? {

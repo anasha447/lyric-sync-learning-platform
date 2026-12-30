@@ -32,7 +32,7 @@ export function SongScreen({ slug }: { slug: string }) {
   return (
     <article className="flex flex-col gap-12">
       <SongHeader song={song} />
-      <LyricsPlayer song={song} />
+      <LyricsPlayer key={song.slug} song={song} />
     </article>
   );
 }

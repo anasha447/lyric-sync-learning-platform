@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-30 — REL-8: One player module
+
+- `SongPlayer` owns the audio element, the loop, the replayed line and the line being sung. It knows nothing about React, so 23 tests run without a browser. Before, three hooks passed refs to each other
+- Audio that can't load: "We couldn't play this song." with "Try again", which goes on at the same place and speed
+- A finger on the timeline no longer stops the auto-scroll, and a jump in the song follows it again
+- The wave eases out over 450 ms on pause. It started again flat before, because its height was lost with every play and pause
+- Tab stays inside the open player sheet, with the same code as the word card
+- A looped last line plays on when the file ends with it
+- `components/player` has the folders `controls` and `words`
+
+**Branch:** `feature/REL-8-player-module`
+
+---
+
 ## 2026-12-30 — REL-7: Load and failure tests
 
 - `deploy/load.sh` measures the production setup with k6 on 4 cores: 1,200 requests a second from memory without an error, 300 from the database. The results and what they mean are in `docs/TRAFFIC.md`

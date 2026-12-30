@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, loopRestartMs, nextSpeed, seekForKey, SPEEDS, spokenTime, timeAtPointer } from "./controls";
+import { formatTime, nextSpeed, seekForKey, SPEEDS, spokenTime, timeAtPointer } from "./controls";
 
 describe("formatTime", () => {
   it("shows minutes and two-digit seconds", () => {
@@ -58,20 +58,5 @@ describe("speeds", () => {
     expect(nextSpeed(1)).toBe(0.85);
     expect(nextSpeed(0.85)).toBe(0.75);
     expect(nextSpeed(0.75)).toBe(1);
-  });
-});
-
-describe("loopRestartMs", () => {
-  const lines = [
-    { startMs: 1_000, endMs: 3_000 },
-    { startMs: 3_000, endMs: 5_000 },
-  ];
-  it("jumps back to the start once the looped line ends", () => {
-    expect(loopRestartMs(lines, 0, 3_000)).toBe(1_000);
-    expect(loopRestartMs(lines, 0, 3_050)).toBe(1_000);
-  });
-  it("does nothing while the line is still playing, or without a loop", () => {
-    expect(loopRestartMs(lines, 0, 2_900)).toBeNull();
-    expect(loopRestartMs(lines, null, 9_000)).toBeNull();
   });
 });

@@ -3,19 +3,21 @@
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { keepTabInside } from "@/lib/focus";
 import { duration, ease } from "@/lib/motion";
-import type { PlayerControls } from "@/lib/player/use-player-controls";
-import { useMediaQuery } from "@/lib/player/use-player-controls";
+import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
 import type { PublicSong } from "@/lib/songs";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { PlayButton } from "./play-button";
-import { PlayerToggles } from "./player-toggles";
+import { PlayerToggles, type Translations } from "./player-toggles";
 import { WaveTimeline } from "./wave-timeline";
 
 type Props = {
   song: PublicSong;
-  audio: HTMLAudioElement | null;
-  controls: PlayerControls;
-  currentLine: number;
+  player: SongPlayer;
+  state: SongPlayerState;
+  onSeek: (seconds: number) => void;
+  translations: Translations | null;
 };
 
 /**
@@ -29,7 +31,6 @@ export function Player(props: Props) {
 }
 
 const blurredDusk = "border-hairline bg-dusk/82 backdrop-blur-[20px]";
-const hasTranslations = (song: PublicSong) => song.lines.some((l) => l.translation && !l.instrumental);
 
 function SongTitle({ song }: { song: PublicSong }) {
   return (
@@ -42,7 +43,7 @@ function SongTitle({ song }: { song: PublicSong }) {
   );
 }
 
-function PlayerBar({ song, audio, controls, currentLine }: Props) {
+function PlayerBar({ song, player, state, onSeek, translations }: Props) {
   return (
     <section
       aria-label="Player"
@@ -50,15 +51,15 @@ function PlayerBar({ song, audio, controls, currentLine }: Props) {
     >
       <SongTitle song={song} />
       <div className="flex min-w-0 items-center gap-4">
-        <PlayButton playing={controls.playing} onToggle={controls.toggle} />
-        <WaveTimeline audio={audio} duration={controls.duration} playing={controls.playing} onSeek={controls.seekTo} />
+        <PlayButton playing={state.playing} onToggle={player.toggle} />
+        <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} />
       </div>
-      <PlayerToggles controls={controls} currentLine={currentLine} hasTranslations={hasTranslations(song)} />
+      <PlayerToggles player={player} state={state} translations={translations} />
     </section>
   );
 }
 
-function MiniPlayer({ song, audio, controls, currentLine }: Props) {
+function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -98,15 +99,15 @@ function MiniPlayer({ song, audio, controls, currentLine }: Props) {
         </button>
         <div className="absolute right-[76px] -bottom-2 left-6 z-20">
           <WaveTimeline
-            audio={audio}
-            duration={controls.duration}
-            playing={controls.playing}
-            onSeek={controls.seekTo}
+            player={player}
+            duration={state.duration}
+            playing={state.playing}
+            onSeek={onSeek}
             size="mini"
           />
         </div>
         <div className="absolute top-1/2 right-2 z-30 -translate-y-1/2">
-          <PlayButton playing={controls.playing} onToggle={controls.toggle} size="mini" />
+          <PlayButton playing={state.playing} onToggle={player.toggle} size="mini" />
         </div>
       </section>
 
@@ -125,7 +126,10 @@ function MiniPlayer({ song, audio, controls, currentLine }: Props) {
               role="dialog"
               aria-modal="true"
               aria-label="Player"
-              onKeyDown={(event) => event.key === "Escape" && close()}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") close();
+                keepTabInside(event);
+              }}
               initial={{ y: "100%" }}
               animate={{ y: 0, transition: { duration: duration.slow, ease: ease.out } }}
               exit={{ y: "100%", transition: { duration: duration.standard, ease: ease.in } }}
@@ -143,12 +147,12 @@ function MiniPlayer({ song, audio, controls, currentLine }: Props) {
               <div className="text-center">
                 <SongTitle song={song} />
               </div>
-              <WaveTimeline audio={audio} duration={controls.duration} playing={controls.playing} onSeek={controls.seekTo} size="sheet" />
+              <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} size="sheet" />
               <div className="flex justify-center">
-                <PlayButton playing={controls.playing} onToggle={controls.toggle} />
+                <PlayButton playing={state.playing} onToggle={player.toggle} />
               </div>
               <div className="flex justify-center">
-                <PlayerToggles controls={controls} currentLine={currentLine} hasTranslations={hasTranslations(song)} />
+                <PlayerToggles player={player} state={state} translations={translations} />
               </div>
             </motion.div>
           </>
