@@ -12,6 +12,7 @@ export function SongCard({ song }: { song: SongSummary }) {
   return (
     <Link
       href={`/songs/${song.slug}`}
+      prefetch={false} // a click asks for the page again anyway, and every page counts (docs/TRAFFIC.md)
       className="group flex flex-col gap-3 rounded-lg border border-hairline bg-plum p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
     >
       <div className="transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1">
