@@ -21,9 +21,11 @@ import java.util.UUID;
 class LearnerService implements LearnerUseCase {
 
     private static final int MAX_GUEST_COMPLETIONS = 1000;
+    private static final int GUEST_SONGS_TO_REVIEW = 10; // more would bury a new learner in cards
 
     private final LearnerStore learners;
     private final PublishedSongs songs;
+    private final ReviewCards reviewCards;
 
     @Override
     public void create(UUID accountId) {
@@ -57,7 +59,9 @@ class LearnerService implements LearnerUseCase {
         Instant now = Instant.now();
         Learner merged = learner.withGuestAnswers(answers, now);
         learners.save(merged);
-        learners.addCompletions(accountId, songs.among(completedSongs), now);
+        var published = songs.among(completedSongs);
+        learners.addCompletions(accountId, published, now);
+        published.stream().limit(GUEST_SONGS_TO_REVIEW).forEach(song -> reviewCards.finished(merged, song, now));
         return merged;
     }
 
@@ -67,7 +71,9 @@ class LearnerService implements LearnerUseCase {
             return false;
         }
         create(accountId);
-        learners.addCompletions(accountId, Set.of(songId), Instant.now());
+        Instant now = Instant.now();
+        learners.addCompletions(accountId, Set.of(songId), now);
+        reviewCards.finished(learners.getToChange(accountId), songId, now);
         return true;
     }
 }

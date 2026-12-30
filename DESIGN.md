@@ -176,7 +176,7 @@ A night palette of plum and violet, with warm pink for sound, amber for levels a
 - **Violet Light** (`#B98AF0`): violet as text and icons: links, the active navigation label, secondary buttons (7.37:1 on `night`, 5.23:1 on `plum`).
 
 ### Secondary
-- **Karaoke** (`#EE1B6C`): the colour of sound. The play button fill, the flowing timeline, the breathing glow while playing, the streak flame. Never as body text; on it, only white icons (3.8:1 passes for icons, not for small text).
+- **Karaoke** (`#EE1B6C`): the colour of sound. The play button fill, the flowing timeline, the breathing glow while playing. Never as body text; on it, only white icons (3.8:1 passes for icons, not for small text).
 - **Amber** (`#FF871F`): CEFR level badges (`night` text on amber, 8.09:1), grammar notes, warnings. Not used for errors.
 
 ### Tertiary
@@ -228,7 +228,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 - **Translation** (Inter 400, 0.9375rem, 1.45): under each lyric line, in `teal-light`.
 - **Long lines get smaller:** a lyric or translation too wide for its row is set smaller until it fits, down to 0.6875rem (about 60 letters on a phone). Only a longer one takes two rows.
 - **Label** (Inter 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
-- **Mono** (JetBrains Mono 500, 0.8125rem, `font-variant-numeric: tabular-nums`): times (`1:24 / 3:05`), counters, review counts, streak numbers.
+- **Mono** (JetBrains Mono 500, 0.8125rem, `font-variant-numeric: tabular-nums`): times (`1:24 / 3:05`), counters, review counts.
 
 ### Named Rules
 **The Steady Numbers Rule.** Any number that changes while you watch (timers, counters) is set in JetBrains Mono with tabular figures, so nothing jumps.
@@ -251,7 +251,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
   - the **account block** at the bottom:
     - display name, or "Guest"
     - level badge
-    - streak with flame
+    - the last seven days
     - daily-goal ring ("12 / 20")
     - "N reviews due"
     - Settings link
@@ -481,7 +481,7 @@ Signing up and logging in never leave the page: a dialog opens over it.
 ### Account block
 Bottom of the sidebar or on Profile. In the sidebar a card with a round picture (the first letter on `violet`), the name, one line, and sign out; closed, only the picture:
 - **Top row:** display name in Title (or "Guest"), with the level badge.
-- **Stats:** the streak (flame icon in `karaoke` with a `mono` number), and a daily-goal **ring** (32 px, `violet` progress on a `hairline` track, "12 / 20" in `mono`).
+- **Stats:** the last seven days as small dots: done filled in `violet`, missed as an outline in `hairline-strong`, today marked; screen readers hear "done" or "missed". Beside them *"Today: 1 song or 3 words"*, or *"Today is done"*.
 - **Reviews:** "N reviews due" as a link.
 - **Guests:** "Guest" and *"Sign up or log in"*, which opens the login popup. On Profile **Sign up** (primary) and **Log in**.
 - **Until the email is confirmed:** a small line, *"Confirm your email"*. On Profile it can be sent again.
@@ -518,16 +518,16 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 
 ## Pages
 
-- **Onboarding** (4 steps): name (optional, "Skip") → level (required) → why German (several, "Skip") → daily time ("Skip"). The last screen says *"Your A2 songs are ready, Anas"* and fades into Home. Answers live in the browser until sign-up.
+- **Onboarding** (3 steps): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready, Anas"* and fades into Home. Answers live in the browser until sign-up.
 - **Home**, **Library** (level tabs plus the grid, filter by completed), **Song**: as in Layout.
 - **Review:**
-  - one card at a time (`plum`); the front shows the word with its article, and the line's audio plays
-  - **Show** reveals meanings and the line with the word highlighted
-  - the grade bar (Again, Hard, Good, Easy) uses label buttons with `mono` intervals beneath
+  - one card at a time (`plum`); the front shows the German word and its line, with a button that plays only this line. **Back** and **Next** beside it move without answering
+  - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
+  - on the back two buttons, **Not yet** and **I know it**, with the day the word comes back beneath in `mono`; then **Undo** in the toast. **Remove this word** is a quiet text button
   - the summary at the end: *"Nice work, Anas: 12 reviewed"*
 - **Vocabulary:** a list of saved words (gender-coloured lemma with its article, meanings, sightings count), search, sort.
 - **Profile / Settings:**
-  - display name, level, daily time, learning reasons, gender colours on or off
+  - display name, level, learning reasons, gender colours on or off
   - playback defaults
   - export data, delete account
 - **Sign up / Log in / Verify email / Reset password:** no pages of their own, but the login popup (see Components). Their addresses, which mails and Google lead to, open it over Home or over the page the learner came from.

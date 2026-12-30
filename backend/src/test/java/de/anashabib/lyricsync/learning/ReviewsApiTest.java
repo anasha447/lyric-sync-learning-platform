@@ -1,0 +1,388 @@
+package de.anashabib.lyricsync.learning;
+
+import com.jayway.jsonpath.JsonPath;
+import de.anashabib.lyricsync.TestcontainersConfiguration;
+import de.anashabib.lyricsync.catalog.PublishedLines;
+import de.anashabib.lyricsync.dictionary.WordMeanings;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+
+import static de.anashabib.lyricsync.TestLogin.as;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.endsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Words that come back: from a finished or saved song to the answer, with a real Postgres. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class ReviewsApiTest {
+
+    private static final String REVIEWS = "/api/reviews/";
+
+    @Autowired MockMvc mockMvc;
+    @Autowired JdbcTemplate jdbc;
+    @MockitoSpyBean WordMeanings meanings;
+    @MockitoSpyBean PublishedLines lines;
+
+    private final UUID anna = UUID.randomUUID();
+    private UUID song;
+    private UUID firstLine;
+    private UUID secondLine;
+    private UUID lost;
+
+    /** "lost" three times, w2 twice, w3 to w7 once; "ist" twice, which nobody needs a card for. */
+    @BeforeEach
+    void aSongWithSevenWords() {
+        song = song("PUBLISHED");
+        firstLine = line(song, 0, "erste Zeile", "first line");
+        secondLine = line(song, 1, "zweite Zeile", null);
+        token(firstLine, 0, "VERB", word("w2"));
+        lost = token(firstLine, 1, "NOUN", word("lost"));
+        for (int i = 3; i <= 7; i++) {
+            token(firstLine, i, "ADJ", word("w" + i));
+        }
+        token(firstLine, 8, "AUX", word("ist"));
+        token(secondLine, 0, "AUX", word("ist"));
+        token(secondLine, 1, "NOUN", word("lost"));
+        token(secondLine, 2, "NOUN", word("lost"));
+        token(secondLine, 3, "VERB", word("w2"));
+    }
+
+    @Test
+    void aFinishedSongBringsItsFiveMostRepeatedWordsOnce() throws Exception {
+        due(anna).andExpect(jsonPath("$.due").value(0));
+        finish(anna, song);
+        finish(anna, song);
+
+        due(anna).andExpect(jsonPath("$.due").value(5))
+                .andExpect(jsonPath("$.cards[*].lemma").value(containsInAnyOrder("lost", "w2", "w3", "w4", "w5")))
+                .andExpect(jsonPath("$.cards[?(@.saved == true)]").isEmpty());
+    }
+
+    @Test
+    void aCardHasEverythingForBothSides() throws Exception {
+        save(anna, lost);
+
+        due(anna).andExpect(jsonPath("$.due").value(1))
+                .andExpect(jsonPath("$.cards[0].lemma").value("lost"))
+                .andExpect(jsonPath("$.cards[0].meanings[0]").value("meaning"))
+                .andExpect(jsonPath("$.cards[0].saved").value(true))
+                .andExpect(jsonPath("$.cards[0].daysIfKnown").value(3))
+                .andExpect(jsonPath("$.cards[0].line.songSlug").value("test-" + song))
+                .andExpect(jsonPath("$.cards[0].line.text").value("erste Zeile"))
+                .andExpect(jsonPath("$.cards[0].line.translation").value("first line"))
+                .andExpect(jsonPath("$.cards[0].line.startMs").value(0))
+                .andExpect(jsonPath("$.cards[0].line.endMs").value(1500))
+                .andExpect(jsonPath("$.cards[0].line.audioUrl").value(endsWith("/audio/" + song + ".mp3")))
+                .andExpect(jsonPath("$.cards[0].line.words.length()").value(1))
+                .andExpect(jsonPath("$.cards[0].line.words[0].start").value(5))
+                .andExpect(jsonPath("$.cards[0].line.words[0].end").value(9));
+    }
+
+    @Test
+    void oneSavedWordGetsFourMore() throws Exception {
+        save(anna, lost);
+        finish(anna, song);
+
+        due(anna).andExpect(jsonPath("$.due").value(5))
+                .andExpect(jsonPath("$.cards[?(@.saved == true)].lemma").value("lost"));
+    }
+
+    @Test
+    void twoSavedWordsAreEnough() throws Exception {
+        UUID w7 = tokenOf("w7");
+        save(anna, lost);
+        save(anna, w7);
+        finish(anna, song);
+
+        due(anna).andExpect(jsonPath("$.cards[*].lemma").value(containsInAnyOrder("lost", "w7")));
+    }
+
+    @Test
+    void savingLaterReplacesTheWordsWePickedButKeepsAnsweredOnes() throws Exception {
+        finish(anna, song);
+        answer(anna, card(anna, "w3"), false);
+        save(anna, lost);
+        due(anna).andExpect(jsonPath("$.due").value(4)); // one saved word isn't enough
+        save(anna, tokenOf("w7"));
+
+        due(anna).andExpect(jsonPath("$.cards[*].lemma").value(containsInAnyOrder("lost", "w7")));
+        daysPass(anna, 1);
+        due(anna).andExpect(jsonPath("$.cards[*].lemma").value(containsInAnyOrder("lost", "w7", "w3")));
+    }
+
+    @Test
+    void aKnownWordTakesLongerBreaksUntilItIsLearned() throws Exception {
+        save(anna, lost);
+        String card = card(anna, "lost");
+        for (int days : new int[]{3, 7, 14, 30}) {
+            answer(anna, card, true).andExpect(status().isOk()).andExpect(jsonPath("$.learned").value(false));
+            due(anna).andExpect(jsonPath("$.due").value(0));
+            daysPass(anna, days - 1);
+            due(anna).andExpect(jsonPath("$.due").value(0));
+            daysPass(anna, 1);
+            due(anna).andExpect(jsonPath("$.due").value(1));
+        }
+        due(anna).andExpect(jsonPath("$.cards[0].daysIfKnown").isEmpty());
+
+        answer(anna, card, true).andExpect(jsonPath("$.learned").value(true)).andExpect(jsonPath("$.dueOn").isEmpty());
+        daysPass(anna, 1);
+        save(anna, lost);
+        due(anna).andExpect(jsonPath("$.due").value(0));
+    }
+
+    @Test
+    void theLastAnswerCanBeUndoneOnce() throws Exception {
+        save(anna, lost);
+        String card = card(anna, "lost");
+        answer(anna, card, true);
+
+        undo(anna, card).andExpect(status().isNoContent());
+        undo(anna, card).andExpect(status().isNotFound());
+        due(anna).andExpect(jsonPath("$.due").value(1)).andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
+        answer(anna, card, false).andExpect(status().isOk());
+        daysPass(anna, 1);
+        undo(anna, card).andExpect(status().isNotFound()); // yesterday's answer stays
+    }
+
+    @Test
+    void aLearnedWordCanBeUndoneToo() throws Exception {
+        save(anna, lost);
+        String card = card(anna, "lost");
+        jdbc.update("UPDATE learning.review_card SET known_in_a_row = 4 WHERE id = ?::uuid", card);
+        answer(anna, card, true).andExpect(jsonPath("$.learned").value(true));
+
+        undo(anna, card).andExpect(status().isNoContent());
+        due(anna).andExpect(jsonPath("$.due").value(1));
+    }
+
+    @Test
+    void aRemovedWordComesBackOnlyBySavingItAgain() throws Exception {
+        finish(anna, song);
+        String card = card(anna, "lost");
+        remove(anna, card).andExpect(status().isNoContent());
+        remove(anna, card).andExpect(status().isNotFound());
+        answer(anna, card, true).andExpect(status().isNotFound());
+        finish(anna, song);
+        due(anna).andExpect(jsonPath("$.due").value(4));
+
+        save(anna, lost);
+        due(anna).andExpect(jsonPath("$.due").value(5));
+    }
+
+    @Test
+    void deletingASavedWordTakesItsCardAway() throws Exception {
+        String saved = JsonPath.read(save(anna, lost).andReturn().getResponse().getContentAsString(), "$.word.id");
+        mockMvc.perform(delete("/api/vocab/" + saved).with(as(anna, "MEMBER"))).andExpect(status().isNoContent());
+
+        due(anna).andExpect(jsonPath("$.due").value(0));
+    }
+
+    @Test
+    void aWordFromTwoSongsIsOneCardAndItsLinesTakeTurns() throws Exception {
+        save(anna, lost);
+        UUID other = song("PUBLISHED");
+        save(anna, token(line(other, 0, "andere Zeile", null), 1, "NOUN", word("lost")));
+
+        due(anna).andExpect(jsonPath("$.due").value(1)).andExpect(jsonPath("$.cards[0].line.text").value("andere Zeile"));
+        answer(anna, card(anna, "lost"), false);
+        daysPass(anna, 1);
+        due(anna).andExpect(jsonPath("$.cards[0].line.text").value("erste Zeile"));
+    }
+
+    @Test
+    void nothingFromAnUnpublishedSong() throws Exception {
+        finish(anna, song);
+        jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", song);
+
+        due(anna).andExpect(jsonPath("$.due").value(0)).andExpect(jsonPath("$.cards").isEmpty());
+    }
+
+    @Test
+    void theDayFollowsTheLearnersTimezone() throws Exception {
+        save(anna, lost);
+        String card = card(anna, "lost");
+        // the two ends of the world never share a day for long: 26 hours lie between them
+        jdbc.update("UPDATE learning.learner SET timezone = 'Pacific/Kiritimati' WHERE account_id = ?", anna);
+        answer(anna, card, false);
+        LocalDate there = LocalDate.now(ZoneId.of("Pacific/Kiritimati"));
+        assertThat(dueOn(card)).isEqualTo(there.plusDays(1));
+
+        jdbc.update("UPDATE learning.learner SET timezone = 'Etc/GMT+12' WHERE account_id = ?", anna);
+        jdbc.update("UPDATE learning.review_card SET due_on = ? WHERE id = ?::uuid", there, card);
+        due(anna).andExpect(jsonPath("$.due").value(0));
+    }
+
+    @Test
+    void aDoubleClickCountsOnce() throws Exception {
+        save(anna, lost);
+        String card = card(anna, "lost");
+        Callable<String> click = () -> answer(anna, card, true).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        try (var threads = Executors.newFixedThreadPool(6)) {
+            var answers = threads.invokeAll(Collections.nCopies(12, click)).stream().map(done -> done.resultNow()).distinct().toList();
+            assertThat(answers).hasSize(1);
+        }
+
+        assertThat(jdbc.queryForObject("SELECT known_in_a_row FROM learning.review_card WHERE id = ?::uuid", Integer.class, card)).isEqualTo(1);
+    }
+
+    @Test
+    void finishingTwiceAtTheSameMomentBringsFiveWords() throws Exception {
+        Callable<Integer> click = () -> finish(anna, song).andReturn().getResponse().getStatus();
+        try (var threads = Executors.newFixedThreadPool(4)) {
+            assertThat(threads.invokeAll(Collections.nCopies(8, click)).stream().map(done -> done.resultNow()).toList()).containsOnly(204);
+        }
+
+        due(anna).andExpect(jsonPath("$.due").value(5));
+    }
+
+    @Test
+    void theSongsOfAGuestBringWordsToo() throws Exception {
+        mockMvc.perform(post("/api/me/guest-import").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"completedSongs\": [\"" + song + "\"]}").with(as(anna, "MEMBER"))).andExpect(status().isOk());
+
+        due(anna).andExpect(jsonPath("$.due").value(5));
+    }
+
+    @Test
+    void nobodyReachesSomebodyElsesCards() throws Exception {
+        save(anna, lost);
+        String card = card(anna, "lost");
+        UUID ben = UUID.randomUUID();
+        answer(ben, card, true).andExpect(status().isNotFound());
+        remove(ben, card).andExpect(status().isNotFound());
+        answer(anna, card, true);
+        undo(ben, card).andExpect(status().isNotFound());
+        due(ben).andExpect(jsonPath("$.due").value(0));
+
+        mockMvc.perform(get(REVIEWS + "due")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(REVIEWS + card + "/answer").contentType(MediaType.APPLICATION_JSON).content("{}").with(as(anna, "MEMBER")))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void manyCardsNeedAsManyQueriesAsOneAndALimitStillCountsAll() throws Exception {
+        finish(anna, song);
+        clearInvocations(meanings, lines);
+
+        mockMvc.perform(get(REVIEWS + "due?limit=2").with(as(anna, "MEMBER")))
+                .andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.cards.length()").value(2));
+
+        verify(meanings, times(1)).of(any());
+        verify(lines, times(1)).clips(any());
+    }
+
+    private ResultActions due(UUID account) throws Exception {
+        return mockMvc.perform(get(REVIEWS + "due").with(as(account, "MEMBER"))).andExpect(status().isOk());
+    }
+
+    private String card(UUID account, String lemma) throws Exception {
+        List<String> ids = JsonPath.read(due(account).andReturn().getResponse().getContentAsString(), "$.cards[?(@.lemma == '" + lemma + "')].id");
+        return ids.getFirst();
+    }
+
+    private ResultActions answer(UUID account, String card, boolean known) throws Exception {
+        return mockMvc.perform(post(REVIEWS + card + "/answer").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"known\": " + known + "}").with(as(account, "MEMBER")));
+    }
+
+    private ResultActions undo(UUID account, String card) throws Exception {
+        return mockMvc.perform(delete(REVIEWS + card + "/answer").with(as(account, "MEMBER")));
+    }
+
+    private ResultActions remove(UUID account, String card) throws Exception {
+        return mockMvc.perform(delete(REVIEWS + card).with(as(account, "MEMBER")));
+    }
+
+    private ResultActions finish(UUID account, UUID songId) throws Exception {
+        return mockMvc.perform(post("/api/progress/songs/" + songId + "/complete").with(as(account, "MEMBER"))).andExpect(status().isNoContent());
+    }
+
+    private ResultActions save(UUID account, UUID token) throws Exception {
+        return mockMvc.perform(post("/api/vocab").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tokenId\": \"" + token + "\"}").with(as(account, "MEMBER"))).andExpect(status().is2xxSuccessful());
+    }
+
+    /** Moves everything that happened into the past instead of the clock into the future. */
+    private void daysPass(UUID account, int days) {
+        jdbc.update("""
+                UPDATE learning.review_log SET day = day - ?, due_before = due_before - ?
+                WHERE card_id IN (SELECT id FROM learning.review_card WHERE learner_id = ?)
+                """, days, days, account);
+        jdbc.update("UPDATE learning.review_card SET due_on = due_on - ? WHERE learner_id = ?", days, account);
+    }
+
+    private LocalDate dueOn(String card) {
+        return jdbc.queryForObject("SELECT due_on FROM learning.review_card WHERE id = ?::uuid", LocalDate.class, card);
+    }
+
+    private UUID tokenOf(String lemma) {
+        return jdbc.queryForObject("SELECT id FROM catalog.token WHERE line_id = ? AND dictionary_entry_id = ?", UUID.class, firstLine, word(lemma));
+    }
+
+    /** Always the same type, because the song decides here what is worth a card. */
+    private UUID word(String lemma) {
+        return jdbc.queryForObject("""
+                INSERT INTO dictionary.dictionary_entry (lemma, part_of_speech, gender, meanings, source)
+                VALUES (?, 'VERB', NULL, ARRAY['meaning'], 'manual')
+                ON CONFLICT ON CONSTRAINT dictionary_entry_identity DO UPDATE SET meanings = excluded.meanings
+                RETURNING id
+                """, UUID.class, lemma);
+    }
+
+    private UUID song(String status) {
+        UUID artist = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO catalog.artist (id, name) VALUES (?, ?)", artist, "Testchor " + artist);
+        jdbc.update("""
+                INSERT INTO catalog.song (id, slug, title, artist_id, language_code, cefr_level, duration_ms, status, license_type, license_note, audio_key, published_at)
+                VALUES (?, ?, 'Test', ?, 'de', 'A1', 8000, ?, 'own_recording', 'Silence.', ?, CASE WHEN ? = 'PUBLISHED' THEN now() END)
+                """, id, "test-" + id, artist, status, "audio/" + id + ".mp3", status);
+        return id;
+    }
+
+    private UUID line(UUID songId, int index, String text, String translation) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO catalog.song_line (id, song_id, line_index, raw_text, start_ms, end_ms, contextual_translation)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, id, songId, index, text, index * 2000, index * 2000 + 1500, translation);
+        return id;
+    }
+
+    private UUID token(UUID lineId, int index, String type, UUID entryId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO catalog.token (id, line_id, token_index, surface, lemma, part_of_speech, morph, char_start, char_end, dictionary_entry_id, match_status)
+                VALUES (?, ?, ?, 'Wort', 'Wort', ?, '{}', ?, ?, ?, 'MATCHED')
+                """, id, lineId, index, type, index * 5, index * 5 + 4, entryId);
+        return id;
+    }
+}

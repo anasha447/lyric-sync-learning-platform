@@ -45,7 +45,7 @@ Making a song visible in the library. Needs a level and no unmatched tokens.
 
 **Level**:
 The CEFR difficulty of a song, or the level a learner studies at: A1, A2, B1 or B2.
-_Avoid_: Difficulty, grade (a grade is a review rating)
+_Avoid_: Difficulty, grade
 
 **License**:
 The legal basis for showing a song: public domain or CC0, CC BY, CC BY-SA, own recording, or written permission.
@@ -95,7 +95,7 @@ One sign-in of an account in one browser. It ends by signing out, or after 25 da
 _Avoid_: Session, token family
 
 **Learner**:
-The learning side of an account: display name, level, learning reasons, daily goal, timezone, saved words and progress.
+The learning side of an account: display name, level, learning reasons, timezone, saved words and progress.
 _Avoid_: User, student
 
 **Display name**:
@@ -103,7 +103,7 @@ The optional name a learner wants to be called, used to greet them.
 _Avoid_: Username (logins use email; there are no usernames)
 
 **Onboarding**:
-The four questions on a first visit that set up a guest or learner: display name, level, learning reasons and daily goal.
+The three questions on a first visit that set up a guest or learner: display name, level and learning reasons.
 
 **Learning reason**:
 One of the reasons a learner gave for learning German; a learner can have several.
@@ -145,20 +145,20 @@ _Avoid_: Vocab item, card, flashcard
 One line of a song a saved word was saved from. A saved word collects sightings, one per line.
 
 **Review**:
-One rating of a saved word, replaying the line of one of its sightings.
-_Avoid_: Card (UI only), quiz
+One answer to a review card: "I know it" or "Not yet".
+_Avoid_: Quiz, grade
 
-**Grade**:
-The learner's rating in a review: Again, Hard, Good or Easy.
+**Review card**:
+A word that comes back, with a line it was heard in: a saved word, or one picked from a song the learner finished.
 
 **Due**:
-A saved word whose next review time has passed.
+A review card whose day has come.
 
 **Completion**:
 A learner played a song to its end at least once.
 
 **Daily goal**:
-The number of reviews a learner aims for each day, chosen during onboarding as minutes per day (5, 10, 15 or 20 minutes for 10, 20, 30 or 40 reviews).
+What makes a day done: one finished song or three reviewed words.
 
-**Streak**:
-Consecutive days, in the learner's timezone, on which the daily goal was met, or everything due was reviewed and a song was completed.
+**Learned**:
+A word the learner knew five times in a row. It no longer comes back.

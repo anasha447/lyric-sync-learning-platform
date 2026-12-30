@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +40,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean SavedWordsUseCase savedWords;
+    @MockitoBean ReviewsUseCase reviews;
 
     @Test
     void nobodyGetsInAndTheAnswerSaysToTryAgain() throws Exception {

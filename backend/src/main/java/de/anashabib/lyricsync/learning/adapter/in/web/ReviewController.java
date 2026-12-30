@@ -1,0 +1,67 @@
+package de.anashabib.lyricsync.learning.adapter.in.web;
+
+import de.anashabib.lyricsync.learning.adapter.in.web.dto.AnswerRequest;
+import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
+import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
+import java.util.UUID;
+
+/** One's own words to review. The account always comes from the login token, never from the request. */
+@RestController
+@RequestMapping("/api/reviews")
+@RequiredArgsConstructor
+class ReviewController {
+
+    private static final int MAX_CARDS = 100;
+
+    private final ReviewsUseCase reviews;
+
+    @GetMapping("/due")
+    DueReviews due(Principal account, @RequestParam(defaultValue = "20") int limit) {
+        return reviews.due(idOf(account), Math.clamp(limit, 1, MAX_CARDS));
+    }
+
+    @PostMapping("/{id}/answer")
+    ReviewResult answer(Principal account, @PathVariable UUID id, @Valid @RequestBody AnswerRequest request) {
+        return reviews.answer(idOf(account), id, request.known()).orElseThrow(() -> notFound("You have no word to review with id " + id));
+    }
+
+    @DeleteMapping("/{id}/answer")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void undo(Principal account, @PathVariable UUID id) {
+        if (!reviews.undo(idOf(account), id)) {
+            throw notFound("You didn't answer a word with id " + id + " today");
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void remove(Principal account, @PathVariable UUID id) {
+        if (!reviews.remove(idOf(account), id)) {
+            throw notFound("You have no word to review with id " + id);
+        }
+    }
+
+    private static ResponseStatusException notFound(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
+    }
+
+    private static UUID idOf(Principal account) {
+        return UUID.fromString(account.getName()); // the subject of the token
+    }
+}

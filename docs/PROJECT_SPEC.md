@@ -45,12 +45,12 @@ English (UI and translations) → German. The data model leaves room for more pa
 | F4 | **Loop line + slow speed** | Loop the current line; speeds 1× / 0.85× / 0.75× with pitch preserved. |
 | F5 | **Separable verbs** | In "Ich **rufe** dich **an**", either part highlights its *partner token* and shows **anrufen**. |
 | F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (the line it was heard in). Saving the same word from another song adds a sighting. |
-| F7 | **Review with song audio** | FSRS-scheduled *reviews*; each one replays the line of one of the word's sightings, rotating between them. |
+| F7 | **Review with song audio** | Cards with the German word and its line; a click turns them. "I know it" or "Not yet" decides when a word comes back (section 5.3). Words come from what the learner saved, or from the songs they finished. |
 | F8 | **Line translation on request** | Per line, or for the whole song. |
 | F9 | **Levels and onboarding** | Library tabs A1–B2. A four-step *onboarding* on the first visit asks for a *display name* (optional), the level, *learning reasons* and daily minutes. |
 | F10 | **Admin ingestion + review** | Upload audio + `.lrc`, preview the sync, the pipeline analyses the song, the admin fixes *unmatched* tokens and edits translations, then publishes. |
 | F11 | **Guest mode** | Play songs, read line translations and make 5 *word lookups* a day without an account (the *guest lookup limit*). Sign-up is asked for when saving a word or past the limit. |
-| F12 | **Streak + daily goal** | Daily review goal chosen as minutes per day (5/10/15/20 → 10/20/30/40 reviews; default 10) and a streak counter (section 5.3). |
+| F12 | **Daily goal + last 7 days** | A day is done with one finished song or three reviewed words. The last seven days are shown; a missed day is only shown as missed (section 5.3). |
 | F13 | **Privacy controls** | Self-service account deletion and JSON data export; Impressum and Datenschutzerklärung pages. |
 
 ### Out of scope for the MVP
@@ -74,7 +74,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 ### 5.1 First visit (guest) and sign-up
 ```
 Landing → "Start listening" → Onboarding (stored in the browser):
-   name (optional) → level → why German (several, optional) → daily minutes (optional)
+   name (optional) → level → why German (several, optional)
 → Home: "Welcome, Anas" + songs for that level → play songs, look up 5 words a day (no account needed)
 → "Save to review", or a lookup past the limit → Sign up (Google, or email + password; name prefilled) or Log in → email verification mail sent (not for Google)
 → onboarding answers + completions are merged into the new learner → the pending save completes
@@ -90,18 +90,35 @@ Library → song card → Song page
        ├─ "Replay line"     → plays the current line once
        └─ close             → audio resumes (unless "stay paused" is on)
   → Loop line / change speed / toggle translation
-  → Song ends → completion recorded → "You saved 6 words. Review now?"
+  → Song ends → completion recorded → "5 words from this song are ready. Review now?"
 ```
 
 ### 5.3 Review
 ```
 Nav badge "12 due" → /review
-  → Front: word with article ("das Herz") + the sighting's line audio plays
-  → "Show" → back: meanings + the line, word highlighted
-  → Grade: Again / Hard / Good / Easy → FSRS sets the next due time
-  → Session summary + streak
+  → Front: the German word + the line it was heard in, ▶ plays only this line; Back / Next move without answering
+  → Click → the card turns: translation, gender, plural or verb forms, the translated line
+  → "Not yet" / "I know it" → the card leaves; Undo; "Remove this word"
+  → Session summary + today's goal
 ```
-A day counts toward the *streak* (learner's timezone) when the daily goal is met, or when everything due was reviewed and at least one song was completed. No streak freezes in the MVP.
+**Which words.** A song the learner finished gives cards once:
+
+| Saved from this song | Cards |
+|---|---|
+| 2 words or more | only the saved ones |
+| 1 word | that word and 4 from the song |
+| none | 5 from the song |
+
+- Picked words are nouns, verbs and adjectives, those the song repeats most first. Helping verbs ("sein", "haben") are left out.
+- A saved word has a card at once, also without finishing the song. With the second saved word, picked words of that song that nobody answered disappear.
+- A word is one card, however many songs it comes from. Its lines take turns.
+- A removed word comes back only by saving it again. Words of an unpublished song wait until it is published again.
+
+**When.** "Not yet": tomorrow, and the word starts again. "I know it": after 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. Days follow the learner's timezone. The answer of the same day can be undone.
+
+**Daily goal.** A day is *done* when the learner finished a song (also one they know already) or reviewed three words. The app shows the last seven days, each done or missed. There is no streak, so a missed day costs nothing.
+
+**Every three days** the learner sees how many words they knew, how many not yet, and how many are learned.
 
 ### 5.4 Admin: add a song
 ```
@@ -135,7 +152,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 | `/songs/[slug]` | Player + lyrics |
 | `/review` | Review session |
 | `/vocabulary` | Saved words (search, delete) |
-| `/settings` | Display name, level, learning reasons, daily goal, timezone, playback defaults, gender colours, export, delete account |
+| `/settings` | Display name, level, learning reasons, timezone, playback defaults, gender colours, export, delete account |
 | `/impressum`, `/datenschutz` | Legal pages |
 | `/admin/songs`, `/admin/songs/new`, `/admin/songs/[id]/tokens` | Admin |
 
@@ -144,7 +161,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 - `LyricLine`: active / past / upcoming states, optional translation row.
 - `WordToken`: a `<button>` per token (touch, mouse, keyboard); gender colour; highlights its partner.
 - `WordCard`: Popover at ≥ 768 px, Vaul bottom sheet below.
-- `PlayerControls` with `PlayButton` (morphing) and `WaveTimeline`, `LevelTabs`, `SongCard`, `Cover` (uploaded or generated), `OptionCard`, `AccountBlock`, `ReviewCard`, `ReviewRatingBar`, `StreakBadge`.
+- `PlayerControls` with `PlayButton` (morphing) and `WaveTimeline`, `LevelTabs`, `SongCard`, `Cover` (uploaded or generated), `OptionCard`, `AccountBlock`, `ReviewCard`, `WeekView`.
 
 ### 6.4 Player behaviour
 - **Sync:** read `audio.currentTime` in `requestAnimationFrame` and find the active line by binary search over start times.
@@ -160,7 +177,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 Three colours that pass WCAG AA on the background. Only nouns are coloured; plurals use their singular's gender. The legend is at the top of the song page; the colours can be turned off in settings.
 
 ### 6.6 Guest data
-Onboarding answers (display name, level, learning reasons, daily goal), completions, a pending save, the hints already seen and today's word lookup count live in `localStorage`. On sign-up the web app sends them once to the backend to merge, then clears them. Guests have no server-side data.
+Onboarding answers (display name, level, learning reasons), completions, a pending save, the hints already seen and today's word lookup count live in `localStorage`. On sign-up the web app sends them once to the backend to merge, then clears them. Guests have no server-side data.
 
 ### 6.7 Learning features (planned)
 Built in this order. Fill the gap and Grammar focus are switched on by the learner and are off by default.
@@ -237,15 +254,16 @@ POST /api/admin/songs (multipart)
 | `DELETE /api/auth/account` | identity | Emits `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
-| `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, daily goal, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
+| `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/me/export` | backend | GDPR JSON export |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
 | `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
-| `GET /api/reviews/due?limit=20` | backend | With the sighting's clip times |
-| `POST /api/reviews/{savedWordId}/grade` | backend | `{ grade: AGAIN \| HARD \| GOOD \| EASY }` |
+| `GET /api/reviews/due?limit=20` | backend | `due` (how many wait today) and `cards`: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it |
+| `POST`, `DELETE /api/reviews/{id}/answer` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
+| `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
-| `GET /api/me/streak` | backend | |
+| `GET /api/me/week` | backend | Today's goal, the last seven days, and the summary of the last three days |
 | `POST /api/admin/songs`, `GET /api/admin/songs` | backend | ADMIN |
 | `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED |
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
@@ -291,7 +309,7 @@ Details and reasons: [ADR-0011](adr/0011-caching-strategy.md).
 | Audio | Browser + Cloudflare CDN: public URL `audio/<sha256>.mp3`, `Cache-Control: public, max-age=31536000, immutable` | Forever (a new upload is a new URL) |
 | Published song JSON, library pages | Browser (TanStack Query, `ETag` revalidation), Cloudflare (1 day, and up to 7 days old while the server is down), backend Caffeine | The song is republished, re-analysed or unpublished, or the dictionary is imported again |
 | Frequent dictionary forms (ingestion) | Backend Caffeine | Size limit |
-| Learner data (reviews, saved words, streak, settings) | Browser memory only; server sends `Cache-Control: private, no-store` | Every change the learner makes |
+| Learner data (reviews, saved words, the week, settings) | Browser memory only; server sends `Cache-Control: private, no-store` | Every change the learner makes |
 
 Browsers get `max-age=60, stale-while-revalidate=600`; Cloudflare gets its own, longer time and deletes its copy when we tell it to.
 
@@ -347,13 +365,13 @@ The admin sees which songs work and which words and lines are hard. We count son
 - `dictionary_form` (form, entry_id, tags)
 
 **learning**
-- `learner` (account_id, display_name (optional, ≤ 30), cefr_level (empty until chosen), learning_reasons (set of MOVING, WORK, STUDIES, CULTURE), daily_goal, timezone, playback_speed, gender_colours, hints_seen (set, e.g. `press-and-hold`), created_at, guest_imported_at)
+- `learner` (account_id, display_name (optional, ≤ 30), cefr_level (empty until chosen), learning_reasons (set of MOVING, WORK, STUDIES, CULTURE), timezone, playback_speed, gender_colours, hints_seen (set, e.g. `press-and-hold`), created_at, guest_imported_at)
 - `saved_word` (id, learner_id, dictionary_entry_id, created_at) — unique (learner_id, dictionary_entry_id)
 - `sighting` (saved_word_id, line_id, song_id, created_at) — one per word and line. No token: a new analysis gives tokens new ids, and the words to highlight are the tokens of the line with the same entry
-- `review_state` (saved_word_id, due_at, stability, difficulty, state, reps, lapses, last_reviewed_at)
-- `review_log` (id, saved_word_id, grade, reviewed_at, elapsed_days, scheduled_days)
+- `review_card` (id, learner_id, dictionary_entry_id, known_in_a_row, due_on (empty = learned), song_id and line_id (only for picked words), created_at, removed_at) — unique (learner_id, dictionary_entry_id)
+- `review_log` (card_id, day, known, known_before, due_before, reviewed_at) — one answer per card and day
 - `song_completion` (learner_id, song_id, completed_at)
-- `streak_day` (learner_id, day, reviews_done, goal_met)
+- `song_day` (learner_id, day): a day on which the learner finished a song
 
 **identity**
 - `account` (id, email, password_hash (empty for Google-only accounts), google_id (Google's permanent id, unique, optional), role, email_verified_at, created_at)
@@ -417,10 +435,10 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **4 · NLP and dictionary** (done) | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
 | **Reliability** (done) | Caching, rate limits, circuit breakers, publishing, the fixes from the code review and the production setup ([plan](RELIABILITY_PLAN.md)) |
 | **5 · Accounts** (done) | identity-service, Google login, learner profile, guest merge, the login popup |
-| **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), FSRS reviews (BE-5.5), streak (BE-5.8) |
+| **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), reviews (BE-5.5), daily goal and the last 7 days (BE-5.8) |
 | **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5) |
 | **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
-| **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), streak (FE-5.8), Fill the gap (LRN-2) |
+| **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap (LRN-2) |
 | **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
 | **Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 
