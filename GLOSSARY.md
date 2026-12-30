@@ -90,6 +90,10 @@ Whether a token is linked to a dictionary entry (Matched) or still needs an admi
 A person's login identity: an email address, a role, and one or both ways to sign in (password, Google).
 _Avoid_: User (ambiguous), profile
 
+**Login**:
+One sign-in of an account in one browser. It ends by signing out, or after 25 days without a visit.
+_Avoid_: Session, token family
+
 **Learner**:
 The learning side of an account: display name, level, learning reasons, daily goal, timezone, saved words and progress.
 _Avoid_: User, student

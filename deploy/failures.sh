@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # What visitors notice when something breaks: DeepL and R2 that never answer, and a backend that is off.
 # Uses a throwaway copy of the production setup (test/stack.sh).
-#   BACKEND_TAG=main NLP_TAG=main deploy/failures.sh
+#   BACKEND_TAG=main NLP_TAG=main IDENTITY_TAG=main deploy/failures.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 

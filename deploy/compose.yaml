@@ -114,6 +114,40 @@ services:
       retries: 12
       start_period: 20s
 
+  identity:
+    <<: *service
+    mem_limit: 512m
+    memswap_limit: 512m
+    stop_grace_period: 45s
+    image: ghcr.io/anasha447/lyricsync-identity:${IDENTITY_TAG:?}
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/lyricsync
+      DB_USER: lyricsync_identity
+      DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      DB_OWNER_USER: lyricsync
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      APP_ORIGINS: ${PUBLIC_ORIGIN:?}
+      TOKEN_SIGNING_KEY: ${TOKEN_SIGNING_KEY:?}
+      TOKEN_PREVIOUS_KEY: ${TOKEN_PREVIOUS_KEY:-}
+      SPRINGDOC_APIDOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGERUI_ENABLED: "false"
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    networks: [edge, data, queue]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   nlp:
     <<: *service
     mem_limit: 1g

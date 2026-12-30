@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the production setup with throwaway secrets and tries what matters: missing secrets, closed doors,
 # a crash, a backup and a restore. Uses its own names, so it can't touch the live or the local stack.
-#   BACKEND_TAG=main NLP_TAG=main deploy/test.sh
+#   BACKEND_TAG=main NLP_TAG=main IDENTITY_TAG=main deploy/test.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -23,12 +23,12 @@ dc up -d --wait --quiet-pull
 for id in $(dc ps -q); do
   docker inspect "$id" --format '{{.Name}} {{.HostConfig.RestartPolicy.Name}} {{index .HostConfig.LogConfig.Config "max-size"}} ports={{len .HostConfig.PortBindings}}'
 done | tee "$work/containers"
-[ "$(grep -c ' unless-stopped 10m ports=0$' "$work/containers")" = 6 ] || fail "a container has no restart, no log limit or an open port"
-ok "all six containers restart, limit their logs and open no port"
+[ "$(grep -c ' unless-stopped 10m ports=0$' "$work/containers")" = 7 ] || fail "a container has no restart, no log limit or an open port"
+ok "all seven containers restart, limit their logs and open no port"
 
 status() { dc exec -T traefik wget -S -qO /dev/null "http://localhost$1" 2>&1 | awk '/HTTP\//{print $2; exit}'; }
 [ "$(status /api/songs)" = 200 ] || fail "/api/songs doesn't answer"
-for path in /api/admin/songs /v3/api-docs /swagger-ui/index.html /actuator/health /media/x; do
+for path in /api/admin/songs /.well-known/jwks.json /v3/api-docs /swagger-ui/index.html /actuator/health /media/x; do
   [ "$(status $path)" = 404 ] || fail "$path is reachable"
 done
 dc exec -T backend wget -qO /dev/null http://localhost:8080/v3/api-docs 2>/dev/null && fail "the API docs are on"
@@ -36,7 +36,7 @@ ok "only the public API is reachable, and Swagger is off"
 
 limits=$(for id in $(dc ps -q); do docker inspect "$id" --format '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}'; done)
 awk '$1 == 0 || $1 != $2 {bad = 1} {sum += $1} END {print "all limits together:", sum / 1048576, "MB"; exit bad || sum > 6 * 1024 ^ 3}' <<< "$limits" \
-  || fail "a container has no memory limit, or together they leave no room for the identity-service"
+  || fail "a container has no memory limit, or together they need too much"
 ok "every container has a memory limit, and 2 GB stay free on a server with 8 GB"
 
 # 400 requests at once from one address in the network "edge"; prints how many were refused.
@@ -57,6 +57,28 @@ limited "$(burst $tunnel '198.51.100.N, 203.0.113.9')" "a faked address helps a 
 limited "$(burst $tunnel '2001:db8:1:2::N')" "many addresses of one IPv6 network help a visitor"
 limited "$(burst $edge.9 '198.51.100.N')" "the header is trusted from another container than the tunnel"
 ok "faked and changing addresses don't help"
+
+learner_password="Linde-$(secret)-42"
+# signs up or logs in through Traefik and prints the status: path, Origin, email address
+account() {
+  dc exec -T traefik wget -S -qO /dev/null --header "Origin: $2" --header "Content-Type: application/json" \
+    --post-data "{\"email\": \"$3\", \"password\": \"$learner_password\"}" "http://localhost/api/auth/$1" > "$work/account" 2>&1 || true
+  awk '/HTTP\//{print $2; exit}' "$work/account"
+}
+[ "$(account signup https://lyricsync.test anna@example.com)" = 201 ] || fail "sign-up doesn't work"
+[ "$(grep -ic 'set-cookie:.*secure; httponly' "$work/account")" = 2 ] || fail "the cookies aren't protected: $(cat "$work/account")"
+[ "$(account signup https://evil.example ben@example.com)" = 403 ] || fail "another website can sign people up"
+for _ in 1 2 3 4 5; do
+  [ "$(account login https://lyricsync.test anna@example.com)" = 200 ] || fail "logging in doesn't work: $(cat "$work/account")"
+done
+dc run --rm -T identity --make-admin=anna@example.com --spring.main.web-application-type=none >/dev/null
+[ "$(sql "SELECT role FROM identity.account")" = ADMIN ] || fail "the command didn't make an admin"
+for _ in $(seq 20); do [ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name messages | awk '$1 == "learning.account-created" {print $2}')" = 1 ] && break; sleep 1; done
+[ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name messages | awk '$1 == "learning.account-created" {print $2}')" = 1 ] || fail "nobody was told about the new account"
+as() { dc exec -T -e PGPASSWORD="$(grep "^$2=" "$work/env" | cut -d= -f2)" postgres psql -h localhost -U "$1" -d lyricsync -tAc "$3" 2>&1 || true; }
+[[ "$(as lyricsync_app APP_DB_PASSWORD "SELECT email FROM identity.account")" == *"permission denied"* ]] || fail "the backend can read the accounts"
+[[ "$(as lyricsync_identity IDENTITY_DB_PASSWORD "SELECT title FROM catalog.song")" == *"permission denied"* ]] || fail "the login service can read the songs"
+ok "people can sign up and log in, only on our site, and neither service can read the other's tables"
 
 # a table lock keeps one request waiting while the backend gets the signal to stop
 sql "BEGIN; LOCK TABLE catalog.song IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(6); COMMIT" >/dev/null &
@@ -127,15 +149,16 @@ if dc exec -T backup restore 2>/dev/null; then fail "a restore writes into a dat
 [ "$(counts)" = "$before" ] || fail "the refused restore changed something"
 ok "a restore refuses a database that isn't empty"
 
-dc stop backend
+dc stop backend identity
 sql "DROP DATABASE lyricsync WITH (FORCE)" postgres
 started=$(date +%s)
 dc exec -T backup restore
 echo "restored in $(( $(date +%s) - started )) seconds"
 [ "$(counts)" = "$before" ] || fail "the restored database differs: $(counts), expected $before"
 [ "$(sql "SELECT name FROM catalog.artist")" = "Käthe's Chor" ] || fail "the restored text differs"
-dc up -d --wait backend
+dc up -d --wait backend identity
 [ "$(status /api/songs)" = 200 ] || fail "the app doesn't work with the restored database"
+[ "$(account login https://lyricsync.test anna@example.com)" = 200 ] || fail "the restored account can't log in"
 ok "the lost database is back, complete, and the app works with it"
 
 dc down -v --timeout 5 >/dev/null 2>&1

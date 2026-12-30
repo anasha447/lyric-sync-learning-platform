@@ -295,14 +295,14 @@ No Redis while there's a single backend instance; no Hibernate second-level cach
 Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](adr/0014-google-login-and-linking.md).
 
 - **Two ways in:** Google, or email and password. One email address is one account.
-- **Staying signed in:** each visit starts a new 25-day period. After 25 days without a visit the learner signs in again. The box "Keep me signed in" is ticked by default; without it, the login ends when the browser closes.
+- **Staying signed in:** each visit starts a new 25-day period. After 25 days without a visit the learner signs in again. The box "Keep me signed in" is ticked by default; without it, the login ends when the browser closes, and on the server after a day without a visit.
 - **Refresh tokens work once.** Using an old one again ends that login on that device, except in the first 30 seconds: two open tabs may renew at the same moment.
-- **Password rule:** at least 6 letters and 2 numbers, and at most 72 bytes, which is BCrypt's limit. Very common passwords are refused. The message says exactly what is missing, for example "Add 1 more number".
-- **Wrong email or password** gives one message for both, so nobody can find out who has an account.
+- **Password rule:** at least 6 letters and 2 numbers, and at most 72 bytes, which is BCrypt's limit. Very common passwords are refused, also with numbers around them (*password12*), and so is the name from the email address (*anna* for anna@…). The message says exactly what is missing, for example "Add 1 more number".
+- **Wrong email or password** gives one message for both. Sign-up does say when an email already has an account: a new learner is signed in at once, so the difference would show anyway. A limit per visitor (30 at once, then 10 a minute) keeps strangers from testing many addresses.
 - **Email confirmation:** one mail with one button. The app works before that, with a small reminder.
 - **Forgot password:** a link by email that works once; a new password signs out every device. A signed-in learner can change the password in the settings by entering the old one.
 - **Signing out:** on this device, or on all devices. Other devices can stay signed in for up to 15 minutes, until their access token ends.
-- **Limits:** wrong passwords are counted per account in PostgreSQL, so a restart doesn't reset them. Each wrong try makes the next one slower; the account is never locked, and "Forgot password" always works. An address gets at most 3 mails an hour.
+- **Limits:** wrong passwords are counted per email address in PostgreSQL, so a restart doesn't reset them; also for an address without an account, or the wait would tell. After three tries the wait is 5 seconds, then doubles up to a minute. The account is never locked, and "Forgot password" always works. An address gets at most 3 mails an hour.
 - **Requests from other websites (CSRF):** a request that changes something is refused unless its `Origin` is ours. `SameSite=Lax` alone isn't enough.
 - **Signing keys:** two can be valid at once, so a key can be replaced without signing anyone out.
 - **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
@@ -351,9 +351,10 @@ The admin sees which songs work and which words and lines are hard. We count son
 
 **identity**
 - `account` (id, email, password_hash (empty for Google-only accounts), role, email_verified_at, created_at)
-- `refresh_token` (id, account_id, token_hash, family_id, expires_at, revoked_at)
+- `refresh_token` (token_hash, login_id, created_at, replaced_at)
 - `external_login` (account_id, provider = google, subject, created_at) — unique (provider, subject)
-- `login_attempt` (account_id, failed_count, locked_until)
+- `login` (id, account_id, keep_signed_in, created_at, expires_at): one sign-in in one browser
+- `login_attempt` (email_hash, tries, next_try_at)
 - `email_token` (id, account_id, purpose = verify | reset, token_hash, expires_at, used_at)
 
 ---

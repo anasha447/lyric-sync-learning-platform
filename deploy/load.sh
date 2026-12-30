@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How many requests one server can take, measured with k6 on a throwaway copy of the production setup.
 # By hand, not in CI: the numbers of a shared machine say nothing. Needs 8 cores: 4 for the server, 4 for k6.
-#   BACKEND_TAG=main NLP_TAG=main deploy/load.sh
+#   BACKEND_TAG=main NLP_TAG=main IDENTITY_TAG=main deploy/load.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 

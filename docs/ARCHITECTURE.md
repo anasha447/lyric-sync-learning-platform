@@ -205,7 +205,9 @@ The dictionary import is its own process, so it can't reach the backend's memory
 
 - identity-service issues a short-lived RS256 access token and a rotating refresh token, both as httpOnly, `SameSite=Lax` cookies on the app's own domain ([ADR-0006](adr/0006-own-identity-service.md)).
 - Google login ends in the same two cookies. Google is connected to an existing account only after its password ([ADR-0014](adr/0014-google-login-and-linking.md)).
-- A login lasts until 25 days pass without a visit.
+- A login lasts until 25 days pass without a visit. Using an old refresh token again ends that login, except in the first 30 seconds, because two tabs may renew at the same moment.
+- identity-service has its own schema and database user in the same PostgreSQL. Neither service can read the other's tables.
+- It creates the queue for `account.created` itself: RabbitMQ drops a message that no queue wants, and the backend may start later.
 - The backend validates tokens against identity's JWKS endpoint, checks the `ADMIN` role for admin routes, and never sees passwords.
 - `AccountCreated` creates the learner; `AccountDeleted` removes all learner data ([ADR-0009](adr/0009-account-and-learner.md)).
 
@@ -240,7 +242,7 @@ The setup is in [`deploy/`](../deploy/README.md), apart from the local stack: ow
 ```
 /
 ├── backend/            Spring Boot + Modulith
-├── identity-service/   (Sprint 5)
+├── identity-service/
 ├── nlp-service/        FastAPI + spaCy
 ├── web/                (Sprint 3)
 ├── docs/               spec, architecture, ADRs, devlog

@@ -12,7 +12,7 @@ cd deploy
 docker compose up -d --wait
 ```
 
-A missing value stops the start, and the message names it. Postgres and RabbitMQ read their password only the first time. Changing `POSTGRES_PASSWORD` or `RABBITMQ_PASSWORD` later needs a change inside them as well; `APP_DB_PASSWORD` can simply be changed.
+A missing value stops the start, and the message names it. Postgres and RabbitMQ read their password only the first time. Changing `POSTGRES_PASSWORD` or `RABBITMQ_PASSWORD` later needs a change inside them as well; `APP_DB_PASSWORD` and `IDENTITY_DB_PASSWORD` can simply be changed.
 
 **Dictionary (once):** copy the file from the README's "Fill the dictionary" into a folder, then:
 
@@ -20,6 +20,23 @@ A missing value stops the start, and the message names it. Postgres and RabbitMQ
 docker compose run --rm -v /path/to/folder:/import:ro backend \
   --app.dictionary.import-file=/import/german.jsonl.gz --spring.main.web-application-type=none
 ```
+
+## Accounts
+
+**Make somebody an admin.** They sign up like everybody else first. The new role works after 15 minutes at most, without signing in again. `--remove-admin=` takes it back.
+
+```bash
+docker compose run --rm identity --make-admin=<email> --spring.main.web-application-type=none
+```
+
+**Replace the signing key**, once a year or when it may have leaked. Nobody is signed out:
+
+1. In `.env`, move the value of `TOKEN_SIGNING_KEY` to `TOKEN_PREVIOUS_KEY`.
+2. Put a new key into `TOKEN_SIGNING_KEY`: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0`
+3. `docker compose up -d --wait identity`. New tokens use the new key; the old ones stay valid.
+4. After 15 minutes every old token is over. Empty `TOKEN_PREVIOUS_KEY` and run step 3 again.
+
+If the old key **has** leaked, skip step 1: its tokens stop working at once, and every browser gets a new one by itself.
 
 ## Backups
 
@@ -43,7 +60,7 @@ Measured on 30 December 2026 on a PC, with the full dictionary (132 MB) and a lo
 
 ## When the database is lost
 
-`restore` only writes into an empty database. On a new server, start the database and the backup container alone first; otherwise the backend fills the empty database with its tables.
+`restore` only writes into an empty database. On a new server, start the database and the backup container alone first; otherwise the services fill the empty database with their tables.
 
 ```bash
 docker volume create lyricsync-prod-postgres
@@ -52,10 +69,10 @@ docker compose exec backup restore           # or: restore <snapshot>
 docker compose up -d --wait
 ```
 
-On a server where a damaged database is still there, stop the backend and keep the old one until the restore worked:
+On a server where a damaged database is still there, stop the two services and keep the old one until the restore worked:
 
 ```bash
-docker compose stop backend
+docker compose stop backend identity
 docker compose exec postgres psql -U lyricsync -d postgres -c 'ALTER DATABASE lyricsync RENAME TO lyricsync_damaged'
 docker compose exec backup restore
 docker compose up -d --wait
@@ -73,10 +90,11 @@ A server with 8 GB. Measured on 30 December 2026 on a PC: the full dictionary, 6
 | postgres | 908 MB, most of it file cache that it can give back | 1 GB |
 | nlp | 562 MB | 1 GB |
 | rabbitmq | 235 MB | 512 MB |
+| identity | 288 MB with 24 password checks at once | 512 MB |
 | traefik | over 128 MB at 1,200 requests a second (`load.sh`) | 256 MB |
 | backup | not measured with R2 | 512 MB |
 
-Together 4.25 GB. The rest is for the identity-service (Sprint 5), cloudflared and the system.
+Together 4.75 GB. The rest is for cloudflared and the system.
 
 ## Test
 
