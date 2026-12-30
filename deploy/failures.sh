@@ -25,7 +25,7 @@ healthy() { [ "$(docker inspect "$(dc ps -q backend)" --format '{{.State.Health.
 # --- mails can't be sent; the end of this script looks for the mail ---
 dc exec -T outside python - <<'PY'
 import json, time, urllib.request
-form = json.dumps({"email": "anna@example.com", "password": "Linde-" + str(time.time_ns())}).encode()
+form = json.dumps({"email": "anna@example.com", "password": "Linden-" + str(time.time_ns())}).encode()
 urllib.request.urlopen(urllib.request.Request("http://traefik/api/auth/signup", form,
     {"Origin": "https://lyricsync.test", "Content-Type": "application/json"}), timeout=5)
 time.sleep(3)
