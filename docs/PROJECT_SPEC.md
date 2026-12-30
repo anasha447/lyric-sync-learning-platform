@@ -227,7 +227,9 @@ POST /api/admin/songs (multipart)
 | Method & path | App | Notes |
 |---|---|---|
 | `POST /api/auth/signup`, `/login`, `/refresh`, `/logout` | identity | Cookies: access token (15 minutes), rotating refresh token (section 7.8) |
-| `GET /api/auth/google`, `/google/callback`, `POST /api/auth/google/link` | identity | Google login; `link` connects Google to an existing account after its password |
+| `GET /api/auth/options` | identity | `{"google": true}` if the Google button should be shown |
+| `GET /api/auth/google`, `/google/callback` | identity | Google login, opened as pages. Optional `returnTo` (a path on our site) and `keepSignedIn`. Ends at `returnTo`, or at `/login?google=` with `connect` (ask for the password), `cancelled`, `unconfirmed` or `failed` |
+| `POST /api/auth/google/link` | identity | Connects Google to the account that already has the address, with its password. Within 10 minutes |
 | `POST /api/auth/logout-all` | identity | Signs out every device |
 | `POST /api/auth/verify-email`, `/verify-email/again` | identity | Confirm the address; one more mail. Mails via Resend |
 | `POST /api/auth/password/forgot`, `/password/reset`, `/password/change` | identity | Forgot password by mail; change it while signed in |
@@ -353,7 +355,7 @@ The admin sees which songs work and which words and lines are hard. We count son
 - `streak_day` (learner_id, day, reviews_done, goal_met)
 
 **identity**
-- `account` (id, email, password_hash (empty for Google-only accounts), role, email_verified_at, created_at)
+- `account` (id, email, password_hash (empty for Google-only accounts), google_id (Google's permanent id, unique, optional), role, email_verified_at, created_at)
 - `refresh_token` (token_hash, login_id, created_at, replaced_at)
 - `external_login` (account_id, provider = google, subject, created_at) — unique (provider, subject)
 - `login` (id, account_id, keep_signed_in, created_at, expires_at): one sign-in in one browser
