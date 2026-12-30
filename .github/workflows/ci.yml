@@ -15,6 +15,7 @@ concurrency:
 env:
   BACKEND_IMAGE: ghcr.io/${{ github.repository_owner }}/lyricsync-backend
   NLP_IMAGE: ghcr.io/${{ github.repository_owner }}/lyricsync-nlp
+  IDENTITY_IMAGE: ghcr.io/${{ github.repository_owner }}/lyricsync-identity
 
 jobs:
   changes:
@@ -27,6 +28,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       web: ${{ steps.filter.outputs.web }}
       nlp: ${{ steps.filter.outputs.nlp }}
+      identity: ${{ steps.filter.outputs.identity }}
       stack: ${{ steps.filter.outputs.stack }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,6 +38,9 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
+              - '.github/workflows/ci.yml'
+            identity:
+              - 'identity-service/**'
               - '.github/workflows/ci.yml'
             nlp:
               - 'nlp-service/**'
@@ -137,6 +142,96 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=backend
+
+  identity:
+    name: Identity build and test
+    needs: changes
+    if: needs.changes.outputs.identity == 'true'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: identity-service
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: identity-service/pom.xml
+      - name: Unit and integration tests (Testcontainers)
+        run: ./mvnw -B verify
+
+  identity-image:
+    name: Identity image
+    needs: [changes, identity]
+    if: needs.changes.outputs.identity == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ${{ env.IDENTITY_IMAGE }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=main,enable={{is_default_branch}}
+      - name: Build image (not pushed yet)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: identity-service
+          load: true
+          tags: |
+            ${{ steps.meta.outputs.tags }}
+            lyricsync-identity:scan
+          no-cache-filters: runtime   # its system packages must be today's, not those of an earlier run
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=identity
+          cache-to: type=gha,scope=identity,mode=max
+      - name: Block on critical vulnerabilities that have a fix
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: lyricsync-identity:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Full scan report for the Security tab
+        if: always() && env.PUBLISH == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: lyricsync-identity:scan
+          format: sarif
+          output: trivy-identity.sarif
+          skip-setup-trivy: true
+      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        if: always() && env.PUBLISH == 'true'
+        with:
+          sarif_file: trivy-identity.sarif
+          category: trivy-identity
+      - name: Push image
+        if: env.PUBLISH == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: identity-service
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=identity
 
   nlp:
     name: NLP lint and tests
@@ -268,12 +363,13 @@ jobs:
   web-e2e-backend:
     name: Web end-to-end against the backend
     needs: changes
-    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.nlp == 'true' || needs.changes.outputs.stack == 'true'
+    if: needs.changes.outputs.web == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.nlp == 'true' || needs.changes.outputs.identity == 'true' || needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       BACKEND_TAG: e2e
       NLP_TAG: e2e
+      IDENTITY_TAG: e2e
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -291,6 +387,13 @@ jobs:
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/lyricsync-nlp:e2e
           cache-from: type=gha,scope=nlp
+      - name: Build the identity image from this commit
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: identity-service
+          load: true
+          tags: ghcr.io/${{ github.repository_owner }}/lyricsync-identity:e2e
+          cache-from: type=gha,scope=identity
       - name: Start the compose stack
         run: docker compose --profile app up -d --wait
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -315,9 +418,9 @@ jobs:
         working-directory: web
         env:
           E2E_BACKEND: '1'
-      - name: Backend and nlp logs
+      - name: Backend, nlp and identity logs
         if: failure()
-        run: docker compose --profile app logs backend nlp
+        run: docker compose --profile app logs backend nlp identity
       - name: Production setup, with a crash, a backup and a restore
         run: |
           docker compose --profile app down -v
@@ -361,13 +464,13 @@ jobs:
 
   ci-result:
     name: CI result
-    needs: [changes, backend, backend-image, nlp, nlp-image, web, web-e2e-backend, web-deploy]
+    needs: [changes, backend, backend-image, identity, identity-image, nlp, nlp-image, web, web-e2e-backend, web-deploy]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: Fail if a required job failed
         run: |
-          echo "changes: ${{ needs.changes.result }}, backend: ${{ needs.backend.result }}, image: ${{ needs.backend-image.result }}, nlp: ${{ needs.nlp.result }}, nlp-image: ${{ needs.nlp-image.result }}, web: ${{ needs.web.result }}, web-e2e-backend: ${{ needs.web-e2e-backend.result }}, deploy: ${{ needs.web-deploy.result }}"
+          echo "changes: ${{ needs.changes.result }}, backend: ${{ needs.backend.result }}, image: ${{ needs.backend-image.result }}, identity: ${{ needs.identity.result }}, identity-image: ${{ needs.identity-image.result }}, nlp: ${{ needs.nlp.result }}, nlp-image: ${{ needs.nlp-image.result }}, web: ${{ needs.web.result }}, web-e2e-backend: ${{ needs.web-e2e-backend.result }}, deploy: ${{ needs.web-deploy.result }}"
           if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
             exit 1
           fi
