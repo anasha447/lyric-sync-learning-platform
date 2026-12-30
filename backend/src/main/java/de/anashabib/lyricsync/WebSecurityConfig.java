@@ -62,7 +62,7 @@ class WebSecurityConfig {
                         // Traefik doesn't pass these on from the internet, and production has no API docs
                         .requestMatchers(HttpMethod.GET, "/actuator/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/me/**", "/api/progress/**", "/api/vocab/**").authenticated()
+                        .requestMatchers("/api/me/**", "/api/progress/**", "/api/vocab/**", "/api/reviews/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(login -> login
                         .bearerTokenResolver(WebSecurityConfig::tokenOf)

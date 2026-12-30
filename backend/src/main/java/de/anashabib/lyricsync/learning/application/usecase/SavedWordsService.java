@@ -33,6 +33,7 @@ class SavedWordsService implements SavedWordsUseCase {
     private final LearnerStore learners;
     private final PublishedLines lines;
     private final WordMeanings dictionary;
+    private final ReviewCards reviewCards;
 
     @Override
     public SaveResult save(UUID accountId, UUID tokenId) {
@@ -45,9 +46,11 @@ class SavedWordsService implements SavedWordsUseCase {
         }
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now)); // the news about the account can be slower than its first click
+        Learner learner = learners.getToChange(accountId);
         UUID newId = UUID.randomUUID();
         UUID id = savedWords.add(accountId, place.entryId(), newId, now);
         boolean newLine = savedWords.addSighting(id, place.songId(), place.lineId(), now);
+        reviewCards.saved(learner, place.entryId(), place.songId(), now);
 
         Outcome outcome = id.equals(newId) ? Outcome.SAVED : newLine ? Outcome.LINE_ADDED : Outcome.ALREADY_SAVED;
         return new SaveResult(outcome, details(savedWords.find(accountId, id).stream().toList()).getFirst());
@@ -61,7 +64,13 @@ class SavedWordsService implements SavedWordsUseCase {
 
     @Override
     public boolean remove(UUID accountId, UUID savedWordId) {
-        return savedWords.remove(accountId, savedWordId);
+        Instant now = Instant.now();
+        learners.add(Learner.create(accountId, now));
+        learners.getToChange(accountId);
+        return savedWords.find(accountId, savedWordId).map(word -> {
+            reviewCards.removed(accountId, word.entryId(), now);
+            return savedWords.remove(accountId, savedWordId);
+        }).orElse(false);
     }
 
     /** One question to the dictionary and one to the catalog, however many words there are. */

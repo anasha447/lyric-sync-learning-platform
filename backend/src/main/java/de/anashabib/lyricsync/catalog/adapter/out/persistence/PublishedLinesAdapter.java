@@ -1,22 +1,32 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.PublishedLines;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /** A plain read without any rules, so there is no use case in between. */
 @Repository
-@RequiredArgsConstructor
 class PublishedLinesAdapter implements PublishedLines {
 
     private final JdbcTemplate jdbc;
+    private final String audioBaseUrl;
+
+    PublishedLinesAdapter(JdbcTemplate jdbc, @Value("${app.storage.public-base-url}") String audioBaseUrl) {
+        this.jdbc = jdbc;
+        this.audioBaseUrl = audioBaseUrl;
+    }
 
     @Override
     public Optional<WordPlace> placeOf(UUID tokenId) {
@@ -39,11 +49,59 @@ class PublishedLinesAdapter implements PublishedLines {
                 JOIN catalog.song s ON s.id = l.song_id
                 WHERE l.id = ANY (?) AND s.status = 'PUBLISHED'
                 """,
-                statement -> statement.setArray(1, statement.getConnection().createArrayOf("uuid", lineIds.toArray())),
+                statement -> setIds(statement, lineIds),
                 row -> {
-                    lines.put(row.getObject("id", UUID.class), new Line(row.getString("slug"), row.getString("title"),
-                            row.getString("raw_text"), row.getString("contextual_translation")));
+                    lines.put(row.getObject("id", UUID.class), line(row));
                 });
         return lines;
+    }
+
+    @Override
+    public Map<UUID, Clip> clips(Collection<UUID> lineIds) {
+        Map<UUID, List<MarkedWord>> words = new HashMap<>();
+        jdbc.query("""
+                SELECT line_id, dictionary_entry_id, char_start, char_end
+                FROM catalog.token
+                WHERE line_id = ANY (?) AND dictionary_entry_id IS NOT NULL
+                ORDER BY line_id, token_index
+                """, statement -> setIds(statement, lineIds),
+                row -> {
+                    words.computeIfAbsent(row.getObject("line_id", UUID.class), line -> new ArrayList<>())
+                            .add(new MarkedWord(row.getObject("dictionary_entry_id", UUID.class), row.getInt("char_start"), row.getInt("char_end")));
+                });
+        Map<UUID, Clip> clips = new HashMap<>();
+        jdbc.query("""
+                SELECT l.id, s.slug, s.title, l.raw_text, l.contextual_translation, s.audio_key, l.start_ms, l.end_ms
+                FROM catalog.song_line l
+                JOIN catalog.song s ON s.id = l.song_id
+                WHERE l.id = ANY (?) AND s.status = 'PUBLISHED'
+                """, statement -> setIds(statement, lineIds),
+                row -> {
+                    UUID id = row.getObject("id", UUID.class);
+                    clips.put(id, new Clip(line(row), audioBaseUrl + "/" + row.getString("audio_key"),
+                            row.getInt("start_ms"), row.getInt("end_ms"), words.getOrDefault(id, List.of())));
+                });
+        return clips;
+    }
+
+    @Override
+    public List<SongWord> wordsOf(UUID songId) {
+        return jdbc.query("""
+                SELECT t.dictionary_entry_id, l.id AS line_id, t.part_of_speech
+                FROM catalog.token t
+                JOIN catalog.song_line l ON l.id = t.line_id
+                JOIN catalog.song s ON s.id = l.song_id
+                WHERE s.id = ? AND s.status = 'PUBLISHED' AND t.dictionary_entry_id IS NOT NULL
+                ORDER BY l.line_index, t.token_index
+                """, (row, number) -> new SongWord(row.getObject("dictionary_entry_id", UUID.class),
+                row.getObject("line_id", UUID.class), row.getString("part_of_speech")), songId);
+    }
+
+    private static Line line(ResultSet row) throws SQLException {
+        return new Line(row.getString("slug"), row.getString("title"), row.getString("raw_text"), row.getString("contextual_translation"));
+    }
+
+    private static void setIds(PreparedStatement statement, Collection<UUID> ids) throws SQLException {
+        statement.setArray(1, statement.getConnection().createArrayOf("uuid", ids.toArray()));
     }
 }
