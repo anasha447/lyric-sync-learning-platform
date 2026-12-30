@@ -25,11 +25,12 @@ English (UI and translations) → German. The data model leaves room for more pa
 
 ---
 
-## 2. Status (2026-12-29)
+## 2. Status (2026-12-31)
 
 - **Sprint 1 done:** `.lrc` parser, encoding decoder, validator, Flyway baseline, JPA persistence, admin ingestion endpoint.
 - **Sprints 1 to 4 are done:** ingestion, the local stack and CI, the synced player, word analysis, dictionary, translations and the word card. Nothing is online yet.
-- **Next:** the Reliability sprint ([plan](RELIABILITY_PLAN.md)), then accounts and review.
+- **Also done:** the Reliability sprint ([plan](RELIABILITY_PLAN.md)) and accounts.
+- **Next:** the rest of the backend, then the rest of the pages (section 12).
 - `.lrc` files with exact per-line timestamps already exist for the first songs.
 
 ---
@@ -43,7 +44,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 | F3 | **der/die/das colours** | Nouns coloured by *gender*, explained by a legend; the word card and screen readers say the gender in words, so colour is never the only signal. |
 | F4 | **Loop line + slow speed** | Loop the current line; speeds 1× / 0.85× / 0.75× with pitch preserved. |
 | F5 | **Separable verbs** | In "Ich **rufe** dich **an**", either part highlights its *partner token* and shows **anrufen**. |
-| F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (song, line, token). Saving the same word from another song adds a sighting. |
+| F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (the line it was heard in). Saving the same word from another song adds a sighting. |
 | F7 | **Review with song audio** | FSRS-scheduled *reviews*; each one replays the line of one of the word's sightings, rotating between them. |
 | F8 | **Line translation on request** | Per line, or for the whole song. |
 | F9 | **Levels and onboarding** | Library tabs A1–B2. A four-step *onboarding* on the first visit asks for a *display name* (optional), the level, *learning reasons* and daily minutes. |
@@ -239,8 +240,8 @@ POST /api/admin/songs (multipart)
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, daily goal, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/me/export` | backend | GDPR JSON export |
-| `POST /api/vocab` | backend | `{ tokenId }`: server derives entry, song and line; adds a sighting if already saved |
-| `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | |
+| `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
+| `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
 | `GET /api/reviews/due?limit=20` | backend | With the sighting's clip times |
 | `POST /api/reviews/{savedWordId}/grade` | backend | `{ grade: AGAIN \| HARD \| GOOD \| EASY }` |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
@@ -250,9 +251,9 @@ POST /api/admin/songs (multipart)
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
 | `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
 | `PATCH /api/admin/tokens/{id}`, `PATCH /api/admin/lines/{id}` | backend | Fix entry / edit translation |
-| `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level, and from Sprint 6 no unmatched tokens |
+| `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level, and from BE-6.3 no unmatched tokens |
 
-The backend closes every address that isn't opened on purpose: songs are public, `/api/me` and `/api/progress` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
+The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress` and `/api/vocab` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
 
 Errors are `application/problem+json` (RFC 9457) with the same shape everywhere: 400 for missing or malformed fields, 413 for uploads over 20 MB, 422 when the content breaks a rule (for example a bad `.lrc` line), 500 for anything unexpected, which is logged and never exposes internals. Where it helps, `errors` lists each problem as `{ "field" | "line", "message" }`.
 
@@ -348,7 +349,7 @@ The admin sees which songs work and which words and lines are hard. We count son
 **learning**
 - `learner` (account_id, display_name (optional, ≤ 30), cefr_level (empty until chosen), learning_reasons (set of MOVING, WORK, STUDIES, CULTURE), daily_goal, timezone, playback_speed, gender_colours, hints_seen (set, e.g. `press-and-hold`), created_at, guest_imported_at)
 - `saved_word` (id, learner_id, dictionary_entry_id, created_at) — unique (learner_id, dictionary_entry_id)
-- `sighting` (id, saved_word_id, song_id, line_id, token_id, created_at) — unique (saved_word_id, line_id)
+- `sighting` (saved_word_id, line_id, song_id, created_at) — one per word and line. No token: a new analysis gives tokens new ids, and the words to highlight are the tokens of the line with the same entry
 - `review_state` (saved_word_id, due_at, stability, difficulty, state, reps, lapses, last_reviewed_at)
 - `review_log` (id, saved_word_id, grade, reviewed_at, elapsed_days, scheduled_days)
 - `song_completion` (learner_id, song_id, completed_at)
@@ -414,12 +415,18 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **2 · Foundation** (done) | Monorepo + Modulith, docs v2, CI, local stack, architecture tests, parser fixes, song lifecycle, ingestion hardening |
 | **3 · Player v1** (done) | R2 audio behind the CDN, cached public song API, Next.js app, synced player, loop and speed |
 | **4 · NLP and dictionary** (done) | nlp-service, dictionary import, RabbitMQ pipeline, token linking, DeepL, word card, gender colours |
-| **Reliability** | Caching, rate limits, circuit breakers, publishing, and the fixes from the code review ([plan](RELIABILITY_PLAN.md)). Also the production setup (OPS-1), then a private server (OPS-2) |
-| **5 · Accounts and review** | identity-service, Google login, learner profile, saved words + sightings, FSRS reviews, guest merge, streak; then Fill the gap |
-| **6 · Levels, admin and launch** | Onboarding, library progress, admin UI with sync preview, token review, statistics, privacy features, security headers, seed songs, README — **launch** |
-| **7 · Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
+| **Reliability** (done) | Caching, rate limits, circuit breakers, publishing, the fixes from the code review and the production setup ([plan](RELIABILITY_PLAN.md)) |
+| **5 · Accounts** (done) | identity-service, Google login, learner profile, guest merge, the login popup |
+| **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), FSRS reviews (BE-5.5), streak (BE-5.8) |
+| **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5) |
+| **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
+| **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), streak (FE-5.8), Fill the gap (LRN-2) |
+| **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
+| **Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 
-After launch: AI line explanations (generated once at ingestion), Grammar focus, vocabulary coverage per song, level suggestion.
+From 31 December 2026 the backend is finished before the next pages are built.
+
+After launch: Grammar focus (LRN-3), AI line explanations (generated once at ingestion), vocabulary coverage per song, level suggestion.
 
 ---
 

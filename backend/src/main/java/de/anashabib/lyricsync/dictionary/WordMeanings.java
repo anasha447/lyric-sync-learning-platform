@@ -12,10 +12,12 @@ public interface WordMeanings {
     Map<UUID, Word> of(Collection<UUID> entryIds);
 
     /**
+     * @param lemma        the base form: "gehen"
+     * @param gender       MASCULINE, FEMININE or NEUTER for a noun, otherwise null
      * @param partOfSpeech the word type: NOUN, VERB, PREPOSITION, …
      * @param meanings     one to three, the most important first
      */
-    record Word(String partOfSpeech, List<String> meanings, Forms forms) {
+    record Word(String lemma, String gender, String partOfSpeech, List<String> meanings, Forms forms) {
     }
 
     /** Ready to read: "die Bäume" for a noun; "er geht", "er ging", "er ist gegangen" for a verb. Unknown ones are null. */

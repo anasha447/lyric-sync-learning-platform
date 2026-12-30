@@ -14,6 +14,10 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
+**Order from here:** the backend is finished first. Then FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+
+---
+
 ## Sprint 3 · Player v1
 
 | Ticket | What | Design focus | Depends on |
@@ -53,11 +57,13 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
-| **FE-6.1** Onboarding and Home | The four onboarding screens (name, level, why German, daily time) with option cards and sideways step motion; *"Your A2 songs are ready, Anas"*; **Home** in full (continue listening and songs by level come with FE-5.12): welcome line with the name, reviews due, your level first, recently added; completion tracking ("4 / 12 completed" per level); Settings for all onboarding answers. | Option-card selection, staggered Home sections | BE-5.3 (learner fields) |
-| **FE-6.2** Admin songs | Song list with statuses and failure reasons, upload form (audio, `.lrc` or pasted text, title, artist, level, license and note, **cover and cover note**), sync preview with the real player, duration read from the audio file. Work-tool style. | Dense tables, no glow | BE cover upload, BE-2.8 |
+| **FE-6.1** Onboarding and Home | The four onboarding screens (name, level, why German, daily time) with option cards and sideways step motion; *"Your A2 songs are ready, Anas"*; **Home** in full (continue listening and songs by level come with FE-5.12): welcome line with the name, reviews due, your level first, recently added; completion tracking ("4 / 12 completed" per level); Settings for all onboarding answers. | Option-card selection, staggered Home sections | BE-5.3 (learner fields), BE-6.1 |
+| **FE-6.2** Admin songs | Song list with statuses and failure reasons, upload form (audio, `.lrc` or pasted text, title, artist, level, license and note, **cover and cover note**), sync preview with the real player, duration read from the audio file. Work-tool style. | Dense tables, no glow | BE-6.2 |
 | **FE-6.3** Token review | Fix unmatched words, edit line translations, publish (needs a level and no unmatched words). | Work-tool style | BE-6.3 |
-| **FE-6.4** Privacy pages | Impressum, Datenschutz (naming Cloudflare, R2, Resend, Grafana as processors), credits footer (Wiktionary CC BY-SA), data export and account deletion in Settings. | Read mode, 65ch | BE/ID-6.4 |
+| **FE-6.4** Privacy pages | Impressum, Datenschutz (naming Cloudflare, R2, Resend, Grafana as processors), credits footer (Wiktionary CC BY-SA), data export and account deletion in Settings. | Read mode, 65ch | BE-6.4 |
 | **FE-6.5** Landing page | The public front door in **Persuade** mode: a full-bleed cover glow, the live wave as the hero, one line of promise, "Start listening" into onboarding, three short sections. No invented testimonials. | Bolder within the same tokens | FE-3.x, FE-6.1 |
+| **FE-6.6** Reporting listens | The player reports listens, full listens, word lookups and line replays in one small message; nothing visible for the learner. | None | STAT-1 |
+| **FE-6.7** Statistics page | Listens per song (today, 30 days, total), share of full listens, most looked-up words, words without a meaning, most replayed lines. | Work-tool style, plain tables | STAT-2, FE-6.2 |
 
 ## Learning features
 
@@ -67,9 +73,7 @@ Rules and order: PROJECT_SPEC 6.7; statistics: 7.9.
 |---|---|---|---|
 | **LRN-1** Key forms | The word card shows the plural of a noun, and present, past and perfect of a verb. | Two or three quiet lines, no table | Reliability sprint |
 | **LRN-2** Fill the gap | Optional: type the missing word, with forgiving spelling; pause, skip, replay. | The input sits in the line; errors with icon and sentence | FE-5.6 |
-| **STAT-1** Counting | The player reports listens, full listens, word lookups and line replays in one small message; nothing visible for the learner. | None | REL-6 |
-| **STAT-2** Statistics page | Admin: listens per song (today, 30 days, total), share of full listens, most looked-up words, words without a meaning, most replayed lines. | Work-tool style, plain tables | STAT-1, FE-6.2 |
-| **LRN-3** Grammar focus | Optional: highlight Akkusativ or Dativ, with the reason on the word card. | A marker that isn't a gender colour and doesn't rely on colour alone | FE-6.3 |
+| **LRN-3** Grammar focus | Optional: highlight Akkusativ or Dativ, with the reason on the word card. | A marker that isn't a gender colour and doesn't rely on colour alone | BE-6.5, FE-6.3 |
 
 ## After launch
 

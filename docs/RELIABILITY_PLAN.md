@@ -36,7 +36,7 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 2. **OPS-1:** the production setup, before a server is rented, so an empty server costs nothing.
 3. **REL-3 to REL-8.** The server (**OPS-2**) can come at any time after OPS-1. Until login protects uploading, only the owner can open the site.
 4. **LRN-1**, then login (Sprint 5: ID-5.1, ID-5.2, BE-5.3, ID-5.9, FE-5.6).
-5. **OPS-3 and OPS-4**, then saved words and reviews, **LRN-2**, the admin and privacy pages with the statistics (**STAT-1, STAT-2**), the public launch, and **LRN-3**.
+5. The rest of the backend, then **OPS-2 to OPS-4**, then the rest of the pages, the public launch, and **LRN-3** (order: PROJECT_SPEC 12). OPS-2 can come earlier. OPS-3 and OPS-4 stay before the launch.
 
 ## Tickets
 
@@ -58,7 +58,7 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 
 **In Sprint 5:** wrong passwords per email address are counted in PostgreSQL and slow the next try down. They don't lock the account, because a stranger could then lock out its owner.
 
-**At launch (Sprint 6):** security headers on the web app, and the measurements below.
+**At launch:** security headers on the web app, and the measurements below.
 
 ## Known problems in the Docker images
 

@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-31 — BE-5.4: Saved words, and the backend first
+
+- `POST /api/vocab` takes only the word in the song; entry, song and line follow from it. The same word in another line adds a sighting
+- A sighting points at the line, not at the token, because a new analysis gives every token a new id
+- Saving uses `ON CONFLICT DO UPDATE`: a double click saves once, and the row is locked until the line is added
+- The list asks the dictionary once and the catalog once, however many words there are
+- The word of an unpublished song stays, without its line
+- New order of work: the whole backend first, then the pages. The admin, statistics and privacy work is split into backend and web tickets
+
+**Branch:** `feature/BE-5.4-saved-words`
+
+---
+
 ## 2026-12-30 — FE-5.6: Login popup and a sidebar that opens on hover
 
 - Sign up, log in, forgot password, confirm email and connecting Google are steps of one popup over the current page. The addresses in our mails and Google's way back open it too
