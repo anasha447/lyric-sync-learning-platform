@@ -177,11 +177,15 @@ describe("looping a line", () => {
     expect(state().playing).toBe(true);
   });
 
-  it("can't start before the first line", () => {
+  it("before the first line, takes the first line", () => {
     player.toggleLoop();
     player.seekTo(0);
     player.toggleLoop();
-    expect(state().loopLine).toBeNull();
+    expect(state().loopLine).toBe(0);
+    audio.reach(0.5); // the intro still plays
+    expect(audio.currentTime).toBe(0.5);
+    audio.reach(2.01);
+    expect(audio.currentTime).toBe(1);
   });
 });
 
