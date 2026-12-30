@@ -119,9 +119,9 @@ test("a guest gets five words a day; the sixth card asks to sign up", async ({ p
   const limit = card(page, "Linde");
   await expect(limit).toContainText("You've used today's 5 free words.");
   await expect(limit).not.toContainText("lime tree");
-  await expect(limit.getByRole("link", { name: "I already have an account" })).toBeVisible();
-  await limit.getByRole("link", { name: "Sign up" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sign up" })).toBeVisible();
+  await expect(limit.getByRole("button", { name: "I already have an account" })).toBeVisible();
+  await limit.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByRole("dialog", { name: "Sign up" })).toBeVisible();
 });
 
 test("PC: the card stays on screen at its word, and a press elsewhere closes it", async ({ page }) => {

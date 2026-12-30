@@ -2,8 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { OutsidePage } from "@/components/shell/outside-page";
 import { SongHeader } from "@/components/songs/song-header";
+import { useAccount } from "@/lib/auth/use-session";
 import { duration, ease } from "@/lib/motion";
 import { useTextWidths } from "@/lib/player/fit-text";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
@@ -14,6 +16,7 @@ import { useRememberSong } from "@/lib/use-last-song";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { guestLookUp } from "@/lib/words/lookup-limit";
 import { usePressAndHold } from "@/lib/words/use-press-and-hold";
+import { wordAfterLogin } from "@/lib/words/word-after-login";
 import { headword } from "@/lib/words/words";
 import { Player } from "./controls/player-bar";
 import { LineView, type LineState } from "./line-view";
@@ -55,7 +58,10 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
     setRevealed(revealTranslation && !showTranslations ? { line: index, reached: false } : null);
   };
 
-  // GLOSSARY: Word lookup. Opening a card pauses the song; everyone is a guest until FE-5.6.
+  // GLOSSARY: Word lookup. Opening a card pauses the song; only guests have a limit.
+  const account = useAccount();
+  const signedIn = Boolean(account);
+  const { isOpen: signingIn, openAuth } = useAuthDialog();
   const wide = useMediaQuery("(min-width: 768px)");
   // from here on, the lyrics can move aside for the panel without leaving the page (DESIGN.md → Word card)
   const veryWide = useMediaQuery("(min-width: 1320px)");
@@ -65,12 +71,12 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
     (lineIndex: number, word: Word, button: HTMLElement) => {
       player.pause();
       // a word without a meaning has nothing to give, so it doesn't use up a lookup
-      const allowed = word.meanings.length === 0 || guestLookUp(headword(word));
+      const allowed = signedIn || word.meanings.length === 0 || guestLookUp(headword(word));
       setLookedUp({ word, line: song.lines[lineIndex].tokens, lineIndex, button, allowed });
     },
-    [player, song.lines],
+    [player, signedIn, song.lines],
   );
-  const onHold = useCallback(
+  const lookUpAt = useCallback(
     (button: HTMLElement) => {
       const lineIndex = song.lines.findIndex((line) => line.tokens.some((token) => token.id === button.dataset.word));
       const word = song.lines[lineIndex]?.tokens.find((token) => token.id === button.dataset.word);
@@ -79,7 +85,19 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
     },
     [lookUp, song.lines],
   );
-  const pressAndHold = usePressAndHold(onHold);
+  const pressAndHold = usePressAndHold(lookUpAt);
+
+  // signed in from the lookup limit: the word they wanted opens, on the same line
+  useEffect(() => {
+    if (signingIn || account === undefined) return;
+    const wanted = wordAfterLogin.take(); // also for a guest who closed the popup: then it's forgotten
+    const button = signedIn && wanted && document.querySelector<HTMLElement>(`[data-word="${CSS.escape(wanted)}"]`);
+    if (!button) return;
+    button.scrollIntoView({ block: "center" });
+    // after the popup has given back the focus
+    const timer = setTimeout(() => lookUpAt(button));
+    return () => clearTimeout(timer);
+  }, [account, signedIn, signingIn, lookUpAt]);
 
   const stateOf = (index: number): LineState =>
     index === activeLine ? "active" : index <= lastLine ? "done" : "upcoming";
@@ -186,6 +204,11 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
               layout={veryWide ? "panel" : wide ? "popover" : "sheet"}
               lookedUp={lookedUp}
               onClose={closeCard}
+              onSignIn={(step) => {
+                wordAfterLogin.keep(lookedUp.word.id);
+                closeCard();
+                openAuth({ name: step });
+              }}
               onReplay={() => {
                 player.replayLine(lookedUp.lineIndex);
                 follow();

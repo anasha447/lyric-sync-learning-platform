@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines } from "lucide-react";
+import { AudioLines, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -49,6 +49,15 @@ export function Sidebar() {
       <div className="hidden border-t border-hairline p-4 lg:block">
         <AccountBlock />
       </div>
+      <Link
+        href="/profile"
+        title="Profile"
+        aria-current={isActive(pathname, "/profile") ? "page" : undefined}
+        className="m-3 flex min-h-11 items-center justify-center rounded-md text-ink-muted hover:bg-plum/50 hover:text-ink aria-[current]:text-violet-light lg:hidden"
+      >
+        <UserRound size={20} strokeWidth={1.5} aria-hidden />
+        <span className="sr-only">Profile</span>
+      </Link>
     </aside>
   );
 }
