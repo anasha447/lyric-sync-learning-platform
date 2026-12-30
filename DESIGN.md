@@ -39,7 +39,7 @@ typography:
     lineHeight: 1.3
   lyric-active:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "clamp(1.5rem, 1.05rem + 1.9vw, 2.5rem)"
+    fontSize: "clamp(1.5rem, 1.2rem + 1.2vw, 2rem)"
     fontWeight: 600
     lineHeight: 1.25
   lyric:
@@ -162,8 +162,8 @@ The system has two modes:
 **Key Characteristics:**
 - Dark only (v1): `night` background, `dusk` frame, `plum` cards.
 - Light comes from the music: karaoke pink glows only where sound is.
-- The active lyric is large and lights up from left to right as it is sung.
-- Nouns carry their gender in colour; "der die das" at the top explains it and can add the letters `m`/`f`/`n`.
+- The active lyric is large and white, and rests in the middle of the screen.
+- Nouns carry their gender in colour; "der die das" at the top explains it.
 - Smooth, spring-without-bounce motion; a living sine wave while playing, a straight line when paused.
 - Flat surfaces, hairline borders, almost no shadows.
 
@@ -184,12 +184,12 @@ A night palette of plum and violet, with warm pink for sound, amber for levels a
 - **Teal Light** (`#4FC1C3`): translation text, everywhere it appears on cards or the song page (9.02:1 on `night`, 6.41:1 on `plum`).
 
 ### Gender
-Explained by the legend, with letters for those who want them: see Components → Gender token and marker.
+Explained by the legend: see Components → Gender token.
 - **der, masculine** (`#6EA8FE`, blue): 8.05:1 on `night`, 5.72:1 on `plum`.
 - **die, feminine** (`#FF7A8A`, coral): 7.78:1 / 5.53:1.
 - **das, neuter** (`#8BD66B`, green): 11.04:1 / 7.84:1.
 
-Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and **das** both turn tan and look almost alike. That is why the letters are one tap away on every song page, and why the word card always writes the article and the gender in words. Learners can turn the colours off in Settings.
+Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and **das** both turn tan and look almost alike. That is why the word card always writes the article and the gender in words. Learners can turn the colours off in Settings.
 
 ### Neutral
 - **Night** (`#12081F`): the page background, the deepest layer. Also the first CSS rule on `html, body`, so there is never a white flash.
@@ -206,7 +206,7 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 
 **The Fill-Not-Text Rule.** Violet and karaoke pink are fills. As text, use their light tints or `ink`.
 
-**The Marker Rule.** Gender is never *only* a colour: the word card and screen readers say it in words, and the switch "Show m, f, n on the nouns" adds letters to the lyrics. The letters are off at first (owner's decision, FE-5.10), and the browser remembers the choice.
+**The Marker Rule.** Gender is never *only* a colour: the word card and screen readers say it in words. The lyrics themselves show only the colour, without letters above the nouns (owner's decision, FE-5.11).
 
 ## Typography
 
@@ -222,10 +222,11 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 - **Display** (700, `clamp(2.25rem, 1.5rem + 3vw, 3.5rem)`, 1.1, -0.02em): onboarding questions, the landing hero, the song title on the song page.
 - **Headline** (700, 1.75rem, 1.2): page titles ("Your A2 songs"), section heads on Home.
 - **Title** (600, 1.125rem, 1.3): song card titles, card headings, option cards.
-- **Lyric Active** (600, `clamp(1.5rem, 1.05rem + 1.9vw, 2.5rem)`, 1.25): the line being sung.
+- **Lyric Active** (600, `clamp(1.5rem, 1.2rem + 1.2vw, 2rem)`, 1.25): the line being sung.
 - **Lyric** (500, 1.25rem, 1.4): every other lyric line, in `ink-muted`.
 - **Body** (Inter 400, 1rem, 1.5): running text, at most 65ch per line.
 - **Translation** (Inter 400, 0.9375rem, 1.45): under each lyric line, in `teal-light`.
+- **Long lines get smaller:** a lyric or translation too wide for its row is set smaller until it fits, down to 0.6875rem (about 60 letters on a phone). Only a longer one takes two rows.
 - **Label** (Inter 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
 - **Mono** (JetBrains Mono 500, 0.8125rem, `font-variant-numeric: tabular-nums`): times (`1:24 / 3:05`), counters, review counts, streak numbers.
 
@@ -272,7 +273,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
   - *Desktop and tablet:* a 280 px square cover on the left; title (Display), artist (Title, `ink-muted`) and the level badge on the right. When the song starts, the header glides over `duration-slow` into a thin bar that stays at the top: cover 40 px, title (Title), legend. It stays thin on pause, because growing back would move the lyrics.
   - *Phone:* a 56 px bar that stays at the top, with **Back** (to the library) on the left and the legend on the right. Below it a 96 px cover beside the title (Headline), artist and level badge, so the lyrics start high on the screen. The title isn't repeated in the bar: the mini player shows it.
 - **Behind everything:** the ambient glow (see Elevation).
-- **Lyrics:** centred, max 720 px wide. The active line is kept at about 40 % of the viewport height by smooth auto-scroll. A line never changes its height, so the lines below don't move; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
+- **Lyrics:** centred, max 720 px wide. Every line and every translation is on one row, so the gaps are even. The active line rests in the middle of the free space between the bar at the top and the player, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. A line never changes its height, so the lines below don't move; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
 - **Playing from a line:** jumps to the line's exact start time and plays; with Loop on, the loop moves to that line; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
 - **Translation:** under each line, toggled in the player bar.
 - **Player bar** (desktop and tablet):
@@ -341,7 +342,7 @@ Motion is part of lyricsync's identity: smooth, unhurried, never bouncy, always 
    - **Drawing:** SVG, redrawn with `requestAnimationFrame` only while visible and playing.
 4. **The singing line.**
    - The active line grows from Lyric to Lyric Active size and from `ink-muted` to `ink` over `duration-standard`.
-   - The words light up from left to right over exactly the line's duration (linear, because it is time): before they are sung, 70 % of their colour, then all of it. That is `ink` for most words and the gender colour for nouns. Every letter gets the same time, because we only know when a line starts and ends.
+   - Nothing moves through the line: we only know when a line starts and ends, so it wouldn't match the voice. Words light up one by one when we have a time for each word.
    - The row for the active size is always reserved, so nothing below moves.
    - Lines that are done fade back to `ink-muted`.
    - Auto-scroll moves smoothly over `duration-slow` (`ease-out`).
@@ -409,13 +410,10 @@ A `dusk` pill (blurred, see Elevation), 84 px high, 8 px above the tab bar while
 ### Level badge
 `amber` pill with `night` text (Label): "A1", "A2", "B1", "B2". On covers, it sits on a `night` 70 % backdrop for contrast.
 
-### Gender token and marker
-A noun in the lyrics is a button (like every word) whose text takes its gender colour. If the learner has switched the letters on, a small superscript marker follows it:
-- **m** for der, **f** for die, **n** for das
-- Inter 600, 0.625em, same colour
-- screen readers always say "masculine", "feminine", "neuter", with or without the letters
+### Gender token
+A noun in the lyrics is a button (like every word) whose text takes its gender colour. Screen readers say "masculine", "feminine" or "neuter" after it.
 
-A **legend** ("der die das" in their colours, with an info icon) is always in sight at the top of the song page. It opens a small `plum` panel: der masculine, die feminine, das neuter, and the switch **"Show m, f, n on the nouns"**. Plurals use their singular's gender.
+A **legend** ("der die das" in their colours, with an info icon) is always in sight at the top of the song page. It opens a small `plum` panel: der masculine, die feminine, das neuter. Plurals use their singular's gender.
 
 ### Lyric line
 The translation sits below each line in `teal-light` (Translation style). A line has two jobs: moving the song to it (time) and explaining its words (meaning). Each device gets its most natural gesture for each:

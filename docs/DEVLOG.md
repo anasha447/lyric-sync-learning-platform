@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-30 — FE-5.11: One row per line
+
+- Tried with the first real song: long lines left uneven gaps, and the colour moving through a line didn't match the voice
+- Every line and translation stays on one row. The browser measures the text, and CSS picks the size that fits: `min(normal size, row width / text width)`. Largest size on PCs 40 px → 32 px
+- The active line rests in the middle between the top bar and the player, from the first to the last line. The page no longer scrolls before the song starts
+- Gone: the moving colour (it returns when we have a time for every word) and the switch for `m`, `f`, `n`
+
+**Branch:** `feature/FE-5.11-one-row-lines`
+
+---
+
 ## 2026-12-30 — FE-5.10: Clearer song screen
 
 - The active line lights up word by word instead of the pink underline: 70 % of a word's colour before it's sung, all of it after. A gradient clipped to the text, moved by one CSS variable

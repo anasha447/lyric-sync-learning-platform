@@ -35,7 +35,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 - Levels are A1, A2, B1 and B2; nothing above B2 in v1.
 - **Guest lookup limit:** a guest gets 5 word lookups a day (reset at their local midnight, counted in their browser; a word counts once a day, and one without a meaning doesn't count); line translations stay unlimited. It's a nudge to sign up, not a paywall: clearing the browser resets it, and guests are never tracked to enforce it.
 - The interface is in English; German appears only in the content (lyrics, words, examples).
-- Nouns show their gender (der, die, das) by colour. "der die das" on the song page explains the colours and can add the letters `m`/`f`/`n`; the word card says the gender in words.
+- Nouns show their gender (der, die, das) by colour. "der die das" on the song page explains the colours; the word card says the gender in words.
 - Songs are published only with a license that allows translation and commercial use (ADR-0008). Covers are uploaded by the admin (AI-generated art is fine) with an optional note; songs without a cover get generated artwork.
 - No external calls at runtime on behalf of a learner (ADR-0010); fonts are self-hosted.
 - Free tiers only, apart from the VPS and the domain.
@@ -58,4 +58,4 @@ The review replays the learner's own moment: the same song, the same line, the s
 5. **Works without an account.** A guest gets the full listening experience with line translations, and 5 word lookups a day; an account adds unlimited lookups, saving and reviews.
 
 ## Accessibility & Inclusion
-WCAG 2.2 AA: text contrast at least 4.5:1, keyboard access to the player and every word, visible focus, gender never only by colour (word card, screen readers, letters to switch on), `prefers-reduced-motion` respected everywhere, captions are the product itself (lyrics with translation).
+WCAG 2.2 AA: text contrast at least 4.5:1, keyboard access to the player and every word, visible focus, gender never only by colour (word card, screen readers), `prefers-reduced-motion` respected everywhere, captions are the product itself (lyrics with translation).
