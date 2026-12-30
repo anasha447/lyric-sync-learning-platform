@@ -54,9 +54,11 @@ services:
   # Routes are in a file, so Traefik doesn't need Docker's socket, which would give it control of the server.
   traefik:
     <<: *service
-    mem_limit: 128m
-    memswap_limit: 128m
+    mem_limit: 256m
+    memswap_limit: 256m
     image: traefik:v3.7.17
+    environment:
+      GOMEMLIMIT: 200MiB   # Go doesn't see the limit above; without this, 1,200 requests a second killed Traefik
     command:
       - --providers.file.filename=/etc/traefik/routes.yaml
       - --entrypoints.web.address=:80
