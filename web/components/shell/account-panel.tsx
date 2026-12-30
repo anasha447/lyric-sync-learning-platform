@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SendMailAgain } from "@/components/auth/auth-steps";
 import { outlined, textButton } from "@/components/auth/styles";
 import { useAccount, useAuth, useLearner } from "@/lib/auth/use-session";
-import { GuestBlock } from "./account-block";
+import { GuestBlock } from "./guest-block";
 
 /** The account on Profile: who it is, the reminder until the email is confirmed, and signing out. */
 export function AccountPanel() {
@@ -27,7 +27,7 @@ export function AccountPanel() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="font-display text-title break-words text-ink">{learner?.displayName ?? "Your account"}</p>
+        <p className="font-display text-title break-words text-ink">{learner?.displayName ?? account.email.split("@")[0]}</p>
         <p className="text-label break-words text-ink-muted">{account.email}</p>
       </div>
       {!account.emailVerified && (

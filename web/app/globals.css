@@ -4,8 +4,16 @@
 /* Dark only, and `night` from the very first paint (DESIGN.md → Overview). */
 :root {
   color-scheme: dark;
+  /* What the sidebar takes from the page: only the icons, unless it is pinned open. */
+  --sidebar-space: var(--width-sidebar-collapsed);
   background: var(--color-night);
   color: var(--color-ink);
+}
+
+@media (width >= 64rem) {
+  :root[data-sidebar-pinned] {
+    --sidebar-space: var(--width-sidebar);
+  }
 }
 
 body {

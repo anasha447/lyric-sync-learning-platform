@@ -48,7 +48,7 @@ function PlayerBar({ song, player, state, onSeek, translations }: Props) {
     <section
       aria-label="Player"
       data-covers="bottom"
-      className={`fixed right-0 bottom-0 left-(--width-sidebar-collapsed) z-30 grid h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 lg:left-(--width-sidebar) ${blurredDusk}`}
+      className={`fixed right-0 bottom-0 left-(--sidebar-space) z-30 grid h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 ${blurredDusk}`}
     >
       <SongTitle song={song} />
       <div className="flex min-w-0 items-center gap-4">

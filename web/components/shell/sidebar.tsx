@@ -1,63 +1,86 @@
 "use client";
 
-import { AudioLines, UserRound } from "lucide-react";
+import { AudioLines, Pin, PinOff } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { isActive, sidebarItems } from "./nav";
-import { AccountBlock } from "./account-block";
+import { AccountCard } from "./account-card";
+import { isActive, sidebarGroups } from "./nav";
+import { useSidebar, whenOpen } from "./use-sidebar";
 
-/** Tablet: 72 px, icons only. Desktop: 264 px with labels and the account block. */
+/**
+ * Tablet and desktop: 72 px of icons that open to 264 px under the mouse or the keyboard
+ * (DESIGN.md → Navigation). The icons never move, so nothing jumps while it opens.
+ */
 export function Sidebar() {
   const pathname = usePathname();
+  const { open, pinned, togglePin, handlers } = useSidebar();
+  const PinIcon = pinned ? PinOff : Pin;
   return (
     <aside
-      className="fixed inset-y-0 left-0 z-30 hidden w-(--width-sidebar-collapsed) flex-col border-r border-hairline bg-dusk md:flex lg:w-(--width-sidebar)"
+      {...handlers}
+      data-open={open ? "" : undefined}
+      className={cn(
+        "group/sidebar fixed inset-y-0 left-0 z-40 hidden w-(--width-sidebar-collapsed) flex-col overflow-hidden rounded-r-xl border-r border-hairline bg-dusk whitespace-nowrap md:flex",
+        "transition-[width,box-shadow] duration-(--duration-standard) ease-out data-open:w-(--width-sidebar)",
+        !pinned && "data-open:shadow-overlay",
+      )}
     >
-      <Link
-        href="/"
-        className="flex h-16 items-center justify-center gap-2 px-6 font-display text-title text-ink lg:justify-start"
-      >
-        <AudioLines size={22} strokeWidth={1.75} className="text-violet-light" aria-hidden />
-        <span className="sr-only lg:not-sr-only">lyricsync</span>
-      </Link>
+      <div className="flex h-20 shrink-0 items-center">
+        <Link href="/" className="flex h-11 flex-1 items-center rounded-md font-display text-title text-ink">
+          <span className="inline-flex w-(--width-sidebar-collapsed) shrink-0 justify-center">
+            <AudioLines size={26} strokeWidth={1.75} className="text-violet-light" aria-hidden />
+          </span>
+          <span className={cn("-ml-2", whenOpen)}>lyricsync</span>
+        </Link>
+        <button
+          type="button"
+          onClick={togglePin}
+          aria-pressed={pinned}
+          aria-label="Keep the sidebar open"
+          title={pinned ? "Let it close" : "Keep it open"}
+          className={cn("mr-3 hidden size-11 shrink-0 items-center justify-center rounded-pill text-ink-muted hover:text-ink", open && "lg:inline-flex")}
+        >
+          <PinIcon size={18} strokeWidth={1.5} aria-hidden />
+        </button>
+      </div>
 
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-1 px-3 py-2">
-        {sidebarItems.map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              title={label}
-              className={cn(
-                "relative flex min-h-11 items-center justify-center gap-3 rounded-md px-3 text-label transition-colors duration-(--duration-instant) lg:justify-start",
-                active ? "text-violet-light" : "text-ink-muted hover:bg-plum/50 hover:text-ink",
-              )}
-            >
-              {active && (
-                <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-pill bg-violet" />
-              )}
-              <Icon size={20} strokeWidth={1.5} aria-hidden />
-              <span className="sr-only lg:not-sr-only">{label}</span>
-            </Link>
-          );
-        })}
+      <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-3">
+        {sidebarGroups.map(({ label: group, items }) => (
+          <div key={group ?? "top"} role="group" aria-label={group} className="flex flex-col gap-1">
+            {group && (
+              <p aria-hidden className="relative flex h-9 items-end px-3 pb-1 text-label text-ink-muted">
+                <span className={whenOpen}>{group}</span>
+                {/* closed, a line takes the place of the word */}
+                <span className="absolute inset-x-3 bottom-4 h-px bg-hairline-strong transition-opacity duration-(--duration-instant) group-data-open/sidebar:opacity-0" />
+              </p>
+            )}
+            {items.map(({ href, label, icon: Icon, color }) => {
+              const active = isActive(pathname, href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  title={open ? undefined : label}
+                  className={cn(
+                    "relative flex h-12 items-center rounded-md font-display text-body font-medium transition-colors duration-(--duration-instant)",
+                    active ? "bg-plum text-ink" : "text-ink-muted hover:bg-plum/50 hover:text-ink",
+                  )}
+                >
+                  {active && <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-pill bg-violet" />}
+                  <span className="inline-flex w-12 shrink-0 justify-center">
+                    <Icon size={22} strokeWidth={1.5} className={color} aria-hidden />
+                  </span>
+                  <span className={cn("ml-1", whenOpen)}>{label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
-      <div className="hidden border-t border-hairline p-4 lg:block">
-        <AccountBlock />
-      </div>
-      <Link
-        href="/profile"
-        title="Profile"
-        aria-current={isActive(pathname, "/profile") ? "page" : undefined}
-        className="m-3 flex min-h-11 items-center justify-center rounded-md text-ink-muted hover:bg-plum/50 hover:text-ink aria-[current]:text-violet-light lg:hidden"
-      >
-        <UserRound size={20} strokeWidth={1.5} aria-hidden />
-        <span className="sr-only">Profile</span>
-      </Link>
+      <AccountCard />
     </aside>
   );
 }

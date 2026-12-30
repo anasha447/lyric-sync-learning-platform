@@ -163,7 +163,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
           />
 
           {/* what floats above the player: one place, so nothing covers anything else */}
-          <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--width-sidebar-collapsed) lg:left-(--width-sidebar)">
+          <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--sidebar-space)">
             {state.failed && (
               <div
                 role="alert"
@@ -223,4 +223,4 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
 
 /** How far the lyrics move left for the word panel: only as much as the room beside them doesn't give. */
 const ASIDE =
-  "calc(-1 * max(0px, var(--width-word-panel) + 16px - (100vw - var(--width-sidebar) - var(--width-lyrics)) / 2))";
+  "calc(-1 * max(0px, var(--width-word-panel) + 16px - (100vw - var(--sidebar-space) - var(--width-lyrics)) / 2))";

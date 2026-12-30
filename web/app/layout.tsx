@@ -32,7 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Sidebar />
           <main
             id="main"
-            className="min-h-dvh px-4 pt-8 pb-[calc(var(--height-tab-bar)+2rem)] md:pl-[calc(var(--width-sidebar-collapsed)+24px)] md:pr-6 md:pb-12 lg:pl-[calc(var(--width-sidebar)+32px)] lg:pr-8"
+            className="min-h-dvh px-4 pt-8 pb-[calc(var(--height-tab-bar)+2rem)] md:pl-[calc(var(--sidebar-space)+24px)] md:pr-6 md:pb-12 lg:pl-[calc(var(--sidebar-space)+32px)] lg:pr-8"
           >
             <div className="mx-auto w-full max-w-(--width-content)">{children}</div>
           </main>
