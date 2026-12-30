@@ -1,6 +1,5 @@
 package de.anashabib.lyricsync.dictionary.adapter.out.wiktionary;
 
-import de.anashabib.lyricsync.dictionary.domain.model.DictionaryEntry;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord.Headword;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord.Variant;
@@ -82,8 +81,8 @@ class WiktionaryRecordMapperTest {
         assertThat(variantOf("gehn")).isEqualTo("gehen");
         assertThat(variantOf("lachst")).isEqualTo("lachen");
         assertThat(variantOf("Blümlein")).isEqualTo("Blume");
-        assertThat(WORDS).noneMatch(word -> word instanceof Headword(DictionaryEntry entry, var forms)
-                && Set.of("ging", "gehn", "lachst", "Blümlein").contains(entry.lemma()));
+        assertThat(WORDS).noneMatch(word -> word instanceof Headword headword
+                && Set.of("ging", "gehn", "lachst", "Blümlein").contains(headword.entry().lemma()));
     }
 
     @Test

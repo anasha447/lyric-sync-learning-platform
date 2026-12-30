@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -117,6 +118,62 @@ class DictionaryImportTest {
     }
 
     @Test
+    void everydayNounsHaveTheirCommonPlural() {
+        importDictionary.importFrom(SAMPLE);
+
+        assertThat(pluralOf("Haus")).isEqualTo("die Häuser");
+        assertThat(pluralOf("Herz")).isEqualTo("die Herzen");
+        assertThat(pluralOf("Mann")).as("Mannen is poetic").isEqualTo("die Männer");
+        assertThat(pluralOf("Wort")).as("the first of two usual ones").isEqualTo("die Wörter");
+        assertThat(pluralOf("Mädchen")).isEqualTo("die Mädchen");
+        assertThat(pluralOf("Deutscher")).as("with \"die\", so not Deutsche").isEqualTo("die Deutschen");
+        assertThat(pluralOf("Glück")).as("has none").isNull();
+        assertThat(pluralOf("Leute")).as("is one already").isNull();
+    }
+
+    @Test
+    void twoNounsWithOneSpellingShowThePluralOfTheCommonOne() {
+        importDictionary.importFrom(SAMPLE);
+
+        assertThat(pluralOf("Ton")).as("sound, not clay").isEqualTo("die Töne");
+        assertThat(pluralOf("Mutter")).as("mother, not the nut for a screw").isEqualTo("die Mütter");
+        assertThat(pluralOf("Vorwort")).as("foreword, not a dated word for pronoun").isEqualTo("die Vorworte");
+    }
+
+    @Test
+    void aVerbHasItsTenses() {
+        importDictionary.importFrom(SAMPLE);
+
+        assertThat(tensesOf("gehen")).containsExactly("er geht", "er ging", "er ist gegangen");
+        assertThat(tensesOf("anrufen")).containsExactly("er ruft an", "er rief an", "er hat angerufen");
+        assertThat(tensesOf("fahren")).containsExactly("er fährt", "er fuhr", "er hat / ist gefahren");
+        assertThat(tensesOf("regnen")).containsExactly("es regnet", "es regnete", "es hat geregnet");
+        assertThat(tensesOf("beeilen")).containsExactly("er beeilt sich", "er beeilte sich", "er hat sich beeilt");
+        assertThat(tensesOf("sein")).containsExactly("er ist", "er war", "er ist gewesen");
+    }
+
+    @Test
+    void aTenseThatTwoVerbsDontShareIsLeftOut() {
+        importDictionary.importFrom(SAMPLE);
+
+        assertThat(tensesOf("bewegen")).as("er bewegte (moved) or er bewog (persuaded)").containsExactly("er bewegt", null, null);
+        assertThat(tensesOf("reisen")).as("the obsolete reisen doesn't count")
+                .containsExactly("er reist", "er reiste", "er ist gereist");
+    }
+
+    @Test
+    void aFormCorrectedByHandWinsOverTheImport() {
+        jdbc.update("""
+                INSERT INTO dictionary.dictionary_entry (lemma, part_of_speech, gender, meanings, source, plural)
+                VALUES ('Wort', 'NOUN', 'NEUTER', ARRAY['word'], 'manual', 'die Worte')
+                """);
+
+        importDictionary.importFrom(SAMPLE);
+
+        assertThat(pluralOf("Wort")).isEqualTo("die Worte");
+    }
+
+    @Test
     void aFailedImportLeavesTheOldDictionary() throws IOException {
         importDictionary.importFrom(SAMPLE);
         List<Map<String, Object>> before = everything();
@@ -140,6 +197,19 @@ class DictionaryImportTest {
                 """, String.class, word);
     }
 
+    private String pluralOf(String noun) {
+        return jdbc.queryForObject("""
+                SELECT plural FROM dictionary.dictionary_entry WHERE lemma = ? AND part_of_speech = 'NOUN'
+                """, String.class, noun);
+    }
+
+    private List<String> tensesOf(String verb) {
+        return jdbc.queryForObject("""
+                SELECT present_tense, past_tense, perfect_tense FROM dictionary.dictionary_entry
+                WHERE lemma = ? AND part_of_speech = 'VERB'
+                """, (row, n) -> Arrays.asList(row.getString(1), row.getString(2), row.getString(3)), verb);
+    }
+
     private List<String> gendersFor(String noun) {
         return jdbc.queryForList("""
                 SELECT e.gender FROM dictionary.dictionary_form f
@@ -149,7 +219,7 @@ class DictionaryImportTest {
 
     private List<Map<String, Object>> everything() {
         return jdbc.queryForList("""
-                SELECT e.id, e.lemma, e.part_of_speech, e.gender, e.meanings::text, f.form, f.tags::text
+                SELECT e.id, e.lemma, e.part_of_speech, e.gender, e.meanings::text, e.plural, e.present_tense, f.form, f.tags::text
                 FROM dictionary.dictionary_entry e LEFT JOIN dictionary.dictionary_form f ON f.entry_id = e.id
                 ORDER BY e.id, f.form
                 """);
