@@ -1,9 +1,9 @@
 "use client";
 
 import { RotateCcw, X } from "lucide-react";
-import { motion } from "motion/react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { keepTabInside } from "@/lib/focus";
 import { duration, ease, springSoft } from "@/lib/motion";
 import type { Word } from "@/lib/songs";
@@ -25,12 +25,15 @@ export type LookedUp = {
 
 type Props = { lookedUp: LookedUp; onClose: () => void; onReplay: () => void };
 
+export type CardLayout = "sheet" | "popover" | "panel";
+
 /**
- * The word card (DESIGN.md → Components → Word card): a popover at the word on tablet and
- * desktop, a bottom sheet on phones.
+ * The word card (DESIGN.md → Components → Word card): a bottom sheet on phones, a popover at the
+ * word on tablets and small PCs, a panel beside the lyrics on wide screens.
  */
-export function WordCard({ wide, ...props }: Props & { wide: boolean }) {
-  return wide ? <WordPopover {...props} /> : <WordSheet {...props} />;
+export function WordCard({ layout, ...props }: Props & { layout: CardLayout }) {
+  if (layout === "sheet") return <WordSheet {...props} />;
+  return layout === "panel" ? <WordPanel {...props} /> : <WordPopover {...props} />;
 }
 
 /** Focus moves into the card; closing it with a key or button gives focus back to the word. */
@@ -42,6 +45,18 @@ function useCardFocus({ lookedUp, onClose }: Props) {
     lookedUp.button.focus({ preventScroll: true });
   };
   return { cardRef, close };
+}
+
+/** A press anywhere else closes the card; another word replaces it, and that's the word's own click. */
+function useCloseOnPressOutside(cardRef: RefObject<HTMLElement | null>, onClose: () => void) {
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (!cardRef.current?.contains(target) && !target.closest("[data-word]")) onClose();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [cardRef, onClose]);
 }
 
 function WordPopover(props: Props) {
@@ -75,15 +90,7 @@ function WordPopover(props: Props) {
     return () => observer.disconnect();
   }, [cardRef, lookedUp]);
 
-  // a press anywhere else closes it; another word replaces it, and that's the word's own click
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as HTMLElement;
-      if (!cardRef.current?.contains(target) && !target.closest("[data-word]")) onClose();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [cardRef, onClose]);
+  useCloseOnPressOutside(cardRef, onClose);
 
   return (
     <motion.div
@@ -102,9 +109,50 @@ function WordPopover(props: Props) {
   );
 }
 
+/** Beside the lyrics, which move aside for it (lyrics-player.tsx), so it covers no word. */
+function WordPanel(props: Props) {
+  const { cardRef, close } = useCardFocus(props);
+  const titleId = useId();
+  useCloseOnPressOutside(cardRef, props.onClose);
+
+  return (
+    <motion.div
+      ref={cardRef}
+      role="dialog"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      onKeyDown={(event) => event.key === "Escape" && close()}
+      initial={{ opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0, transition: { duration: duration.standard, ease: ease.out } }}
+      exit={{ opacity: 0, transition: { duration: duration.instant, ease: ease.in } }}
+      className="fixed top-0 right-0 bottom-(--height-player-bar) z-30 w-(--width-word-panel) overflow-y-auto border-l border-hairline bg-dusk p-6 outline-none"
+    >
+      <CardContent {...props} titleId={titleId} onClose={close} />
+    </motion.div>
+  );
+}
+
+const ABOVE_SHEET = 16;
+
 function WordSheet(props: Props) {
   const { cardRef, close } = useCardFocus(props);
   const titleId = useId();
+  const reduceMotion = useReducedMotion() ?? false;
+  const { button: word } = props.lookedUp;
+
+  // the held word's line moves up if the sheet would cover it
+  useEffect(() => {
+    const line = word.closest("li");
+    if (!line || !cardRef.current) return;
+    const hidden = line.getBoundingClientRect().bottom + ABOVE_SHEET - (window.innerHeight - cardRef.current.offsetHeight);
+    if (hidden <= 0) return;
+    const scroll = animate(window.scrollY, window.scrollY + hidden, {
+      duration: reduceMotion ? 0 : duration.slow,
+      ease: ease.out,
+      onUpdate: (y) => window.scrollTo(0, y),
+    });
+    return () => scroll.stop();
+  }, [cardRef, word, reduceMotion]);
 
   // the finger that held the word lifts over the backdrop; only a new press on it closes the card
   const pressedBackdrop = useRef(false);
@@ -167,7 +215,7 @@ function CardContent({ lookedUp, titleId, onClose, onReplay }: Props & { titleId
               {headword(word)}
               <GenderMarker word={word} />
             </h2>
-            {wordType && <p className="text-label text-ink-muted">{wordType}</p>}
+            {wordType && <p className="text-label text-ink-muted">{gender ? `${wordType}, ${gender.name}` : wordType}</p>}
           </div>
         ) : (
           <h2 id={titleId} lang="de" className="min-w-0 font-display text-headline break-words text-ink">

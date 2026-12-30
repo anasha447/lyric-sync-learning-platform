@@ -31,14 +31,50 @@ test.beforeEach(async ({ page }) => {
   await expect(word(page, "Brunnen")).toBeVisible();
 });
 
-test("nouns have their gender's colour and marker, and the header explains them", async ({ page }) => {
+test("nouns have their gender's colour; der die das explains it and can show the letters", async ({ page }) => {
   await expect(word(page, "Brunnen")).toHaveCSS("color", "rgb(110, 168, 254)");
   await expect(word(page, "Linde")).toHaveCSS("color", "rgb(255, 122, 138)");
   await expect(word(page, "Tore")).toHaveCSS("color", "rgb(139, 214, 107)");
-  await expect(word(page, "Brunnen").locator("sup")).toHaveText("m");
-  await expect(word(page, "vor").locator("sup")).toHaveCount(0);
-  await expect(page.getByText("Nouns show their gender:")).toBeVisible();
   await expect(lyrics(page).getByRole("button", { name: /^Brunnen ?, masculine$/ })).toHaveCount(1);
+  await expect(word(page, "Brunnen").locator("sup")).toBeHidden();
+  await expect(word(page, "vor").locator("sup")).toHaveCount(0);
+
+  await page.getByRole("button", { name: /der.*die.*das/ }).click();
+  await expect(page.getByText("feminine", { exact: true })).toBeVisible();
+  const letters = page.getByRole("switch", { name: "Show m, f, n on the nouns" });
+  await expect(letters).toHaveAttribute("aria-checked", "false");
+  await letters.click();
+  await expect(word(page, "Brunnen").locator("sup")).toBeVisible();
+  await expect(word(page, "Brunnen").locator("sup")).toHaveText("m");
+  await page.keyboard.press("Escape");
+  await expect(letters).toHaveCount(0);
+
+  await page.reload();
+  await expect(word(page, "Brunnen").locator("sup")).toBeVisible();
+});
+
+test("the active line lights up word by word", async ({ page }) => {
+  await page.getByRole("button", { name: "Play from: Am Brunnen, vor dem Tore" }).focus();
+  await page.keyboard.press("Enter");
+  // stops inside the page, so a slow computer can't miss the 1.5 s that this line lasts
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const audio = document.querySelector("audio")!;
+    const check = () => {
+      if (audio.currentTime <= 0.5) return void requestAnimationFrame(check);
+      audio.pause();
+      resolve();
+    };
+    check();
+  }));
+  const look = await word(page, "Brunnen").evaluate((button) => {
+    const style = getComputedStyle(button.querySelector(".sung")!);
+    return { clip: style.backgroundClip, image: style.backgroundImage, progress: Number(style.getPropertyValue("--line-progress")) };
+  });
+  expect(look.clip).toBe("text");
+  expect(look.image).toContain("rgb(110, 168, 254)");
+  expect(look.progress).toBeGreaterThan(0.2);
+  // no pink under the words any more
+  expect(await lyrics(page).locator('li[aria-current="true"] *').evaluateAll((all) => all.some((e) => getComputedStyle(e).backgroundImage.includes("238, 27, 108")))).toBe(false);
 });
 
 test("looking up a word pauses the song and shows what it means", async ({ page }) => {
@@ -49,7 +85,7 @@ test("looking up a word pauses the song and shows what it means", async ({ page 
   const open = card(page, /das Tor/);
   await expect(open).toBeVisible();
   await expect(open).toContainText("Tore");
-  await expect(open).toContainText("Noun");
+  await expect(open).toContainText("Noun, neuter");
   await expect(open.getByRole("listitem")).toHaveText(["gate"]);
   expect(await isPaused(page)).toBe(true);
 
@@ -108,7 +144,8 @@ test("a guest gets five words a day; the sixth card asks to sign up", async ({ p
 });
 
 test("PC: the card stays on screen at its word, and a press elsewhere closes it", async ({ page }) => {
-  test.skip(isPhone(), "the popover is the wide layout");
+  test.skip(isPhone(), "the popover is the tablet and small PC layout");
+  await page.setViewportSize({ width: 1200, height: 900 });
   for (const text of ["Brunnen", "Linde"]) {
     await word(page, text).click();
     const open = card(page, new RegExp(text));
@@ -154,36 +191,61 @@ test("phone: the card stays after the finger lifts, and a tap beside it closes i
   expect(await isPaused(page)).toBe(true);
 });
 
-test("phone: the hint shows until it's dismissed, then never again", async ({ page }) => {
-  test.skip(!isPhone(), "touch");
-  await expect(hint(page)).toBeVisible();
-  await hint(page).tap();
-  await expect(hint(page)).toHaveCount(0);
+test("phone: a card never covers the word that was held", async ({ page }) => {
+  test.skip(!isPhone(), "the sheet is the phone layout");
+  await page.setViewportSize({ width: 390, height: 560 });
+  await word(page, "Linde").evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().bottom - 400));
+  await word(page, "Linde").focus();
+  await page.keyboard.press("Enter");
+  const open = card(page, /die Linde/);
+  await expect(open).toBeVisible();
+  await page.waitForTimeout(700); // slid in and scrolled
+  const [line, sheet] = [(await lyrics(page).getByRole("listitem").last().boundingBox())!, (await open.boundingBox())!];
+  expect(line.y + line.height).toBeLessThanOrEqual(sheet.y);
+  expect(line.y).toBeGreaterThan(0);
+});
+
+test("wide PC: the card opens in a panel beside the lyrics and covers no word", async ({ page }) => {
+  test.skip(isPhone(), "the panel is the wide layout");
+  for (const width of [1440, 1320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await word(page, "Tore").click();
+    const open = card(page, /das Tor/);
+    await expect(open).toBeVisible();
+    await page.waitForTimeout(600);
+    const [panel, column] = [(await open.boundingBox())!, (await lyrics(page).boundingBox())!];
+    expect(panel.x + panel.width).toBeGreaterThan(width - 20);
+    expect(column.x + column.width).toBeLessThanOrEqual(panel.x);
+    expect(column.x).toBeGreaterThanOrEqual(264);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(word(page, "Tore")).toBeFocused();
+  }
+});
+
+test("the hint shows once, in the words of the device, and never again", async ({ page }) => {
+  const mine = isPhone() ? hint(page) : page.getByText("Click a word to see what it means.");
+  const other = isPhone() ? page.getByText("Click a word to see what it means.") : hint(page);
+  await expect(mine).toBeVisible();
+  await expect(other).toHaveCount(0);
+  await page.waitForTimeout(3_000);
+  await expect(mine).toBeVisible();
+  await expect(mine).toHaveCount(0, { timeout: 6_000 });
   await page.reload();
   await expect(word(page, "Brunnen")).toBeVisible();
   await page.waitForTimeout(500);
-  await expect(hint(page)).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
 });
 
-test("phone: the hint leaves after 7 s, and holding a word ends it for good", async ({ page }) => {
-  test.skip(!isPhone(), "touch");
-  await expect(hint(page)).toBeVisible();
-  await page.waitForTimeout(5_000);
-  await expect(hint(page)).toBeVisible();
-  await expect(hint(page)).toHaveCount(0, { timeout: 4_000 });
+test("the hint goes away when it's dismissed or when a word is looked up", async ({ page }) => {
+  const mine = page.getByRole("status").getByRole("button");
+  await mine.click();
+  await expect(mine).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(hint(page)).toBeVisible();
-  await hold(page, word(page, "Brunnen"));
+  await expect(mine).toBeVisible();
+  await lookUp(page, "Brunnen");
   await expect(card(page, /der Brunnen/)).toBeVisible();
-  await expect(hint(page)).toHaveCount(0);
-  await page.reload();
-  await expect(word(page, "Brunnen")).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(hint(page)).toHaveCount(0);
-});
-
-test("PC: no press-and-hold hint", async ({ page }) => {
-  test.skip(isPhone(), "mouse");
-  await page.waitForTimeout(500);
-  await expect(hint(page)).toHaveCount(0);
+  await expect(mine).toHaveCount(0);
 });

@@ -20,17 +20,21 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
     (smooth: boolean) => {
       const line = activeLineRef.current;
       if (!line) return;
-      const rect = line.getBoundingClientRect();
-      const target = scrollTargetFor(rect.top + window.scrollY, rect.height, window.innerHeight);
+      const target = () => {
+        const rect = line.getBoundingClientRect();
+        return scrollTargetFor(rect.top + window.scrollY, rect.height, window.innerHeight);
+      };
       animation.current?.stop();
       if (!smooth || reduceMotion) {
-        window.scrollTo(0, target);
+        window.scrollTo(0, target());
         return;
       }
-      animation.current = animate(window.scrollY, target, {
+      const from = window.scrollY;
+      animation.current = animate(0, 1, {
         duration: duration.slow,
         ease: ease.out,
-        onUpdate: (y) => window.scrollTo(0, y),
+        // looks for the line again on every frame: the header may be getting smaller above it
+        onUpdate: (share) => window.scrollTo(0, from + (target() - from) * share),
       });
     },
     [activeLineRef, reduceMotion],

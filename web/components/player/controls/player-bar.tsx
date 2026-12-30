@@ -9,7 +9,7 @@ import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
 import type { PublicSong } from "@/lib/songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { PlayButton } from "./play-button";
-import { PlayerToggles, type Translations } from "./player-toggles";
+import { LoopButton, PlayerToggles, SpeedButton, type Translations } from "./player-toggles";
 import { WaveTimeline } from "./wave-timeline";
 
 type Props = {
@@ -77,10 +77,10 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
   return (
     <>
       {/*
-        76 px pill: the title on top (opens the sheet), the 56 px play button on the right, and the
-        wave timeline along the bottom edge (DESIGN.md → Components → Mini player). The strip's
-        44 px touch area reaches into the 8 px gap above the tab bar, never into the tab bar, and
-        sits above the title's lower edge; the play button sits above everything.
+        84 px pill: the title on top (opens the sheet) with Loop and Speed, the 56 px play button on
+        the right, and the wave timeline along the bottom edge (DESIGN.md → Components → Mini player). The strip's
+        44 px touch area reaches into the 8 px gap above the tab bar, never into the tab bar,
+        and starts right under the top row, so nothing overlaps.
       */}
       <section
         aria-label="Player"
@@ -92,12 +92,16 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
           aria-expanded={open}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
-          className="absolute top-0 right-[72px] left-0 z-10 flex h-12 items-center rounded-l-pill pt-2 pl-6 text-left"
+          className="absolute top-0 right-[172px] left-0 flex h-11 items-center rounded-l-pill pt-1 pl-6 text-left"
         >
           <span className="sr-only">Open the player: </span>
           <SongTitle song={song} />
         </button>
-        <div className="absolute right-[76px] -bottom-2 left-6 z-20">
+        <div className="absolute top-0 right-[72px] flex">
+          <LoopButton player={player} state={state} />
+          <SpeedButton player={player} state={state} />
+        </div>
+        <div className="absolute right-[76px] -bottom-2 left-6">
           <WaveTimeline
             player={player}
             duration={state.duration}
@@ -106,7 +110,7 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
             size="mini"
           />
         </div>
-        <div className="absolute top-1/2 right-2 z-30 -translate-y-1/2">
+        <div className="absolute top-1/2 right-2 -translate-y-1/2">
           <PlayButton playing={state.playing} onToggle={player.toggle} size="mini" />
         </div>
       </section>
