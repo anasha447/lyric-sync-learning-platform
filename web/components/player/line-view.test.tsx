@@ -16,7 +16,7 @@ const line: Line = {
 const renderLine = (props: Partial<Parameters<typeof LineView>[0]>) =>
   render(
     <ol>
-      <LineView line={line} state="upcoming" showTranslation {...props} />
+      <LineView line={line} widths={{ text: 12, translation: 12 }} state="upcoming" showTranslation {...props} />
     </ol>,
   );
 
@@ -32,21 +32,6 @@ describe("LineView", () => {
     renderLine({ state: "active" });
     expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric-active", "text-ink");
     expect(screen.getByRole("listitem")).toHaveAttribute("aria-current", "true");
-  });
-
-  it("each word knows its share of the line, so it lights up when it's sung", () => {
-    renderLine({ state: "active", line: { ...line, text: "Ja, nun", tokens: [
-      { ...word("Am"), id: "Ja", text: "Ja", start: 0, end: 2 },
-      { ...word("Am"), id: "nun", text: "nun", start: 4, end: 7 },
-    ] } });
-    const share = (text: string) => {
-      const style = screen.getByText(text).style;
-      return [style.getPropertyValue("--from"), style.getPropertyValue("--share")].map(Number);
-    };
-    // six letters and signs; spaces take no time
-    expect(share("Ja")).toEqual([0, 2 / 6]);
-    expect(share(",")).toEqual([2 / 6, 1 / 6]);
-    expect(share("nun")).toEqual([3 / 6, 3 / 6]);
   });
 
   it("hides the translation when asked", () => {
@@ -81,12 +66,12 @@ describe("LineView", () => {
   };
   const words = [word("Am"), word("Brunnen", { pos: "NOUN", gender: "MASCULINE" }), word("vor", { partnerTokenId: "Tore" }), word("Tore", { partnerTokenId: "vor" })];
 
-  it("every word is a button; a noun has its colour and its letter, and screen readers hear its gender", () => {
+  it("every word is a button; a noun has its colour, and screen readers hear its gender", () => {
     renderLine({ line: { ...line, tokens: words } });
     expect(screen.getAllByRole("button")).toHaveLength(4);
     const noun = screen.getByRole("button", { name: /^Brunnen ?, masculine$/ });
     expect(noun).toHaveClass("text-gender-der");
-    expect(noun.querySelector("sup")).toHaveTextContent("m");
+    expect(noun.querySelector("sup")).toBeNull();
     expect(screen.getByRole("button", { name: "Am" }).className).not.toContain("text-gender");
   });
 

@@ -1,14 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OutsidePage } from "@/components/shell/outside-page";
 import { SongHeader } from "@/components/songs/song-header";
 import { duration, ease } from "@/lib/motion";
-import { lineProgress } from "@/lib/player/lines";
+import { useTextWidths } from "@/lib/player/fit-text";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
 import { useSongPlayer } from "@/lib/player/use-song-player";
 import type { PublicSong, Word } from "@/lib/songs";
+import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { guestLookUp } from "@/lib/words/lookup-limit";
 import { usePressAndHold } from "@/lib/words/use-press-and-hold";
@@ -28,23 +29,17 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   useEffect(() => player.attach(audioRef.current), [player]);
   const activeLineRef = useRef<HTMLElement | null>(null);
-  const { following, backToSong, follow } = useAutoScroll(activeLine, activeLineRef);
+  // the song has begun: it played, or the learner jumped into it. Before that, the page rests at the top
+  const [started, setStarted] = useState(false);
+  if (state.playing && !started) setStarted(true);
+  const { following, backToSong, follow } = useAutoScroll(started ? activeLine : -1, activeLineRef);
   const [showTranslations, setShowTranslations] = useState(true);
   const hasTranslations = song.lines.some((line) => line.translation && !line.instrumental);
 
-  const [started, setStarted] = useState(false);
-  if (state.playing && !started) setStarted(true);
-
-  // the line lights up through a CSS variable, so React renders once per line, not 60 times a second
-  useEffect(
-    () => player.onTick((_, progress) => activeLineRef.current?.style.setProperty("--line-progress", String(progress))),
-    [player],
-  );
-  // a line that is sung again must not show its old progress for a frame
-  useLayoutEffect(() => {
-    const line = song.lines[activeLine];
-    if (line) activeLineRef.current?.style.setProperty("--line-progress", String(lineProgress(line, player.time * 1000)));
-  }, [activeLine, player, song.lines]);
+  const texts = useMemo(() => song.lines.map((line) => line.text), [song.lines]);
+  const translations = useMemo(() => song.lines.map((line) => line.translation ?? ""), [song.lines]);
+  const textWidths = useTextWidths(texts, "--font-display", 600);
+  const translationWidths = useTextWidths(translations, "--font-body", 400);
 
   // Translations off: a tap on a line's words shows that line's translation until the song
   // has moved on from it (DESIGN.md → Lyric line). `reached` waits for the jump to land first.
@@ -106,6 +101,8 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
       <div className="relative flex flex-col items-center">
         <audio ref={audioRef} src={song.audioUrl} preload="metadata" />
 
+        {/* room above the first line, so it can rest in the middle too */}
+        <div aria-hidden className={cn("transition-[height] duration-(--duration-slow) ease-out", started ? "h-[25vh] md:h-[40vh]" : "h-0")} />
         <ol
           lang="de"
           aria-label="Lyrics"
@@ -117,6 +114,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
             <LineView
               key={line.index}
               line={line}
+              widths={{ text: textWidths[i], translation: translationWidths[i] }}
               state={stateOf(i)}
               looped={state.loopLine === i}
               showTranslation={showTranslations || revealed?.line === i}
@@ -128,8 +126,8 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
           ))}
         </ol>
 
-        {/* room under the last line, so neither the player nor a phone's word card covers it */}
-        <div aria-hidden className="h-[45vh] md:h-[calc(var(--height-player-bar)+24px)]" />
+        {/* room under the last line: it rests in the middle, and neither the player nor a phone's word card covers it */}
+        <div aria-hidden className="h-[50vh]" />
 
         <OutsidePage>
           <Player
@@ -138,6 +136,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
             state={state}
             onSeek={(seconds) => {
               player.seekTo(seconds);
+              setStarted(true);
               follow();
             }}
             translations={hasTranslations ? { shown: showTranslations, toggle: () => setShowTranslations((shown) => !shown) } : null}
