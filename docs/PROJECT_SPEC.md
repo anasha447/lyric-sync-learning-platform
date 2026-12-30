@@ -44,7 +44,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 | F3 | **der/die/das colours** | Nouns coloured by *gender*, explained by a legend; the word card and screen readers say the gender in words, so colour is never the only signal. |
 | F4 | **Loop line + slow speed** | Loop the current line; speeds 1× / 0.85× / 0.75× with pitch preserved. |
 | F5 | **Separable verbs** | In "Ich **rufe** dich **an**", either part highlights its *partner token* and shows **anrufen**. |
-| F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (song, line, token). Saving the same word from another song adds a sighting. |
+| F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (the line it was heard in). Saving the same word from another song adds a sighting. |
 | F7 | **Review with song audio** | FSRS-scheduled *reviews*; each one replays the line of one of the word's sightings, rotating between them. |
 | F8 | **Line translation on request** | Per line, or for the whole song. |
 | F9 | **Levels and onboarding** | Library tabs A1–B2. A four-step *onboarding* on the first visit asks for a *display name* (optional), the level, *learning reasons* and daily minutes. |
@@ -241,7 +241,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/me/export` | backend | GDPR JSON export |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
-| `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with meanings, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
+| `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
 | `GET /api/reviews/due?limit=20` | backend | With the sighting's clip times |
 | `POST /api/reviews/{savedWordId}/grade` | backend | `{ grade: AGAIN \| HARD \| GOOD \| EASY }` |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |

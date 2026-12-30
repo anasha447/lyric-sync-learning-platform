@@ -83,6 +83,26 @@ class SavedWordsApiTest {
     }
 
     @Test
+    void theFormsAreTheSameAsOnTheSongPage() throws Exception {
+        UUID go = entry("gehen", "VERB", null, "to go");
+        jdbc.update("UPDATE dictionary.dictionary_entry SET plural = 'die Bäume' WHERE id = ?", tree);
+        jdbc.update("""
+                UPDATE dictionary.dictionary_entry
+                SET present_tense = 'er geht', past_tense = 'er ging', perfect_tense = 'er ist gegangen' WHERE id = ?
+                """, go);
+
+        save(anna, treeInFirstLine).andExpect(jsonPath("$.word.plural").value("die Bäume"))
+                .andExpect(jsonPath("$.word.present").isEmpty());
+        save(anna, token(secondLine, 0, "Geh", go));
+
+        list(anna).andExpect(jsonPath("$[0].present").value("er geht"))
+                .andExpect(jsonPath("$[0].past").value("er ging"))
+                .andExpect(jsonPath("$[0].perfect").value("er ist gegangen"))
+                .andExpect(jsonPath("$[0].plural").isEmpty())
+                .andExpect(jsonPath("$[1].plural").value("die Bäume"));
+    }
+
+    @Test
     void anotherLineIsAddedAndTheSameLineCountsOnce() throws Exception {
         save(anna, treeInFirstLine);
         save(anna, treeInFirstLine).andExpect(status().isOk()).andExpect(jsonPath("$.outcome").value("ALREADY_SAVED"));
