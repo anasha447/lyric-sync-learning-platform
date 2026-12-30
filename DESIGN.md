@@ -533,7 +533,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 - **Sign up / Log in / Verify email / Reset password:** no pages of their own, but the login popup (see Components). Their addresses, which mails and Google lead to, open it over Home or over the page the learner came from.
 - **Privacy, Impressum:** Read mode, 65ch columns, Body text.
 - **404:** a generated-art graphic, *"This page isn't playing."* → **Go home**.
-- **Admin** (Sprint 6): the same tokens in a plain work-tool style: dense tables, no ambient glow, no signature motions except the play button.
+- **Admin** (FE-6.2, FE-6.3): the same tokens in a plain work-tool style: dense tables, no ambient glow, no signature motions except the play button.
 
 ## Do's and Don'ts
 

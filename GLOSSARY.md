@@ -142,7 +142,7 @@ A dictionary entry a learner chose to review. A learner has at most one saved wo
 _Avoid_: Vocab item, card, flashcard
 
 **Sighting**:
-One place a saved word was saved from: a song, a line and a token. A saved word collects sightings.
+One line of a song a saved word was saved from. A saved word collects sightings, one per line.
 
 **Review**:
 One rating of a saved word, replaying the line of one of its sightings.
