@@ -322,6 +322,8 @@ jobs:
         run: |
           docker compose --profile app down -v
           deploy/test.sh
+      - name: What visitors notice when DeepL, R2 or the backend is down
+        run: deploy/failures.sh
 
   web-deploy:
     name: Web deploy to Workers
