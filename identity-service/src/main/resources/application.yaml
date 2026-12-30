@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: lyricsync-identity
+  datasource:
+    # the backend's database, but a schema and a user of its own: neither service can read the other's tables
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/lyricsync}
+    username: ${DB_USER:lyricsync_identity}
+    password: ${DB_PASSWORD:local_dev_only}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 5000
+      connection-init-sql: SET statement_timeout = '10s'
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+  flyway:
+    user: ${DB_OWNER_USER:lyricsync}
+    password: ${DB_OWNER_PASSWORD:local_dev_only}
+    schemas: identity
+    locations: classpath:db/migration, classpath:db/callback
+    placeholders:
+      app-user: ${spring.datasource.username}
+      app-password: ${spring.datasource.password}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    username: ${RABBITMQ_USER:lyricsync}
+    password: ${RABBITMQ_PASSWORD:local_dev_only}
+  modulith:
+    events:
+      jdbc:
+        schema: identity
+        schema-initialization:
+          enabled: false
+      completion-mode: delete
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+app:
+  # our own pages. Any other website that sends a request here is refused
+  origins: ${APP_ORIGINS:http://localhost,http://localhost:5173,http://localhost:8081}
+  cookies:
+    secure: ${COOKIES_SECURE:true}               # false only locally, where there is no HTTPS
+  tokens:
+    # RSA private keys, one line each: openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64 -w0
+    signing-key: ${TOKEN_SIGNING_KEY:}
+    previous-key: ${TOKEN_PREVIOUS_KEY:}         # only while a key is being replaced (deploy/README.md)
+    allow-temporary-key: ${TOKEN_TEMPORARY_KEY:false} # local: without a key, make one that lasts until the next start
