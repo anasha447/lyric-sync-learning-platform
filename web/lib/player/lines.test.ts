@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findLineAt, lineProgress, type TimedLine } from "./lines";
+import { lastLineStarted, lineProgress, type TimedLine } from "./lines";
 
 // 1 s gap between the second and third line, like a short instrumental break.
 const lines: TimedLine[] = [
@@ -8,41 +8,26 @@ const lines: TimedLine[] = [
   { startMs: 6_000, endMs: 8_000 },
 ];
 
-describe("findLineAt", () => {
-  it("before the first line nothing is sung", () => {
-    expect(findLineAt(lines, 0)).toBe(-1);
-    expect(findLineAt(lines, 999)).toBe(-1);
+describe("lastLineStarted", () => {
+  it("is -1 before the first line, and in a song without lines", () => {
+    expect(lastLineStarted(lines, 999)).toBe(-1);
+    expect(lastLineStarted([], 1_000)).toBe(-1);
   });
 
-  it("a line starts exactly at its start time", () => {
-    expect(findLineAt(lines, 1_000)).toBe(0);
-    expect(findLineAt(lines, 6_000)).toBe(2);
+  it("changes exactly at a line's start time", () => {
+    expect(lastLineStarted(lines, 1_000)).toBe(0);
+    expect(lastLineStarted(lines, 2_999)).toBe(0);
+    expect(lastLineStarted(lines, 3_000)).toBe(1);
   });
 
-  it("the end time belongs to the next line, not this one", () => {
-    expect(findLineAt(lines, 2_999)).toBe(0);
-    expect(findLineAt(lines, 3_000)).toBe(1);
-  });
-
-  it("between lines nothing is sung", () => {
-    expect(findLineAt(lines, 5_000)).toBe(-1);
-    expect(findLineAt(lines, 5_500)).toBe(-1);
-  });
-
-  it("after the last line nothing is sung", () => {
-    expect(findLineAt(lines, 8_000)).toBe(-1);
-    expect(findLineAt(lines, 120_000)).toBe(-1);
-  });
-
-  it("a song without lines never has an active line", () => {
-    expect(findLineAt([], 1_000)).toBe(-1);
+  it("stays the same through a gap and after the end", () => {
+    expect(lastLineStarted(lines, 5_500)).toBe(1);
+    expect(lastLineStarted(lines, 120_000)).toBe(2);
   });
 
   it("finds the right line in a long song", () => {
     const many = Array.from({ length: 500 }, (_, i) => ({ startMs: i * 2_000, endMs: i * 2_000 + 1_500 }));
-    expect(findLineAt(many, 777 * 1_000 + 200)).toBe(388);
-    // line 388 runs 776.0–777.5 s, line 389 starts at 778.0 s
-    expect(findLineAt(many, 777_600)).toBe(-1);
+    expect(lastLineStarted(many, 777_200)).toBe(388);
   });
 });
 

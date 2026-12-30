@@ -1,5 +1,3 @@
-import type { TimedLine } from "./lines";
-
 /** The learning speeds (PROJECT_SPEC F4), always with the pitch preserved. */
 export const SPEEDS = [1, 0.85, 0.75] as const;
 export type Speed = (typeof SPEEDS)[number];
@@ -48,11 +46,4 @@ export function timeAtPointer(clientX: number, track: { left: number; width: num
   if (track.width <= 0) return 0;
   const fraction = Math.min(1, Math.max(0, (clientX - track.left) / track.width));
   return fraction * durationSeconds;
-}
-
-/** Looping a line: once it has ended, the start time to jump back to; otherwise null. */
-export function loopRestartMs(lines: readonly TimedLine[], loopIndex: number | null, timeMs: number): number | null {
-  if (loopIndex === null) return null;
-  const line = lines[loopIndex];
-  return line && timeMs >= line.endMs ? line.startMs : null;
 }

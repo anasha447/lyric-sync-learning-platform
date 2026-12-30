@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WAVE, wavePath } from "./wave";
+import { isStill, moveWave, startWave, WAVE, wavePath } from "./wave";
 
 const points = (d: string) =>
   [...d.matchAll(/-?\d+(?:\.\d+)?/g)].map(Number).reduce<number[][]>((acc, n, i) => {
@@ -32,5 +32,28 @@ describe("wavePath", () => {
 
   it("draws nothing for a zero width (nothing played yet)", () => {
     expect(wavePath(0, 4, 3, 0)).toBe("");
+  });
+});
+
+describe("moveWave", () => {
+  it("flattens over 450 ms on pause instead of at once", () => {
+    const playing = startWave(true, 0);
+    const paused = moveWave(playing, false, 0);
+    expect(paused.amplitude).toBe(3);
+    const halfway = moveWave(paused, false, 150);
+    expect(halfway.amplitude).toBeGreaterThan(0.5);
+    expect(halfway.amplitude).toBeLessThan(2.5);
+    expect(isStill(halfway)).toBe(false);
+    expect(isStill(moveWave(halfway, false, 451))).toBe(true);
+  });
+
+  it("rises from where it is when play comes back early", () => {
+    const falling = moveWave(moveWave(startWave(true, 0), false, 0), false, 100);
+    expect(moveWave(falling, true, 100).amplitude).toBeCloseTo(falling.amplitude);
+  });
+
+  it("flows one wavelength in 1.2 s, only while playing", () => {
+    expect(moveWave(startWave(true, 0), true, 600).phase).toBeCloseTo(12);
+    expect(moveWave(startWave(false, 0), false, 600).phase).toBe(0);
   });
 });

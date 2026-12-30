@@ -2,16 +2,13 @@
 
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { duration as motionDuration } from "@/lib/motion";
 import { formatTime, seekForKey, spokenTime, timeAtPointer } from "@/lib/player/controls";
-import { WAVE, wavePath } from "@/lib/player/wave";
+import type { SongPlayer } from "@/lib/player/song-player";
+import { isStill, moveWave, startWave, wavePath, type WaveMotion } from "@/lib/player/wave";
 import { cn } from "@/lib/utils";
 
 const DRAW_HEIGHT = 12; // 8 px drawing area plus room for the 3 px stroke
 const MID = DRAW_HEIGHT / 2;
-
-/** ease-out cubic-bezier(0.22, 1, 0.36, 1) is close to this curve, which is cheap per frame. */
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /**
  * The timeline (DESIGN.md → Motion → signature 3 and Components → Wave timeline): the
@@ -20,13 +17,13 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
  * frames, and only while something moves.
  */
 export function WaveTimeline({
-  audio,
+  player,
   duration,
   playing,
   onSeek,
   size = "bar",
 }: {
-  audio: HTMLAudioElement | null;
+  player: SongPlayer;
   duration: number;
   playing: boolean;
   onSeek: (seconds: number) => void;
@@ -40,6 +37,8 @@ export function WaveTimeline({
   const restRef = useRef<SVGLineElement>(null);
   const thumbRef = useRef<HTMLSpanElement>(null);
   const elapsedRef = useRef<HTMLSpanElement>(null);
+  // outlives the effect below, so the wave eases out on pause instead of starting again flat
+  const waveRef = useRef<WaveMotion | null>(null);
   const [width, setWidth] = useState(0);
   const [dragging, setDragging] = useState(false);
 
@@ -52,33 +51,19 @@ export function WaveTimeline({
   }, []);
 
   useEffect(() => {
-    if (!audio) return;
     let frame = 0;
-    let last = performance.now();
-    let phase = 0;
-    let amplitude = playing && !reduceMotion ? WAVE.amplitude : 0;
-    let from = amplitude;
-    let to = amplitude;
-    let changedAt = last;
     let shownSecond = -1;
+    const flowing = playing && !reduceMotion;
 
     const render = () => {
       const now = performance.now();
-      const dt = (now - last) / 1000;
-      last = now;
-      const target = playing && !reduceMotion ? WAVE.amplitude : 0;
-      if (target !== to) {
-        from = amplitude;
-        to = target;
-        changedAt = now;
-      }
-      const t = Math.min(1, (now - changedAt) / 1000 / motionDuration.slow);
-      amplitude = from + (to - from) * easeOut(t);
-      if (playing && !reduceMotion) phase = (phase + (dt * WAVE.wavelength) / WAVE.secondsPerWavelength) % WAVE.wavelength;
+      // with reduced motion the wave is always a straight line, at once
+      const wave = reduceMotion || !waveRef.current ? startWave(flowing, now) : moveWave(waveRef.current, flowing, now);
+      waveRef.current = wave;
 
-      const current = audio.currentTime;
+      const current = player.time;
       const x = duration > 0 ? Math.min(width, (current / duration) * width) : 0;
-      playedRef.current?.setAttribute("d", wavePath(x, MID, amplitude, phase));
+      playedRef.current?.setAttribute("d", wavePath(x, MID, wave.amplitude, wave.phase));
       restRef.current?.setAttribute("x1", String(x));
       if (thumbRef.current) thumbRef.current.style.transform = `translateX(${x}px)`;
 
@@ -89,7 +74,7 @@ export function WaveTimeline({
         trackRef.current?.setAttribute("aria-valuenow", String(second));
         trackRef.current?.setAttribute("aria-valuetext", `${spokenTime(current)} of ${spokenTime(duration)}`);
       }
-      return playing || amplitude !== to || t < 1;
+      return playing || !isStill(wave);
     };
 
     const loop = () => {
@@ -97,20 +82,15 @@ export function WaveTimeline({
     };
     // (re)start drawing: on mount, on play/pause, and when paused but seeked
     const wake = () => {
-      if (!frame) {
-        last = performance.now();
-        frame = requestAnimationFrame(loop);
-      }
+      if (!frame) frame = requestAnimationFrame(loop);
     };
     wake();
-    audio.addEventListener("seeked", wake);
-    audio.addEventListener("timeupdate", wake);
+    const stopListening = player.onTick(wake);
     return () => {
       cancelAnimationFrame(frame);
-      audio.removeEventListener("seeked", wake);
-      audio.removeEventListener("timeupdate", wake);
+      stopListening();
     };
-  }, [audio, duration, playing, reduceMotion, width]);
+  }, [player, duration, playing, reduceMotion, width]);
 
   const seekToPointer = (event: PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -118,7 +98,7 @@ export function WaveTimeline({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const target = seekForKey(event.key, audio?.currentTime ?? 0, duration);
+    const target = seekForKey(event.key, player.time, duration);
     if (target === null) return;
     event.preventDefault();
     onSeek(target);

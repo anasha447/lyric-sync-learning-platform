@@ -46,17 +46,21 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
       animation.current?.stop();
       setFollowing(false);
     };
+    // a finger on the timeline seeks, it doesn't scroll
+    const onTouchMove = (event: TouchEvent) => {
+      if (!(event.target as HTMLElement | null)?.closest("[role='slider']")) takeOver();
+    };
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target?.closest("input, textarea, select, button, [contenteditable]");
       if (!typing && SCROLL_KEYS.has(event.key)) takeOver();
     };
     window.addEventListener("wheel", takeOver, { passive: true });
-    window.addEventListener("touchmove", takeOver, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("wheel", takeOver);
-      window.removeEventListener("touchmove", takeOver);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("keydown", onKey);
       animation.current?.stop();
     };
@@ -67,7 +71,7 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
     scrollToActive(true);
   }, [scrollToActive]);
 
-  /** The learner chose a line: follow the song again from there (it scrolls on the next line change). */
+  /** The learner chose a line or a time: follow the song again from there (it scrolls on the next line change). */
   const follow = useCallback(() => setFollowing(true), []);
 
   return { following, backToSong, follow };

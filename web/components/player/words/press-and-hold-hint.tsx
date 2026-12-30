@@ -4,7 +4,7 @@ import { Hand } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { duration, ease, springSoft } from "@/lib/motion";
-import { useMediaQuery } from "@/lib/player/use-player-controls";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { hintSeen, markHintSeen } from "@/lib/words/hints";
 
 /** DESIGN.md → Toasts → Hint. */
