@@ -14,10 +14,3 @@ export function lastLineStarted(lines: readonly TimedLine[], timeMs: number): nu
   }
   return high;
 }
-
-/** How far through the line we are, from 0 to 1: drives the underline that fills as it's sung. */
-export function lineProgress(line: TimedLine, timeMs: number): number {
-  const duration = line.endMs - line.startMs;
-  if (duration <= 0) return 1;
-  return Math.min(1, Math.max(0, (timeMs - line.startMs) / duration));
-}

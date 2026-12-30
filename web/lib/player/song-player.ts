@@ -1,5 +1,5 @@
 import { nextSpeed, type Speed } from "./controls";
-import { lastLineStarted, lineProgress, type TimedLine } from "./lines";
+import { lastLineStarted, type TimedLine } from "./lines";
 
 export type SongPlayerState = {
   playing: boolean;
@@ -16,8 +16,8 @@ export type SongPlayerState = {
   duration: number;
 };
 
-/** Called for every moment of the song: the time in seconds, and how far through the line we are (0 to 1). */
-type TickListener = (seconds: number, progress: number) => void;
+/** Called for every moment of the song, with the time in seconds. */
+type TickListener = (seconds: number) => void;
 
 // just before the end, so a replayed line stays the current one
 const STOP_BEFORE_END_MS = 20;
@@ -228,8 +228,7 @@ export class SongPlayer {
     const line = this.lines[lastLine];
     const sung = line !== undefined && ms() < line.endMs;
     this.set({ lastLine, activeLine: sung ? lastLine : -1 });
-    const progress = sung ? lineProgress(line, ms()) : 0;
-    for (const listener of this.tickListeners) listener(audio.currentTime, progress);
+    for (const listener of this.tickListeners) listener(audio.currentTime);
   };
 
   private set(change: Partial<SongPlayerState>) {

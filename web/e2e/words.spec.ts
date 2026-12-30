@@ -31,50 +31,18 @@ test.beforeEach(async ({ page }) => {
   await expect(word(page, "Brunnen")).toBeVisible();
 });
 
-test("nouns have their gender's colour; der die das explains it and can show the letters", async ({ page }) => {
+test("nouns have their gender's colour; der die das explains it", async ({ page }) => {
   await expect(word(page, "Brunnen")).toHaveCSS("color", "rgb(110, 168, 254)");
   await expect(word(page, "Linde")).toHaveCSS("color", "rgb(255, 122, 138)");
   await expect(word(page, "Tore")).toHaveCSS("color", "rgb(139, 214, 107)");
   await expect(lyrics(page).getByRole("button", { name: /^Brunnen ?, masculine$/ })).toHaveCount(1);
-  await expect(word(page, "Brunnen").locator("sup")).toBeHidden();
-  await expect(word(page, "vor").locator("sup")).toHaveCount(0);
+  await expect(lyrics(page).locator("sup")).toHaveCount(0);
 
   await page.getByRole("button", { name: /der.*die.*das/ }).click();
   await expect(page.getByText("feminine", { exact: true })).toBeVisible();
-  const letters = page.getByRole("switch", { name: "Show m, f, n on the nouns" });
-  await expect(letters).toHaveAttribute("aria-checked", "false");
-  await letters.click();
-  await expect(word(page, "Brunnen").locator("sup")).toBeVisible();
-  await expect(word(page, "Brunnen").locator("sup")).toHaveText("m");
+  await expect(page.getByRole("switch")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(letters).toHaveCount(0);
-
-  await page.reload();
-  await expect(word(page, "Brunnen").locator("sup")).toBeVisible();
-});
-
-test("the active line lights up word by word", async ({ page }) => {
-  await page.getByRole("button", { name: "Play from: Am Brunnen, vor dem Tore" }).focus();
-  await page.keyboard.press("Enter");
-  // stops inside the page, so a slow computer can't miss the 1.5 s that this line lasts
-  await page.evaluate(() => new Promise<void>((resolve) => {
-    const audio = document.querySelector("audio")!;
-    const check = () => {
-      if (audio.currentTime <= 0.5) return void requestAnimationFrame(check);
-      audio.pause();
-      resolve();
-    };
-    check();
-  }));
-  const look = await word(page, "Brunnen").evaluate((button) => {
-    const style = getComputedStyle(button.querySelector(".sung")!);
-    return { clip: style.backgroundClip, image: style.backgroundImage, progress: Number(style.getPropertyValue("--line-progress")) };
-  });
-  expect(look.clip).toBe("text");
-  expect(look.image).toContain("rgb(110, 168, 254)");
-  expect(look.progress).toBeGreaterThan(0.2);
-  // no pink under the words any more
-  expect(await lyrics(page).locator('li[aria-current="true"] *').evaluateAll((all) => all.some((e) => getComputedStyle(e).backgroundImage.includes("238, 27, 108")))).toBe(false);
+  await expect(page.getByText("feminine", { exact: true })).toHaveCount(0);
 });
 
 test("looking up a word pauses the song and shows what it means", async ({ page }) => {

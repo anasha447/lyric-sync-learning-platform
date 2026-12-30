@@ -92,11 +92,11 @@ describe("following the song", () => {
     expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  it("tells listeners every moment, with the progress in the line", () => {
+  it("tells listeners every moment", () => {
     const tick = vi.fn();
     const stop = player.onTick(tick);
     audio.reach(1.25);
-    expect(tick).toHaveBeenLastCalledWith(1.25, 0.25);
+    expect(tick).toHaveBeenLastCalledWith(1.25);
     stop();
     audio.reach(1.5);
     expect(tick).toHaveBeenCalledTimes(1);
