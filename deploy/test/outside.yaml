@@ -4,7 +4,10 @@ services:
     image: ghcr.io/anasha447/lyricsync-nlp:${NLP_TAG}   # for its Python; saves a download
     entrypoint: [python, /outside.py]
     user: root   # port 80
-    healthcheck: {disable: true}
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('localhost', 80), 2)"]
+      interval: 1s
+      retries: 30
     volumes: ["./test/outside.py:/outside.py:ro"]
     networks:
       edge:
