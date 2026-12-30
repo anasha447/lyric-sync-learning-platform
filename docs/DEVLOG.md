@@ -1,5 +1,20 @@
 # Development Log
 
+## 2026-12-30 — FE-5.10: Clearer song screen
+
+- The active line lights up word by word instead of the pink underline: 70 % of a word's colour before it's sung, all of it after. A gradient clipped to the text, moved by one CSS variable
+- `m`, `f`, `n` are off at first. "der die das" is always in sight at the top, explains the colours and has the switch. The word card says "Noun, masculine"
+- Phone: small cover beside the title, a bar with Back, Loop and Speed in the mini player (84 px now), and a word card that never covers its line
+- PC: the header becomes a thin bar when the song starts; from 1320 px the word card is a panel beside the lyrics
+- A line keeps its height when it becomes active: the room for the large size is always reserved. Active size on phones 28 px → 24 px
+- Loop works before the first line and takes that line
+- Fixed: with reduced motion, every page stayed 8 px too low
+- The hint shows once per browser, on PCs too ("Click a word…"). Before, it came back if nobody dismissed it
+
+**Branch:** `feature/FE-5.10-clearer-song-screen`
+
+---
+
 ## 2026-12-30 — REL-8: One player module
 
 - `SongPlayer` owns the audio element, the loop, the replayed line and the line being sung. It knows nothing about React, so 23 tests run without a browser. Before, three hooks passed refs to each other
