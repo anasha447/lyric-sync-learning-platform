@@ -127,7 +127,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 | Route | Purpose |
 |-------|---------|
 | `/` | Landing |
-| `/signup`, `/login`, `/verify-email`, `/reset-password` | Auth |
+| `/signup`, `/login`, `/verify-email`, `/reset-password` | Open the login popup over the page the learner came from, or over Home. Mails and Google lead here |
 | `/onboarding` | Four steps: name, level, why German, daily minutes (guest or learner) |
 | `/home` | Welcome, continue listening, reviews due, songs for your level, recently added |
 | `/songs` | Library with level tabs (`?level=A1`) |

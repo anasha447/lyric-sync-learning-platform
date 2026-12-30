@@ -453,8 +453,17 @@ The translation sits below each line in `teal-light` (Translation style). A line
 A small dialog (`plum`, 24 px radius on phones as a sheet, centred on desktop) when a guest does something that needs an account, such as **Save to review**:
 - one line: *"Sign up to save words and review them later."*
 - **Sign up** (primary) and **I already have an account** (secondary, to Log in)
-- either way, the learner comes back to the same song and line, and the action they started (the save) completes on its own
+- both open the login popup over the song; afterwards the action they started (the save, the word card) completes on its own
 - closing it changes nothing; the song stays where it was
+
+### Login popup
+Signing up and logging in never leave the page: a dialog opens over it.
+- **Look:** `dusk`, 1 px `hairline`, 24 px radius, `shadow-overlay`; the page behind is dimmed (`night` 60 %) and blurred (8 px). From tablets on it's centred, 440 px wide; on phones a sheet from the bottom. If it's taller than the screen, it scrolls inside.
+- **Order:** close button top right, title (Headline) and one line, centred. **Continue with Google** (outlined pill, our own copy of the logo), an "or" line, the fields, "Keep me signed in", one full-width primary button. Last a line to the other form: *"Already have an account? Log in"*. Without a Google client there's no button and no "or" line.
+- **Sign up:** name (optional, prefilled from onboarding), email, password, the password again. **Log in:** email, password, *"Forgot password?"*.
+- **More steps in the same popup:** check your inbox, forgot password, set a new password, confirm the email, connect Google with the password. The email stays filled in between steps.
+- **Passwords:** an eye button shows the text. Errors say what is missing (*"Add 1 more number."*).
+- **Behaviour:** Escape, the close button and a press on the page behind close it; nothing typed is kept. Focus stays inside and goes back to where it was. While it sends, the button is disabled and says so.
 
 ### Option card (onboarding)
 `plum`, 16 px radius, 20 px padding, Title text plus a short description in `ink-muted`.
@@ -473,10 +482,14 @@ Bottom of the sidebar or on Profile:
 - **Top row:** display name in Title (or "Guest"), with the level badge.
 - **Stats:** the streak (flame icon in `karaoke` with a `mono` number), and a daily-goal **ring** (32 px, `violet` progress on a `hairline` track, "12 / 20" in `mono`).
 - **Reviews:** "N reviews due" as a link.
-- **Guests:** *"Sign up to save words"* (primary button) instead of the stats.
+- **Guests:** **Sign up** (primary) and **Log in** instead of the stats. They say *"Sign up to save words"* once words can be saved.
+- **Until the email is confirmed:** a small line, *"Confirm your email"*. On Profile it can be sent again.
+- **Tablet:** the narrow sidebar has a Profile icon instead.
+- **Signing out** is on Profile: here, or on every device.
 
 ### Inputs / Fields
 `dusk` background, 1 px `hairline` border, 12 px radius, 48 px high, Body text, labels above in Label.
+- **In the login popup** (`dusk` itself) the background is `night`.
 - **Focus:** border becomes `violet` plus the focus ring.
 - **Error:** message below in `#FF6B6B` with an icon, and `aria-describedby`.
 - **Disabled:** 40 % opacity.
@@ -492,6 +505,7 @@ Shapes of the real content (cover squares, two text lines) in `plum` at 60 % wit
 ### Empty and error states
 One calm line plus one action, centred, with a soft generated-art graphic.
 - **Vocabulary empty:** *"Look up a word in any song to save it."* → **Browse songs**
+- **Review and Vocabulary before anything is saved:** an example of what will be there, clearly marked "Example", with the empty state's line and action.
 - **Vocabulary for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.
@@ -516,7 +530,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
   - display name, level, daily time, learning reasons, gender colours on or off
   - playback defaults
   - export data, delete account
-- **Sign up / Log in / Verify email / Reset password:** centred single column, 400 px max, wordmark on top. Sign up is prefilled with the onboarding name. **Continue with Google** on top, then the email form; the Google logo is our own file. Password errors say what is missing.
+- **Sign up / Log in / Verify email / Reset password:** no pages of their own, but the login popup (see Components). Their addresses, which mails and Google lead to, open it over Home or over the page the learner came from.
 - **Privacy, Impressum:** Read mode, 65ch columns, Body text.
 - **404:** a generated-art graphic, *"This page isn't playing."* → **Go home**.
 - **Admin** (Sprint 6): the same tokens in a plain work-tool style: dense tables, no ambient glow, no signature motions except the play button.
