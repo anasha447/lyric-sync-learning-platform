@@ -56,7 +56,7 @@ An unpublished song can stay visible for about 11 minutes in a browser that open
 | **OPS-3** Updates with a way back | Deploy, check the health, return to the old version if it fails; clear Cloudflare's copies when the song JSON changes |
 | **OPS-4** Alarms and Cloudflare's rules | Alarms for dead letters, disk, memory and downtime; the cache and rate-limit rules |
 
-**In Sprint 5:** wrong passwords per account are counted in PostgreSQL and slow the next try down. They don't lock the account, because a stranger could then lock out its owner.
+**In Sprint 5:** wrong passwords per email address are counted in PostgreSQL and slow the next try down. They don't lock the account, because a stranger could then lock out its owner.
 
 **At launch (Sprint 6):** security headers on the web app, and the measurements below.
 

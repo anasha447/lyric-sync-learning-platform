@@ -55,12 +55,13 @@ Requirements: Docker, and JDK 21 if you want to run the backend outside a contai
 
 ```bash
 cp .env.example .env                        # optional: change passwords or ports
-docker compose --profile app up -d --build  # Postgres, RabbitMQ, Traefik, backend, nlp-service
+docker compose --profile app up -d --build  # Postgres, RabbitMQ, Traefik, backend, nlp-service, identity-service
 ```
 
 | URL | What |
 |---|---|
 | http://localhost/swagger-ui.html | API docs (Swagger UI), through Traefik |
+| http://localhost:8081/swagger-ui.html | API docs of the login service |
 | http://localhost/api/… | Backend API, through Traefik |
 | http://localhost:8090 | Traefik dashboard |
 | http://localhost:15672 | RabbitMQ management (`lyricsync` / `local_dev_only`) |
