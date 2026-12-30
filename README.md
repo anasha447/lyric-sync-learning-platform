@@ -103,6 +103,15 @@ kaikki.org plans to remove the per-language files. The import also accepts its e
 
 Did you fill the dictionary before 31 December 2026? Then run the import once more: plurals and verb forms are new, and the word card shows them only afterwards. Songs don't have to be uploaded again.
 
+**Become an admin**
+
+Only an admin can add songs. Once:
+
+1. Sign up in the [Swagger of the login service](http://localhost:8081/swagger-ui.html) with `POST /api/auth/signup`.
+2. Give the account the role: `docker compose --profile app run --rm -l traefik.enable=false identity --make-admin=<email> --spring.main.web-application-type=none`
+
+Then log in there with `POST /api/auth/login`. The browser keeps the login for the other Swagger as well, for 15 minutes; `POST /api/auth/refresh` renews it.
+
 **Add a song**
 
 In [Swagger](http://localhost/swagger-ui.html), all under `/api/admin/songs`:

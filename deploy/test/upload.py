@@ -1,6 +1,6 @@
-"""Uploads songs straight to the backend, because Traefik keeps /api/admin closed. Prints one line for each.
+"""Logs in and uploads songs, straight to the backend because of Traefik's limit for uploads. Prints one line for each.
 
-  upload.py <how many>   → status, seconds, Retry-After, song id
+  upload.py <how many> <email of an admin> <password>   → status, seconds, Retry-After, song id
 """
 
 import json
@@ -21,13 +21,19 @@ def part(name, value, file=""):
     return f'--limit\r\nContent-Disposition: form-data; name="{name}"{file}\r\n\r\n'.encode() + value + b"\r\n"
 
 
+SITE = {"Origin": "https://lyricsync.test"}
+login = urllib.request.urlopen(urllib.request.Request(
+    "http://traefik/api/auth/login", json.dumps({"email": sys.argv[2], "password": sys.argv[3]}).encode(),
+    {**SITE, "Content-Type": "application/json"}), timeout=10)
+access = next(c.split(";")[0] for c in login.headers.get_all("Set-Cookie") if c.startswith("access_token="))
+
 for n in range(int(sys.argv[1])):
     # every file is different, or the second upload would find the first one's audio
     audio = MP3 + str(time.time_ns()).encode()
     body = b"".join(part(k, v.encode()) for k, v in {**FIELDS, "title": f"Test {time.time_ns()}"}.items())
     body += part("audio", audio, '; filename="a.mp3"\r\nContent-Type: audio/mpeg') + b"--limit--\r\n"
     request = urllib.request.Request("http://backend:8080/api/admin/songs", body,
-                                     {"Content-Type": "multipart/form-data; boundary=limit"})
+                                     {**SITE, "Cookie": access, "Content-Type": "multipart/form-data; boundary=limit"})
     started = time.time()
     try:
         answer = urllib.request.urlopen(request, timeout=60)

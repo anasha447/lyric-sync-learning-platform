@@ -14,6 +14,7 @@ class ModularityTest {
         // without this, verify() would pass on zero modules if the package layout ever broke
         assertThat(modules.getModuleByName("catalog")).isPresent();
         assertThat(modules.getModuleByName("dictionary")).isPresent();
+        assertThat(modules.getModuleByName("learning")).isPresent();
     }
 
     @Test

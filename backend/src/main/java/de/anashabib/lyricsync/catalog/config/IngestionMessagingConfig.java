@@ -79,8 +79,8 @@ public class IngestionMessagingConfig {
             if (SONG_FAILED.equals(properties.getConsumerQueue())) {
                 return; // already a dead letter, and still kept in ingestion.dead-letters
             }
-            if (DICTIONARY_IMPORTED.equals(properties.getConsumerQueue())) {
-                throw new ImmediateRequeueAmqpException(cause); // not about a song, and it works once the database is back
+            if (!SONG_ANALYZED.equals(properties.getConsumerQueue())) {
+                throw new ImmediateRequeueAmqpException(cause); // not about one song, and it works once the database is back
             }
             Throwable root = cause;
             while (root.getCause() != null) {

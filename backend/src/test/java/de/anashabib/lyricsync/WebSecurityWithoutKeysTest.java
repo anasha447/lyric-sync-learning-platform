@@ -1,0 +1,56 @@
+package de.anashabib.lyricsync;
+
+import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+import java.util.UUID;
+
+import static de.anashabib.lyricsync.TestLogin.as;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The identity-service is down before we ever got its keys. */
+@WebMvcTest
+@Import(WebSecurityConfig.class)
+@TestPropertySource(properties = "app.login.keys-url=http://localhost:1/nobody-listens-here")
+class WebSecurityWithoutKeysTest {
+
+    @Autowired MockMvc mockMvc;
+    @MockitoBean BrowseSongsUseCase browse;
+    @MockitoBean IngestSongUseCase ingest;
+    @MockitoBean ManageSongUseCase manage;
+    @MockitoBean LearnerUseCase learners;
+
+    @Test
+    void nobodyGetsInAndTheAnswerSaysToTryAgain() throws Exception {
+        mockMvc.perform(get("/api/me/learner").with(as(UUID.randomUUID(), "MEMBER")))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "5"))
+                .andExpect(jsonPath("$.title").value("Login unavailable"));
+        verifyNoInteractions(learners);
+    }
+
+    @Test
+    void songsStillWork() throws Exception {
+        when(browse.listPublished(any(), anyInt())).thenReturn(new SongPage(List.of(), 0, 0, 0));
+
+        mockMvc.perform(get("/api/songs").with(as(UUID.randomUUID(), "MEMBER"))).andExpect(status().isOk());
+    }
+}

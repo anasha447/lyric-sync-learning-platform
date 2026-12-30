@@ -234,14 +234,14 @@ POST /api/admin/songs (multipart)
 | `DELETE /api/auth/account` | identity | Emits `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
-| `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, daily goal, timezone, settings |
-| `POST /api/me/guest-import` | backend | Merge guest data once after sign-up |
+| `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, daily goal, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
+| `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/me/export` | backend | GDPR JSON export |
 | `POST /api/vocab` | backend | `{ tokenId }`: server derives entry, song and line; adds a sighting if already saved |
 | `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | |
 | `GET /api/reviews/due?limit=20` | backend | With the sighting's clip times |
 | `POST /api/reviews/{savedWordId}/grade` | backend | `{ grade: AGAIN \| HARD \| GOOD \| EASY }` |
-| `POST /api/progress/songs/{id}/complete` | backend | |
+| `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
 | `GET /api/me/streak` | backend | |
 | `POST /api/admin/songs`, `GET /api/admin/songs` | backend | ADMIN |
 | `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED |
@@ -249,6 +249,8 @@ POST /api/admin/songs (multipart)
 | `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
 | `PATCH /api/admin/tokens/{id}`, `PATCH /api/admin/lines/{id}` | backend | Fix entry / edit translation |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level, and from Sprint 6 no unmatched tokens |
+
+The backend closes every address that isn't opened on purpose: songs are public, `/api/me` and `/api/progress` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
 
 Errors are `application/problem+json` (RFC 9457) with the same shape everywhere: 400 for missing or malformed fields, 413 for uploads over 20 MB, 422 when the content breaks a rule (for example a bad `.lrc` line), 500 for anything unexpected, which is logged and never exposes internals. Where it helps, `errors` lists each problem as `{ "field" | "line", "message" }`.
 
@@ -342,7 +344,7 @@ The admin sees which songs work and which words and lines are hard. We count son
 - `dictionary_form` (form, entry_id, tags)
 
 **learning**
-- `learner` (account_id, display_name (optional, ≤ 30), cefr_level, learning_reasons (set of MOVING, WORK, STUDIES, CULTURE), daily_goal, timezone, settings, hints_seen (set, e.g. PRESS_AND_HOLD), created_at)
+- `learner` (account_id, display_name (optional, ≤ 30), cefr_level (empty until chosen), learning_reasons (set of MOVING, WORK, STUDIES, CULTURE), daily_goal, timezone, playback_speed, gender_colours, hints_seen (set, e.g. `press-and-hold`), created_at, guest_imported_at)
 - `saved_word` (id, learner_id, dictionary_entry_id, created_at) — unique (learner_id, dictionary_entry_id)
 - `sighting` (id, saved_word_id, song_id, line_id, token_id, created_at) — unique (saved_word_id, line_id)
 - `review_state` (saved_word_id, due_at, stability, difficulty, state, reps, lapses, last_reviewed_at)

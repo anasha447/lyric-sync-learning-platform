@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog;
 
+import de.anashabib.lyricsync.TestLogin;
 import de.anashabib.lyricsync.TestcontainersConfiguration;
 import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
 import org.junit.jupiter.api.AfterAll;
@@ -44,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Upload → RabbitMQ → tokens, with a real broker and database. The test plays the nlp-service. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestLogin.AsAdmin.class})
 class IngestionPipelineTest {
 
     private static final String TO_NLP = "nlp.song-ingested";

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog;
 
+import de.anashabib.lyricsync.TestLogin;
 import de.anashabib.lyricsync.TestcontainersConfiguration;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
@@ -39,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** After a change nobody gets an old copy: not from our memory, and not from Cloudflare. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestLogin.AsAdmin.class})
 class LibraryFreshnessTest {
 
     private static final Duration PATIENCE = Duration.ofSeconds(20);

@@ -1,9 +1,8 @@
-# What the internet may reach. Uploading has no login yet, so /api/admin stays closed (until ID-5.2).
-# When it opens, uploads need their own, lower limit, as in ../compose.yaml.
+# What the internet may reach. Who may do what is checked behind it, by the backend and the identity-service.
 http:
   routers:
     api:
-      rule: PathPrefix(`/api`) && !PathPrefix(`/api/admin`)
+      rule: PathPrefix(`/api`)
       entryPoints: [web]
       middlewares: [per-visitor]
       service: backend
@@ -19,7 +18,21 @@ http:
       entryPoints: [web]
       middlewares: [per-visitor-passwords]
       service: identity
+    uploads:
+      rule: Method(`POST`) && Path(`/api/admin/songs`)
+      priority: 1000
+      entryPoints: [web]
+      middlewares: [per-visitor-uploads]
+      service: backend
   middlewares:
+    # an upload costs far more than a page
+    per-visitor-uploads:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 5
+        sourceCriterion:
+          ipStrategy: {depth: 1, ipv6Subnet: 64}   # as below
     # checking a password is slow on purpose, sign-up tells whether an address is taken, and mails are few
     per-visitor-passwords:
       rateLimit:

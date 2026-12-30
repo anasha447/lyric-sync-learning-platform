@@ -71,6 +71,11 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  login:
+    # the public keys of the identity-service, to check its login tokens
+    keys-url: ${LOGIN_KEYS_URL:http://localhost:8081/.well-known/jwks.json}
+    # the pages that may change something, as the browser names them
+    origins: ${APP_ORIGINS:http://localhost,http://localhost:5173,http://localhost:8080}
   storage:
     # local: files on disk, served by the backend under /media; r2: Cloudflare R2 (production)
     type: ${STORAGE_TYPE:local}

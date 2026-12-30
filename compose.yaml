@@ -76,6 +76,7 @@ services:
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}
+      LOGIN_KEYS_URL: http://identity:8081/.well-known/jwks.json
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     volumes:
       - audio_data:/data/audio
