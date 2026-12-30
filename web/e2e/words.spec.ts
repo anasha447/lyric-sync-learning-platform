@@ -75,11 +75,11 @@ test("either half of a split verb shows the whole verb and highlights both", asy
 test("the card shows a noun's plural and a verb's tenses", async ({ page }) => {
   await lookUp(page, "rufe");
   await expect(card(page, "anrufen").getByRole("definition")).toHaveText(["er ruft an", "er rief an", "er hat angerufen"]);
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Close the word card" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await lookUp(page, "Brunnen");
   await expect(card(page, /der Brunnen/).getByRole("definition")).toHaveText(["die Brunnen"]);
-  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Close the word card" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await lookUp(page, "Tore");
   await expect(card(page, /das Tor/).getByRole("definition")).toHaveCount(0);
