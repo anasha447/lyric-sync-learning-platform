@@ -40,7 +40,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 |---|---------|---------|
 | F1 | **Synced lyrics player** | The current *line* highlights and auto-scrolls with the audio. A learner can play from any line (phone: tap the line; PC: ▶, the translation or the line's empty space). |
 | F2 | **Word lookup → word card** | *Lemma* (`ging → gehen`), word type, article/*gender*, 1–3 English meanings. Phone: press and hold a word; PC: click it. Opening the card pauses the audio. |
-| F3 | **der/die/das colours** | Nouns coloured by *gender*, each colour paired with a small `m`/`f`/`n` marker so colour is never the only signal. |
+| F3 | **der/die/das colours** | Nouns coloured by *gender*, explained by a legend that can add `m`/`f`/`n` to the nouns; the word card and screen readers say the gender in words, so colour is never the only signal. |
 | F4 | **Loop line + slow speed** | Loop the current line; speeds 1× / 0.85× / 0.75× with pitch preserved. |
 | F5 | **Separable verbs** | In "Ich **rufe** dich **an**", either part highlights its *partner token* and shows **anrufen**. |
 | F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (song, line, token). Saving the same word from another song adds a sighting. |
@@ -141,7 +141,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 ### 6.3 Key components
 - `LyricsPlayer`: owns the single `<audio>` element; play/pause, seek, loop, speed.
 - `LyricLine`: active / past / upcoming states, optional translation row.
-- `WordToken`: a `<button>` per token (touch, mouse, keyboard); gender colour + marker; highlights its partner.
+- `WordToken`: a `<button>` per token (touch, mouse, keyboard); gender colour, letters if switched on; highlights its partner.
 - `WordCard`: Popover at ≥ 768 px, Vaul bottom sheet below.
 - `PlayerControls` with `PlayButton` (morphing) and `WaveTimeline`, `LevelTabs`, `SongCard`, `Cover` (uploaded or generated), `OptionCard`, `AccountBlock`, `ReviewCard`, `ReviewRatingBar`, `StreakBadge`.
 
@@ -156,7 +156,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 - **Coming back to a song costs nothing:** TanStack Query keeps published songs in memory, and the MP3 comes from the browser cache because its URL never changes (section 7.7).
 
 ### 6.5 Gender colours
-Three colours that pass WCAG AA on the background, each with an `m`/`f`/`n` marker. Only nouns are coloured; plurals use their singular's gender. Legend in the player header; can be turned off in settings.
+Three colours that pass WCAG AA on the background, with `m`/`f`/`n` letters the learner can switch on. Only nouns are coloured; plurals use their singular's gender. The legend with the switch is at the top of the song page; the colours can be turned off in settings.
 
 ### 6.6 Guest data
 Onboarding answers (display name, level, learning reasons, daily goal), completions, a pending save, the hints already seen and today's word lookup count live in `localStorage`. On sign-up the web app sends them once to the backend to merge, then clears them. Guests have no server-side data.

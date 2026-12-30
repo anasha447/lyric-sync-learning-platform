@@ -23,25 +23,30 @@ const renderLine = (props: Partial<Parameters<typeof LineView>[0]>) =>
 describe("LineView", () => {
   it("an upcoming line is muted, with its translation below", () => {
     renderLine({});
-    expect(screen.getByText(line.text)).toHaveClass("text-lyric", "text-ink-muted");
+    expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric", "text-ink-muted");
     expect(screen.getByText(line.translation!)).toHaveClass("text-teal-light");
     expect(screen.getByRole("listitem")).not.toHaveAttribute("aria-current");
   });
 
-  it("the active line is large, ink and marked current, with the karaoke underline", () => {
+  it("the active line is large, ink and marked current", () => {
     renderLine({ state: "active" });
-    const text = screen.getByText(line.text);
-    expect(text).toHaveClass("text-lyric-active", "text-ink");
-    expect(text).toHaveAttribute("data-underline");
-    expect(text.style.backgroundImage).toContain("--color-karaoke");
+    expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric-active", "text-ink");
     expect(screen.getByRole("listitem")).toHaveAttribute("aria-current", "true");
   });
 
-  it("only the active line has the underline (Sound rule)", () => {
-    renderLine({ state: "done" });
-    const text = screen.getByText(line.text);
-    expect(text).not.toHaveAttribute("data-underline");
-    expect(text.style.backgroundImage).toBe("");
+  it("each word knows its share of the line, so it lights up when it's sung", () => {
+    renderLine({ state: "active", line: { ...line, text: "Ja, nun", tokens: [
+      { ...word("Am"), id: "Ja", text: "Ja", start: 0, end: 2 },
+      { ...word("Am"), id: "nun", text: "nun", start: 4, end: 7 },
+    ] } });
+    const share = (text: string) => {
+      const style = screen.getByText(text).style;
+      return [style.getPropertyValue("--from"), style.getPropertyValue("--share")].map(Number);
+    };
+    // six letters and signs; spaces take no time
+    expect(share("Ja")).toEqual([0, 2 / 6]);
+    expect(share(",")).toEqual([2 / 6, 1 / 6]);
+    expect(share("nun")).toEqual([3 / 6, 3 / 6]);
   });
 
   it("hides the translation when asked", () => {
@@ -76,7 +81,7 @@ describe("LineView", () => {
   };
   const words = [word("Am"), word("Brunnen", { pos: "NOUN", gender: "MASCULINE" }), word("vor", { partnerTokenId: "Tore" }), word("Tore", { partnerTokenId: "vor" })];
 
-  it("every word is a button; a noun has its colour and its marker, also for screen readers", () => {
+  it("every word is a button; a noun has its colour and its letter, and screen readers hear its gender", () => {
     renderLine({ line: { ...line, tokens: words } });
     expect(screen.getAllByRole("button")).toHaveLength(4);
     const noun = screen.getByRole("button", { name: /^Brunnen ?, masculine$/ });

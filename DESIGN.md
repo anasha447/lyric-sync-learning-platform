@@ -39,7 +39,7 @@ typography:
     lineHeight: 1.3
   lyric-active:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
-    fontSize: "clamp(1.75rem, 1.2rem + 2vw, 2.5rem)"
+    fontSize: "clamp(1.5rem, 1.05rem + 1.9vw, 2.5rem)"
     fontWeight: 600
     lineHeight: 1.25
   lyric:
@@ -162,8 +162,8 @@ The system has two modes:
 **Key Characteristics:**
 - Dark only (v1): `night` background, `dusk` frame, `plum` cards.
 - Light comes from the music: karaoke pink glows only where sound is.
-- The active lyric is white, large and underlined by a filling pink line.
-- Nouns carry their gender in colour **and** an `m`/`f`/`n` marker.
+- The active lyric is large and lights up from left to right as it is sung.
+- Nouns carry their gender in colour; "der die das" at the top explains it and can add the letters `m`/`f`/`n`.
 - Smooth, spring-without-bounce motion; a living sine wave while playing, a straight line when paused.
 - Flat surfaces, hairline borders, almost no shadows.
 
@@ -176,7 +176,7 @@ A night palette of plum and violet, with warm pink for sound, amber for levels a
 - **Violet Light** (`#B98AF0`): violet as text and icons: links, the active navigation label, secondary buttons (7.37:1 on `night`, 5.23:1 on `plum`).
 
 ### Secondary
-- **Karaoke** (`#EE1B6C`): the colour of sound. The play button fill, the flowing timeline, the active line's underline, the breathing glow while playing, the streak flame. Never as body text; on it, only white icons (3.8:1 passes for icons, not for small text).
+- **Karaoke** (`#EE1B6C`): the colour of sound. The play button fill, the flowing timeline, the breathing glow while playing, the streak flame. Never as body text; on it, only white icons (3.8:1 passes for icons, not for small text).
 - **Amber** (`#FF871F`): CEFR level badges (`night` text on amber, 8.09:1), grammar notes, warnings. Not used for errors.
 
 ### Tertiary
@@ -184,12 +184,12 @@ A night palette of plum and violet, with warm pink for sound, amber for levels a
 - **Teal Light** (`#4FC1C3`): translation text, everywhere it appears on cards or the song page (9.02:1 on `night`, 6.41:1 on `plum`).
 
 ### Gender
-Always paired with the marker, see Components → Gender token.
+Explained by the legend, with letters for those who want them: see Components → Gender token and marker.
 - **der, masculine** (`#6EA8FE`, blue): 8.05:1 on `night`, 5.72:1 on `plum`.
 - **die, feminine** (`#FF7A8A`, coral): 7.78:1 / 5.53:1.
 - **das, neuter** (`#8BD66B`, green): 11.04:1 / 7.84:1.
 
-Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and **das** both turn tan and look almost alike. That is why the marker is mandatory, not decoration. Learners can turn the colours off in Settings; the markers stay.
+Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and **das** both turn tan and look almost alike. That is why the letters are one tap away on every song page, and why the word card always writes the article and the gender in words. Learners can turn the colours off in Settings.
 
 ### Neutral
 - **Night** (`#12081F`): the page background, the deepest layer. Also the first CSS rule on `html, body`, so there is never a white flash.
@@ -202,11 +202,11 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 - **Error** (`#FF6B6B`): form and load errors, always with an alert icon and a sentence (7.01:1 on `night`, 6.46:1 on `dusk`). It only appears in forms and messages, never in lyrics, so it can't be mistaken for **die**.
 
 ### Named Rules
-**The Sound Rule.** Karaoke pink appears only where music is: the play button, the timeline, the active line's underline, the playing glow. If nothing is playing, there is almost no pink on screen.
+**The Sound Rule.** Karaoke pink appears only where music is: the play button, the timeline, the playing glow. If nothing is playing, there is almost no pink on screen.
 
 **The Fill-Not-Text Rule.** Violet and karaoke pink are fills. As text, use their light tints or `ink`.
 
-**The Marker Rule.** Gender is never shown by colour alone.
+**The Marker Rule.** Gender is never *only* a colour: the word card and screen readers say it in words, and the switch "Show m, f, n on the nouns" adds letters to the lyrics. The letters are off at first (owner's decision, FE-5.10), and the browser remembers the choice.
 
 ## Typography
 
@@ -222,7 +222,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 - **Display** (700, `clamp(2.25rem, 1.5rem + 3vw, 3.5rem)`, 1.1, -0.02em): onboarding questions, the landing hero, the song title on the song page.
 - **Headline** (700, 1.75rem, 1.2): page titles ("Your A2 songs"), section heads on Home.
 - **Title** (600, 1.125rem, 1.3): song card titles, card headings, option cards.
-- **Lyric Active** (600, `clamp(1.75rem, 1.2rem + 2vw, 2.5rem)`, 1.25): the line being sung.
+- **Lyric Active** (600, `clamp(1.5rem, 1.05rem + 1.9vw, 2.5rem)`, 1.25): the line being sung.
 - **Lyric** (500, 1.25rem, 1.4): every other lyric line, in `ink-muted`.
 - **Body** (Inter 400, 1rem, 1.5): running text, at most 65ch per line.
 - **Translation** (Inter 400, 0.9375rem, 1.45): under each lyric line, in `teal-light`.
@@ -239,7 +239,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 **Grid and spacing.** A 4 px base, using the steps 4, 8, 12, 16, 24, 32, 48, 64. Content is at most 1200 px wide, centred; reading text at most 65ch.
 
 **Breakpoints.**
-- **Phone** (< 768 px): one column, bottom tab bar (64 px), mini player above it (76 px, with the wave timeline) while a song plays, 16 px side margins.
+- **Phone** (< 768 px): one column, bottom tab bar (64 px), mini player above it (84 px, with the wave timeline) while a song plays, 16 px side margins.
 - **Tablet** (768–1023 px): collapsed sidebar (72 px, icons only), 24 px margins.
 - **Desktop** (≥ 1024 px): full sidebar (264 px), 32 px margins.
 
@@ -269,10 +269,10 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 
 **Song page.**
 - **Header:**
-  - *Desktop:* a 280 px square cover on the left; title (Display), artist (Title, `ink-muted`) and the level badge on the right.
-  - *Phone:* the cover nearly full width (calc(100% − 32px)), title and artist below. As the lyrics scroll, the cover shrinks smoothly into a 40 px thumbnail in a compact header.
+  - *Desktop and tablet:* a 280 px square cover on the left; title (Display), artist (Title, `ink-muted`) and the level badge on the right. When the song starts, the header glides over `duration-slow` into a thin bar that stays at the top: cover 40 px, title (Title), legend. It stays thin on pause, because growing back would move the lyrics.
+  - *Phone:* a 56 px bar that stays at the top, with **Back** (to the library) on the left and the legend on the right. Below it a 96 px cover beside the title (Headline), artist and level badge, so the lyrics start high on the screen. The title isn't repeated in the bar: the mini player shows it.
 - **Behind everything:** the ambient glow (see Elevation).
-- **Lyrics:** centred, max 720 px wide. The active line is kept at about 40 % of the viewport height by smooth auto-scroll; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
+- **Lyrics:** centred, max 720 px wide. The active line is kept at about 40 % of the viewport height by smooth auto-scroll. A line never changes its height, so the lines below don't move; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
 - **Playing from a line:** jumps to the line's exact start time and plays; with Loop on, the loop moves to that line; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
 - **Translation:** under each line, toggled in the player bar.
 - **Player bar** (desktop and tablet):
@@ -280,7 +280,7 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
   - the play button in the centre
   - the wave timeline with times on both sides
   - loop line, speed (1 / 0.85 / 0.75), translation toggle
-- **Phone:** the mini player (see Components) shows the title, the play button and the wave timeline; the other controls sit in a sheet that expands from it.
+- **Phone:** the mini player (see Components) shows the title, loop line, speed, the play button and the wave timeline; the times and the translation toggle sit in a sheet that expands from it.
 
 **Onboarding.** Full screen on `night`, no shell. One question centred (Display), options below, progress dots at the top, Back on the left, Skip on the right where allowed.
 
@@ -341,7 +341,8 @@ Motion is part of lyricsync's identity: smooth, unhurried, never bouncy, always 
    - **Drawing:** SVG, redrawn with `requestAnimationFrame` only while visible and playing.
 4. **The singing line.**
    - The active line grows from Lyric to Lyric Active size and from `ink-muted` to `ink` over `duration-standard`.
-   - A 3 px `karaoke` underline fills from left to right over exactly the line's duration (linear, because it is time).
+   - The words light up from left to right over exactly the line's duration (linear, because it is time): before they are sung, 70 % of their colour, then all of it. That is `ink` for most words and the gender colour for nouns. Every letter gets the same time, because we only know when a line starts and ends.
+   - The row for the active size is always reserved, so nothing below moves.
    - Lines that are done fade back to `ink-muted`.
    - Auto-scroll moves smoothly over `duration-slow` (`ease-out`).
 5. **Ambient glow** crossfades between songs over `duration-ambient`.
@@ -356,7 +357,8 @@ Motion is part of lyricsync's identity: smooth, unhurried, never bouncy, always 
 - **Onboarding:**
   - steps slide sideways: the next step enters from 24 px right, the previous one leaves 24 px left
   - the selected option card fills violet and shows its check with `spring-soft`
-- **Mobile cover shrink:** the song header cover scales and moves into the compact header, driven by scroll position (no timing), ending at 40 px.
+- **Song header (PC):** glides into the thin bar over `duration-slow` when the song starts.
+- **Word panel (wide PC):** fades in and moves 24 px from the right over `duration-standard`, while the lyrics move aside.
 - **Skeletons:** a soft shimmer sweeping across every 1.6 s.
 
 ### Reduced motion
@@ -371,7 +373,7 @@ When `prefers-reduced-motion: reduce` is set:
 
 **The No-Bounce Rule.** Springs settle without overshoot. Nothing wobbles, jiggles or bounces.
 
-**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll except the cover shrink.
+**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll.
 
 ## Components
 
@@ -393,8 +395,8 @@ Full width of the player bar's centre column, 32 px tall hit area (44 px on phon
 - **Screen readers:** `role="slider"` with `aria-valuetext="1 minute 24 seconds of 3 minutes 5 seconds"`.
 
 ### Mini player (phones)
-A `dusk` pill (blurred, see Elevation), 76 px high, 8 px above the tab bar while a song is loaded.
-- **Top:** title and artist (tap to open the sheet with all controls) and the 56 px play button.
+A `dusk` pill (blurred, see Elevation), 84 px high, 8 px above the tab bar while a song is loaded.
+- **Top:** title and artist (tap to open the sheet with all controls), loop line, speed, and the 56 px play button.
 - **Bottom edge:** the wave timeline across the full width, without times. Its touch area is 44 px tall, so a tap or drag on the lower part seeks; the times appear in the sheet.
 
 ### Song card
@@ -408,12 +410,12 @@ A `dusk` pill (blurred, see Elevation), 76 px high, 8 px above the tab bar while
 `amber` pill with `night` text (Label): "A1", "A2", "B1", "B2". On covers, it sits on a `night` 70 % backdrop for contrast.
 
 ### Gender token and marker
-A noun in the lyrics is a button (like every word) whose text takes its gender colour. A small superscript marker follows it:
+A noun in the lyrics is a button (like every word) whose text takes its gender colour. If the learner has switched the letters on, a small superscript marker follows it:
 - **m** for der, **f** for die, **n** for das
 - Inter 600, 0.625em, same colour
-- also read by screen readers as "masculine", "feminine", "neuter"
+- screen readers always say "masculine", "feminine", "neuter", with or without the letters
 
-A **legend** in the song page header ("der m · die f · das n") explains it and links to Settings, where the colours can be switched off. The markers stay either way. Plurals use their singular's gender.
+A **legend** ("der die das" in their colours, with an info icon) is always in sight at the top of the song page. It opens a small `plum` panel: der masculine, die feminine, das neuter, and the switch **"Show m, f, n on the nouns"**. Plurals use their singular's gender.
 
 ### Lyric line
 The translation sits below each line in `teal-light` (Translation style). A line has two jobs: moving the song to it (time) and explaining its words (meaning). Each device gets its most natural gesture for each:
@@ -431,11 +433,14 @@ The translation sits below each line in `teal-light` (Translation style). A line
 - **Translations off:** jumping to a line by tapping one of its words shows that line's translation until the next line starts.
 
 ### Word card
-- **Shape:** `plum`, 16 px radius, max 360 px wide; a popover on desktop, a bottom sheet on phones.
+- **Shape:**
+  - *Phone:* a `plum` bottom sheet. If it would cover the word's line, the page scrolls that line above it.
+  - *Tablet and small PC:* a `plum` popover at the word, 16 px radius, 360 px wide.
+  - *From 1320 px:* a `dusk` panel on the right edge, 320 px wide, from the top to the player bar. The lyrics move left by as much as they need, so the card covers no word.
 - **Contents:**
   - the word as sung
-  - the **lemma** with its article in the gender colour plus marker ("das Herz n")
-  - word type
+  - the **lemma** with its article in the gender colour ("das Herz")
+  - word type and gender in words ("Noun, neuter")
   - 1–3 meanings
   - **Save to review** (primary) and **Replay line** (secondary)
 - **Behaviour:** opening pauses the audio. **Replay line** plays the line once, then pauses (unlike playing from a line, which keeps playing).
@@ -504,7 +509,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
   - **Show** reveals meanings and the line with the word highlighted
   - the grade bar (Again, Hard, Good, Easy) uses label buttons with `mono` intervals beneath
   - the summary at the end: *"Nice work, Anas: 12 reviewed"*
-- **Vocabulary:** a list of saved words (gender-coloured lemma plus marker, meanings, sightings count), search, sort.
+- **Vocabulary:** a list of saved words (gender-coloured lemma with its article, meanings, sightings count), search, sort.
 - **Profile / Settings:**
   - display name, level, daily time, learning reasons, gender colours on or off
   - playback defaults
@@ -519,7 +524,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 ### Do:
 - **Do** set `html, body { background: #12081F }` as the very first CSS rule.
 - **Do** keep karaoke pink to sound (The Sound Rule) and violet to fills (The Fill-Not-Text Rule).
-- **Do** pair every gender colour with its `m`/`f`/`n` marker.
+- **Do** give every gender colour its words: the legend, the word card, screen readers.
 - **Do** use the motion tokens for every transition and respect `prefers-reduced-motion`.
 - **Do** set times and counters in JetBrains Mono with tabular figures.
 - **Do** keep every tap target at least 44 × 44 px and every interactive element keyboard-reachable with a visible focus ring.

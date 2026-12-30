@@ -132,3 +132,28 @@ test("phone: Tab stays inside the open player sheet", async ({ page }, testInfo)
     }
   }
 });
+
+test("Loop works before the song has started, and takes the first line", async ({ page }) => {
+  const loop = page.getByRole("region", { name: "Player" }).getByRole("button", { name: "Loop this line" });
+  await loop.click();
+  await expect(page.getByRole("list", { name: "Lyrics" }).getByRole("listitem").first()).toContainText("(looping)");
+});
+
+test("phone: the mini player has Loop and Speed, and nothing in it overlaps", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "the mini player is the phone layout");
+  const mini = page.getByRole("region", { name: "Player" });
+  const parts = [
+    mini.getByRole("button", { name: /Open the player/ }), mini.getByRole("button", { name: "Loop this line" }),
+    mini.getByRole("button", { name: /^Speed/ }), mini.getByRole("button", { name: "Play", exact: true }), mini.getByRole("slider"),
+  ];
+  const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
+  for (const [i, a] of boxes.entries()) {
+    expect(Math.min(a.width, a.height)).toBeGreaterThanOrEqual(44);
+    for (const b of boxes.slice(i + 1)) {
+      const apart = a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5;
+      expect(apart).toBe(true);
+    }
+  }
+  await mini.getByRole("button", { name: /^Speed/ }).click();
+  await expect(mini.getByRole("button", { name: /^Speed/ })).toHaveText("0.85×");
+});

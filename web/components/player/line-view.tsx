@@ -1,16 +1,16 @@
 import { Play, Repeat1 } from "lucide-react";
-import { Fragment, type MouseEvent, type Ref } from "react";
+import { Fragment, type CSSProperties, type MouseEvent, type Ref } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
 import { cn } from "@/lib/utils";
 import type { Line, Word } from "@/lib/songs";
-import { wordGroups } from "@/lib/words/words";
+import { GENDERS, wordGroups, type Piece } from "@/lib/words/words";
 import { WordButton } from "./words/word-button";
 
 export type LineState = "upcoming" | "active" | "done";
 
 /**
  * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active
- * and turns ink; a karaoke underline fills as it's sung (the singing line, DESIGN.md → Motion).
+ * and lights up as it's sung (the singing line, DESIGN.md → Motion). Its height never changes.
  *
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
  * PC ▶, the translation or the empty space, since a click on a word opens its word card; for
@@ -83,59 +83,56 @@ export function LineView({
           <Play size={18} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      <p className="text-balance md:px-12">
+      {/*
+        The invisible ::before is the text in its active size. It keeps the room, so the lines below
+        don't move when this one grows, also when it then needs two rows.
+      */}
+      <p
+        data-text={line.text}
+        data-lettered={withLetters(line)}
+        className="grid w-full grid-cols-1 text-balance before:invisible before:col-start-1 before:row-start-1 before:font-display before:text-lyric-active before:content-[attr(data-text)] group-data-letters/letters:before:content-[attr(data-lettered)] md:px-12"
+      >
         <span
-          data-words
-          data-underline={active ? "" : undefined}
+          data-size
           className={cn(
-            "pb-1 font-display transition-[font-size,color] duration-(--duration-standard) ease-out",
+            "col-start-1 row-start-1 self-end font-display transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
             active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted",
           )}
-          // The karaoke underline is a background on the inline text: when the line wraps, the
-          // rows form one strip, so it fills the first row and carries on into the next. Linear,
-          // because it is time; lyrics-player.tsx sets --line-progress.
-          style={
-            active
-              ? {
-                  backgroundImage: "linear-gradient(var(--color-karaoke), var(--color-karaoke))",
-                  backgroundRepeat: "no-repeat",
-                  backgroundPosition: "left bottom",
-                  backgroundSize: "calc(var(--line-progress, 0) * 100%) 3px",
-                }
-              : undefined
-          }
         >
-          {line.instrumental ? (
-            <span aria-label="Instrumental">♪</span>
-          ) : line.tokens.length === 0 ? (
-            line.text
-          ) : (
-            wordGroups(line.text, line.tokens).map((group, i) => (
-              <Fragment key={i}>
-                {i > 0 && " "}
-                <span className="whitespace-nowrap">
-                  {group.map(({ text, word }, j) =>
-                    word ? (
-                      <WordButton
-                        key={word.id}
-                        word={word}
-                        highlighted={lookedUpId !== undefined && (word.id === lookedUpId || word.partnerTokenId === lookedUpId)}
-                      />
-                    ) : (
-                      <Fragment key={j}>{text}</Fragment>
-                    ),
-                  )}
-                </span>
-              </Fragment>
-            ))
+          <span data-words>
+            {line.instrumental ? (
+              <span aria-label="Instrumental" className="sung" style={WHOLE_LINE}>♪</span>
+            ) : line.tokens.length === 0 ? (
+              <span className="sung" style={WHOLE_LINE}>{line.text}</span>
+            ) : (
+              withShares(wordGroups(line.text, line.tokens)).map((group, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span className="whitespace-nowrap">
+                    {group.map(({ text, word, sung }, j) =>
+                      word ? (
+                        <WordButton
+                          key={word.id}
+                          word={word}
+                          sung={sung}
+                          highlighted={lookedUpId !== undefined && (word.id === lookedUpId || word.partnerTokenId === lookedUpId)}
+                        />
+                      ) : (
+                        <span key={j} className="sung" style={sung}>{text}</span>
+                      ),
+                    )}
+                  </span>
+                </Fragment>
+              ))
+            )}
+          </span>
+          {looped && (
+            <span className="ml-2 inline-flex translate-y-0.5 text-violet-light" title="Looping this line">
+              <Repeat1 size={18} strokeWidth={1.5} aria-hidden />
+              <span className="sr-only"> (looping)</span>
+            </span>
           )}
         </span>
-        {looped && (
-          <span className="ml-2 inline-flex translate-y-0.5 text-violet-light" title="Looping this line">
-            <Repeat1 size={18} strokeWidth={1.5} aria-hidden />
-            <span className="sr-only"> (looping)</span>
-          </span>
-        )}
       </p>
       {showTranslation && line.translation && !line.instrumental && (
         <span lang="en" className="max-w-[65ch] text-translation text-teal-light md:px-12">
@@ -145,3 +142,28 @@ export function LineView({
     </li>
   );
 }
+
+/** From where to where in the line a piece is sung, both from 0 to 1 (globals.css → .sung). */
+const share = (from: number, length: number) => ({ "--from": from, "--share": length }) as CSSProperties;
+const WHOLE_LINE = share(0, 1);
+
+/** We only know when a line starts and ends, so every letter gets the same time and a space none. */
+function withShares(groups: Piece[][]) {
+  const total = groups.flat().reduce((sum, { text }) => sum + text.length, 0);
+  let before = 0;
+  return groups.map((group) =>
+    group.map((piece) => {
+      const sung = share(before / total, piece.text.length / total);
+      before += piece.text.length;
+      return { ...piece, sung };
+    }),
+  );
+}
+
+/** The line's text with m, f, n after its nouns: how wide it gets when the letters are on. */
+const withLetters = (line: Line): string =>
+  line.tokens.length === 0
+    ? line.text
+    : wordGroups(line.text, line.tokens)
+        .map((group) => group.map(({ text, word }) => text + (word?.gender ? GENDERS[word.gender].marker : "")).join(""))
+        .join(" ");

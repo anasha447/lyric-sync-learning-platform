@@ -131,10 +131,10 @@ export class SongPlayer {
     this.playFrom(line);
   };
 
-  /** Loops the line being sung, or the last one sung; or stops looping. */
+  /** Loops the line being sung, the last one sung, or before the song the first one; or stops looping. */
   readonly toggleLoop = () => {
     const { loopLine, lastLine } = this.state;
-    this.set({ loopLine: loopLine === null && lastLine !== -1 ? lastLine : null });
+    this.set({ loopLine: loopLine === null && this.lines.length > 0 ? Math.max(0, lastLine) : null });
   };
 
   readonly cycleSpeed = () => {

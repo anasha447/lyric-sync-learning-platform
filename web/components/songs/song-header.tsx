@@ -1,62 +1,75 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useRef } from "react";
+import { ArrowLeft } from "lucide-react";
+import { motion } from "motion/react";
+import Link from "next/link";
 import { LevelBadge } from "@/components/level-badge";
 import { artworkFor } from "@/lib/artwork";
 import { duration } from "@/lib/motion";
 import type { PublicSong } from "@/lib/songs";
+import { cn } from "@/lib/utils";
 import { GenderLegend } from "./gender-legend";
 import { SongCover } from "./song-cover";
 
-/**
- * The song page header (DESIGN.md → Layout → Song page). Desktop: a 280 px cover beside the
- * title, artist and level. Phones: a nearly full-width cover that, as the lyrics scroll, shrinks
- * away while a compact header with a 40 px thumbnail takes its place: the one scroll-driven
- * animation the No-Hijack rule allows. Behind it all, the ambient glow.
- */
-export function SongHeader({ song }: { song: PublicSong }) {
-  const reduceMotion = useReducedMotion() ?? false;
-  const coverRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: coverRef, offset: ["start start", "end start"] });
-  const coverScale = useTransform(scrollYProgress, [0, 1], [1, reduceMotion ? 1 : 0.6]);
-  const coverOpacity = useTransform(scrollYProgress, [0.2, 0.9], [1, 0]);
-  const compactOpacity = useTransform(scrollYProgress, [0.7, 1], [0, 1]);
+const glide = "transition-all duration-(--duration-slow) ease-out";
+const bar = "border-b border-hairline bg-dusk/82 backdrop-blur-[20px]";
 
+/**
+ * The top of the song page (DESIGN.md → Layout → Song page), with the ambient glow behind it.
+ * Phones: a bar that stays, with Back and the legend, then a small cover beside the title.
+ * PCs: a 280 px cover beside the title; once the song has `started`, it glides into a thin bar that
+ * stays, so the lyrics get the room. It doesn't grow back on pause: the lyrics would jump.
+ */
+export function SongHeader({ song, started }: { song: PublicSong; started: boolean }) {
+  const hasGenders = song.lines.some((line) => line.tokens.some((word) => word.gender));
   return (
-    <header className="relative isolate">
+    <>
       <AmbientGlow slug={song.slug} />
 
-      <div className="flex flex-col items-center gap-6 md:flex-row md:items-end md:gap-8">
-        <motion.div
-          ref={coverRef}
-          style={{ scale: coverScale, opacity: coverOpacity, transformOrigin: "top center" }}
-          className="w-full max-w-[calc(100%-32px)] md:w-[280px] md:max-w-none md:shrink-0 md:opacity-100!"
+      <div className={cn("sticky top-0 z-20 -mx-4 -mt-8 flex h-14 items-center justify-between px-2 md:hidden", bar)}>
+        <Link
+          href="/library"
+          aria-label="Back to the library"
+          className="inline-flex size-11 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
         >
-          <SongCover slug={song.slug} title={song.title} className="rounded-lg" />
-        </motion.div>
-        <div className="flex flex-col items-center gap-2 text-center md:items-start md:text-left">
-          <h1 lang="de" className="font-display text-display text-ink">
-            {song.title}
-          </h1>
-          <p className="font-display text-title text-ink-muted">{song.artist}</p>
-          <LevelBadge level={song.level} />
-          {song.lines.some((line) => line.tokens.some((word) => word.gender)) && <GenderLegend />}
-        </div>
+          <ArrowLeft size={24} strokeWidth={1.5} aria-hidden />
+        </Link>
+        {hasGenders && <GenderLegend />}
       </div>
 
-      {/* phones: the compact header the cover shrinks into */}
-      <motion.div
-        aria-hidden
-        style={{ opacity: compactOpacity }}
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-14 items-center gap-3 border-b border-hairline bg-dusk px-4 md:hidden"
+      <header
+        className={cn(
+          "relative flex items-center gap-4 md:gap-8",
+          glide,
+          started
+            ? "md:sticky md:top-0 md:z-20 md:-mx-6 md:-mt-8 md:gap-4 md:border-b md:border-hairline md:bg-dusk/82 md:px-6 md:py-3 md:backdrop-blur-[20px] lg:-mx-8 lg:px-8"
+            : "md:items-end",
+        )}
       >
-        <SongCover slug={song.slug} title={song.title} decorative className="size-10 shrink-0 rounded-sm" />
-        <p lang="de" className="truncate font-display text-title text-ink">
-          {song.title}
-        </p>
-      </motion.div>
-    </header>
+        <SongCover
+          slug={song.slug}
+          title={song.title}
+          className={cn("w-24 shrink-0 rounded-lg", glide, started ? "md:w-10 md:rounded-sm" : "md:w-[280px]")}
+        />
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <h1
+            lang="de"
+            className={cn("max-w-full font-display text-headline text-ink", glide, started ? "md:truncate md:text-title" : "md:text-display")}
+          >
+            {song.title}
+          </h1>
+          <div className={cn("flex flex-col items-start gap-2", started && "md:hidden")}>
+            <p className="font-display text-title text-ink-muted">{song.artist}</p>
+            <LevelBadge level={song.level} />
+          </div>
+        </div>
+        {hasGenders && (
+          <div className="hidden md:block">
+            <GenderLegend />
+          </div>
+        )}
+      </header>
+    </>
   );
 }
 
@@ -68,13 +81,14 @@ export function SongHeader({ song }: { song: PublicSong }) {
 function AmbientGlow({ slug }: { slug: string }) {
   const { from } = artworkFor(slug);
   return (
-    <motion.div
-      key={slug}
-      aria-hidden
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 0.35, transition: { duration: duration.ambient } }}
-      className="pointer-events-none absolute -top-24 left-1/2 -z-10 aspect-[2/1] w-[70vw] -translate-x-1/2 rounded-pill blur-3xl"
-      style={{ background: `radial-gradient(closest-side, var(--color-${from}), transparent)` }}
-    />
+    <div aria-hidden className="absolute inset-x-0 top-0">
+      <motion.div
+        key={slug}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 0.35, transition: { duration: duration.ambient } }}
+        className="pointer-events-none absolute -top-24 left-1/2 aspect-[2/1] w-[70vw] -translate-x-1/2 rounded-pill blur-3xl"
+        style={{ background: `radial-gradient(closest-side, var(--color-${from}), transparent)` }}
+      />
+    </div>
   );
 }
