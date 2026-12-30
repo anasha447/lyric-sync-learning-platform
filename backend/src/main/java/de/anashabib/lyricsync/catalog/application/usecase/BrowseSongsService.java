@@ -10,6 +10,7 @@ import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort.Entry;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort.StoredToken;
+import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,7 @@ import static java.util.stream.Collectors.toSet;
 @RequiredArgsConstructor
 public class BrowseSongsService implements BrowseSongsUseCase {
 
-    private static final Entry UNMATCHED = new Entry(null, List.of());
+    private static final Entry UNMATCHED = new Entry(null, List.of(), KeyForms.NONE);
 
     private final PublishedSongQueryPort query;
     private final TokenRepositoryPort tokens;
@@ -72,6 +73,6 @@ public class BrowseSongsService implements BrowseSongsUseCase {
     private static PublishedToken published(StoredToken word, Map<UUID, Entry> entries) {
         UUID entryId = word.token().dictionaryEntryId();
         Entry entry = entryId == null ? UNMATCHED : entries.getOrDefault(entryId, UNMATCHED);
-        return new PublishedToken(word.id(), word.partnerId(), word.token(), entry.partOfSpeech(), entry.meanings());
+        return new PublishedToken(word.id(), word.partnerId(), word.token(), entry.partOfSpeech(), entry.meanings(), entry.forms());
     }
 }

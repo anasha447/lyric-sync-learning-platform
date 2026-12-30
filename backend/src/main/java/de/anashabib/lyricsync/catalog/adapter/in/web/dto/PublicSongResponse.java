@@ -29,13 +29,16 @@ public record PublicSongResponse(String slug, String title, String artist, Strin
     /**
      * @param start where the word starts in the line's text, end is exclusive; both count like JavaScript does
      * @param pos   the word type; null, like the meanings are empty, for a word the dictionary doesn't have
+     * @param plural "die Bäume"; the tenses of a verb follow: "er geht", "er ging", "er ist gegangen". Null if unknown
      */
     public record Word(UUID id, int index, String text, int start, int end, String lemma, String pos, String gender,
-                       String separableLemma, UUID partnerTokenId, List<String> meanings) {
+                       String separableLemma, UUID partnerTokenId, List<String> meanings,
+                       String plural, String present, String past, String perfect) {
         static Word from(PublishedToken p) {
             Token t = p.token();
             return new Word(p.id(), t.index(), t.surface(), t.charStart(), t.charEnd(), t.lemma(), p.partOfSpeech(),
-                    p.gender(), t.separableLemma(), p.partnerId(), p.meanings());
+                    p.gender(), t.separableLemma(), p.partnerId(), p.meanings(),
+                    p.forms().plural(), p.forms().present(), p.forms().past(), p.forms().perfect());
         }
     }
 

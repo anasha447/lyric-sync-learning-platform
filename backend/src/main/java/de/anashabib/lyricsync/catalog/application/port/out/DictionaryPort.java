@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.port.out;
 
+import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
 
 import java.util.List;
@@ -15,6 +16,6 @@ public interface DictionaryPort {
     /** What these entries say. An id without an entry is missing from the map. */
     Map<UUID, Entry> entries(Set<UUID> entryIds);
 
-    record Entry(String partOfSpeech, List<String> meanings) {
+    record Entry(String partOfSpeech, List<String> meanings, KeyForms forms) {
     }
 }

@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
+import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
@@ -125,11 +126,13 @@ class SongControllerTest {
                      "translation": null, "tokens": [
                       {"id": "00000000-0000-0000-0000-000000000001", "index": 0, "text": "See", "start": 0, "end": 3,
                        "lemma": "See", "pos": "NOUN", "gender": "MASCULINE",
-                       "separableLemma": null, "partnerTokenId": null, "meanings": ["lake"]},
+                       "separableLemma": null, "partnerTokenId": null, "meanings": ["lake"],
+                       "plural": "die Seen", "present": null, "past": null, "perfect": null},
                       {"id": "00000000-0000-0000-0000-000000000002", "index": 1, "text": "rufe", "start": 4, "end": 8,
                        "lemma": "rufen", "pos": "VERB", "gender": null,
                        "separableLemma": "anrufen", "partnerTokenId": "00000000-0000-0000-0000-000000000003",
-                       "meanings": ["to call"]}]},
+                       "meanings": ["to call"],
+                       "plural": null, "present": "er ruft an", "past": "er rief an", "perfect": "er hat angerufen"}]},
                     {"index": 1, "text": "Zweite Zeile", "startMs": 5000, "endMs": 9000, "instrumental": false,
                      "translation": null, "tokens": []}
                   ]
@@ -140,8 +143,10 @@ class SongControllerTest {
         Token see = new Token(0, "See", 0, 3, "See", "NOUN", Map.of("Gender", "Masc"), null, null, new UUID(0, 9));
         Token rufe = new Token(1, "rufe", 4, 8, "rufen", "VERB", Map.of(), 2, "anrufen", new UUID(0, 8));
         return new PublishedSong(song, "Traditional", Map.of(0, List.of(
-                new PublishedToken(new UUID(0, 1), null, see, "NOUN", List.of(meaningOfSee)),
-                new PublishedToken(new UUID(0, 2), new UUID(0, 3), rufe, "VERB", List.of("to call")))));
+                new PublishedToken(new UUID(0, 1), null, see, "NOUN", List.of(meaningOfSee),
+                        new KeyForms("die Seen", null, null, null)),
+                new PublishedToken(new UUID(0, 2), new UUID(0, 3), rufe, "VERB", List.of("to call"),
+                        new KeyForms(null, "er ruft an", "er rief an", "er hat angerufen")))));
     }
 
     private String etag() throws Exception {

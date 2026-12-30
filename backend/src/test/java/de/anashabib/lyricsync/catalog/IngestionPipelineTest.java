@@ -123,6 +123,7 @@ class IngestionPipelineTest {
                 .containsExactly("Ich UNMATCHED", "rufe MATCHED anrufen", "an MATCHED anrufen", "Haus MATCHED Haus");
 
         jdbc.update("UPDATE catalog.song SET status = 'PUBLISHED', published_at = now(), cefr_level = 'A1' WHERE id = ?", song);
+        jdbc.update("UPDATE dictionary.dictionary_entry SET present_tense = 'er ruft an' WHERE lemma = 'anrufen'");
         JsonNode lines = json.readTree(mockMvc.perform(get("/api/songs/ich-rufe-an")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8)).get("lines");
         JsonNode rufe = lines.at("/0/tokens/1");
@@ -132,6 +133,8 @@ class IngestionPipelineTest {
         assertThat(an.get("partnerTokenId")).isEqualTo(rufe.get("id"));
         assertThat(rufe.get("separableLemma").asString()).isEqualTo("anrufen");
         assertThat(rufe.at("/meanings/0").asString()).isEqualTo("a meaning");
+        assertThat(rufe.at("/present").asString()).isEqualTo("er ruft an");
+        assertThat(rufe.at("/perfect").isNull()).as("unknown").isTrue();
         assertThat(lines.at("/0/tokens/0/meanings")).as("Ich is unmatched").isEmpty();
         assertThat(lines.at("/1/tokens")).as("instrumental").isEmpty();
         assertThat(lines.at("/2/tokens/0/gender").asString()).isEqualTo("NEUTER");

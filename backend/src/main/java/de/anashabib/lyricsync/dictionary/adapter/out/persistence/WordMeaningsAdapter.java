@@ -21,11 +21,16 @@ class WordMeaningsAdapter implements WordMeanings {
     @Override
     public Map<UUID, Word> of(Collection<UUID> entryIds) {
         Map<UUID, Word> words = new HashMap<>();
-        jdbc.query("SELECT id, part_of_speech, meanings[1:3] AS meanings FROM dictionary.dictionary_entry WHERE id = ANY (?)",
+        jdbc.query("""
+                SELECT id, part_of_speech, meanings[1:3] AS meanings, plural, present_tense, past_tense, perfect_tense
+                FROM dictionary.dictionary_entry WHERE id = ANY (?)
+                """,
                 statement -> statement.setArray(1, statement.getConnection().createArrayOf("uuid", entryIds.toArray())),
                 row -> {
                     words.put(row.getObject("id", UUID.class),
-                            new Word(row.getString("part_of_speech"), List.of((String[]) row.getArray("meanings").getArray())));
+                            new Word(row.getString("part_of_speech"), List.of((String[]) row.getArray("meanings").getArray()),
+                                    new Forms(row.getString("plural"), row.getString("present_tense"),
+                                            row.getString("past_tense"), row.getString("perfect_tense"))));
                 });
         return words;
     }
