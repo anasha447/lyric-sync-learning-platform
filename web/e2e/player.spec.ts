@@ -51,3 +51,43 @@ test("a song that doesn't exist shows the 404 page, not Try again", async ({ pag
   await expect(page.getByRole("heading", { name: "This page isn't playing." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
 });
+
+test("dragging the timeline with a finger keeps following the song", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "only a finger can be taken for scrolling");
+  await mockApi(page);
+  await page.goto("/songs/test-song");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.locator('li[aria-current="true"]')).toBeVisible();
+
+  const box = (await page.getByRole("slider", { name: "Song position" }).boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const y = box.y + box.height / 2;
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + 10, y }] });
+  for (const share of [0.1, 0.2, 0.3]) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: box.x + box.width * share, y }] });
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+  await expect.poll(() => audioTime(page)).toBeGreaterThan(1.7);
+  // looks once: a check that waits would pass at the end of the song, where the button goes away
+  await page.waitForTimeout(300);
+  expect(await page.getByRole("button", { name: "Back to the song" }).count()).toBe(0);
+});
+
+test("audio that can't load says so, and Try again plays it", async ({ page }) => {
+  await mockApi(page);
+  let broken = true;
+  await page.route("**/media/audio/test.wav", (route) => (broken ? route.abort() : route.fallback()));
+  await page.goto("/songs/test-song");
+
+  const message = page.getByRole("alert").filter({ hasText: "We couldn't play this song." });
+  await expect(message).toBeVisible();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(message).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toHaveCount(0);
+
+  broken = false;
+  await message.getByRole("button", { name: "Try again" }).click();
+  await expect(message).toHaveCount(0);
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
+});

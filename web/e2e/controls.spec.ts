@@ -99,3 +99,36 @@ test("phone: the mini player opens a sheet that Escape closes", async ({ page },
   await expect(sheet).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+test("the wave eases into a straight line on pause", async ({ page }) => {
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(1.5);
+  await page.waitForTimeout(500); // the wave has risen to its full height
+
+  const heights = await page.evaluate(async () => {
+    const wave = document.querySelector<SVGPathElement>("[role='slider'] path")!;
+    document.querySelector<HTMLButtonElement>("button[aria-label='Pause']")!.click();
+    const start = performance.now();
+    const seen: { ms: number; height: number }[] = [];
+    while (performance.now() - start < 700) {
+      await new Promise(requestAnimationFrame);
+      seen.push({ ms: performance.now() - start, height: wave.getBBox().height });
+    }
+    return seen;
+  });
+  const between = heights.filter(({ height }) => height > 0.2 && height < 5);
+  expect(between.length).toBeGreaterThan(3);
+  expect(heights.at(-1)!.height).toBeLessThan(0.05);
+});
+
+test("phone: Tab stays inside the open player sheet", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "the sheet is the phone layout");
+  const sheet = await openControls(page, testInfo);
+  const inside = () => sheet.evaluate((element) => element.contains(document.activeElement));
+  for (const key of ["Tab", "Shift+Tab"]) {
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press(key);
+      expect(await inside()).toBe(true);
+    }
+  }
+});
