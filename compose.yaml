@@ -107,6 +107,53 @@ services:
       traefik.http.middlewares.api-ratelimit.ratelimit.burst: "40"
       traefik.http.services.backend.loadbalancer.server.port: "8080"
 
+  identity:
+    # accounts and login tokens; `docker compose --profile app build identity` builds it locally
+    image: ghcr.io/anasha447/lyricsync-identity:${IDENTITY_TAG:-main}
+    build: ./identity-service
+    profiles: [app]
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/lyricsync
+      DB_USER: lyricsync_identity
+      DB_PASSWORD: ${IDENTITY_DB_PASSWORD:-local_dev_only}
+      DB_OWNER_USER: lyricsync
+      DB_OWNER_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: lyricsync
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-local_dev_only}
+      TOKEN_SIGNING_KEY: ${TOKEN_SIGNING_KEY:-}
+      TOKEN_TEMPORARY_KEY: "true"   # local only: without a key, one that lasts until the next start
+      COOKIES_SECURE: "false"       # local only: http://localhost has no HTTPS
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health/readiness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    ports:
+      - "127.0.0.1:${IDENTITY_PORT:-8081}:8081"   # its /swagger-ui.html while developing
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.identity.rule: PathPrefix(`/api/auth`)
+      traefik.http.routers.identity.entrypoints: web
+      traefik.http.routers.identity.priority: "900"   # before the backend's rule, which is longer
+      traefik.http.routers.identity.middlewares: api-ratelimit
+      # checking a password is slow on purpose, and sign-up tells whether an address is taken
+      traefik.http.routers.passwords.rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`)
+      traefik.http.routers.passwords.entrypoints: web
+      traefik.http.routers.passwords.priority: "1000"
+      traefik.http.routers.passwords.middlewares: password-ratelimit
+      traefik.http.middlewares.password-ratelimit.ratelimit.average: "10"
+      traefik.http.middlewares.password-ratelimit.ratelimit.period: 1m
+      traefik.http.middlewares.password-ratelimit.ratelimit.burst: "30"
+      traefik.http.services.identity.loadbalancer.server.port: "8081"
+
   nlp:
     # the image CI publishes; `docker compose --profile app build nlp` builds it locally instead
     image: ghcr.io/anasha447/lyricsync-nlp:${NLP_TAG:-main}

@@ -5,10 +5,14 @@ secret() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 cat > "$work/env" <<ENV
 BACKEND_TAG=${BACKEND_TAG:-main}
 NLP_TAG=${NLP_TAG:-main}
+IDENTITY_TAG=${IDENTITY_TAG:-main}
 POSTGRES_VOLUME=$project-postgres
 EDGE_NETWORK=$edge
 POSTGRES_PASSWORD=$(secret)
 APP_DB_PASSWORD=$(secret)
+IDENTITY_DB_PASSWORD=$(secret)
+PUBLIC_ORIGIN=https://lyricsync.test
+TOKEN_SIGNING_KEY=$(openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER 2>/dev/null | base64 | tr -d '\n')
 RABBITMQ_PASSWORD=$(secret)
 STORAGE_PUBLIC_BASE_URL=https://audio.invalid
 R2_ENDPOINT=https://r2.invalid

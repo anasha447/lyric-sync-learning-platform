@@ -7,7 +7,27 @@ http:
       entryPoints: [web]
       middlewares: [per-visitor]
       service: backend
+    identity:
+      rule: PathPrefix(`/api/auth`)
+      priority: 900   # before the rule above, which is longer
+      entryPoints: [web]
+      middlewares: [per-visitor]
+      service: identity
+    passwords:
+      rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`)
+      priority: 1000
+      entryPoints: [web]
+      middlewares: [per-visitor-passwords]
+      service: identity
   middlewares:
+    # checking a password is slow on purpose, and sign-up tells whether an address is taken
+    per-visitor-passwords:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 30   # a whole class behind one school address signs up
+        sourceCriterion:
+          ipStrategy: {depth: 1, ipv6Subnet: 64}   # as below
     per-visitor:
       rateLimit:
         average: 20   # requests a second, for as long as they like
@@ -21,3 +41,7 @@ http:
       loadBalancer:
         servers:
           - url: http://backend:8080
+    identity:
+      loadBalancer:
+        servers:
+          - url: http://identity:8081
