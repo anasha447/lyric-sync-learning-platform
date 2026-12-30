@@ -41,7 +41,8 @@ export function pageTransition(reduceMotion: boolean) {
     const fade = { duration: duration.instant, ease: ease.out };
     return {
       initial: { opacity: 0 },
-      animate: { opacity: 1, transition: fade },
+      // the server doesn't know the setting and has already moved the page down
+      animate: { opacity: 1, y: 0, transition: fade },
       exit: { opacity: 0, transition: fade },
     };
   }
