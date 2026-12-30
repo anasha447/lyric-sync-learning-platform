@@ -14,13 +14,13 @@ http:
       middlewares: [per-visitor]
       service: identity
     passwords:
-      rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`)
+      rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`) || PathPrefix(`/api/auth/password/`) || PathPrefix(`/api/auth/verify-email`)
       priority: 1000
       entryPoints: [web]
       middlewares: [per-visitor-passwords]
       service: identity
   middlewares:
-    # checking a password is slow on purpose, and sign-up tells whether an address is taken
+    # checking a password is slow on purpose, sign-up tells whether an address is taken, and mails are few
     per-visitor-passwords:
       rateLimit:
         average: 10

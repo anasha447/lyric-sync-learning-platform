@@ -1,4 +1,4 @@
-# For failures.sh: R2, DeepL and Cloudflare's cache are played by outside.py.
+# For failures.sh: R2, DeepL, Resend and Cloudflare's cache are played by outside.py.
 services:
   outside:
     image: ghcr.io/anasha447/lyricsync-nlp:${NLP_TAG}   # for its Python; saves a download
@@ -16,3 +16,6 @@ services:
     environment:
       R2_ENDPOINT: http://outside:9000
       APP_TRANSLATION_DEEPL_BASEURL: http://outside:9001
+  identity:
+    environment:
+      RESEND_BASE_URL: http://outside:9002
