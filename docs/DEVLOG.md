@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — BE-5.5: Review cards
+
+- Two answers and fixed breaks (3, 7, 14, 30 days, then learned) instead of FSRS (ADR-0015)
+- A finished song gives five words, or none if the learner saved two of its words themselves. Helping verbs are left out
+- Every answer keeps the state before it, so the last one can be undone. A second click finds the word no longer due and changes nothing
+- Changes lock the learner first: finishing a song twice at the same moment brings five words, not ten
+- A removed card stays in the table, so no later song brings the word again
+
+**Branch:** `feature/BE-5.5-reviews`
+
+---
+
 ## 2026-12-31 — BE-5.4: Saved words, and the backend first
 
 - `POST /api/vocab` takes only the word in the song; entry, song and line follow from it. The same word in another line adds a sighting

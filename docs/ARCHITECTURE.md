@@ -73,7 +73,7 @@ flowchart LR
         direction LR
         catalog[catalog<br/>songs, lines, tokens,<br/>ingestion, publishing]
         dictionary[dictionary<br/>entries, forms]
-        learning[learning<br/>learner, saved words,<br/>sightings, reviews, streaks]
+        learning[learning<br/>learner, saved words,<br/>sightings, review cards, days]
     end
     catalog -->|links tokens via API| dictionary
     learning -->|reads lines via API| catalog
@@ -170,8 +170,8 @@ sequenceDiagram
     B-->>W: due saved words with clip info + audioUrl
     W->>R2: range request, play start_ms → end_ms (browser cache first)
     L->>W: Good
-    W->>B: POST /api/reviews/{id}/grade
-    B->>B: FSRS → next due time, log review, update streak
+    W->>B: POST /api/reviews/{id}/answer
+    B->>B: next day it comes back, log the answer
 ```
 
 ## 6. Caching
@@ -195,7 +195,7 @@ flowchart LR
 | Song JSON after a reload | Browser revalidates with `ETag` and gets `304 Not Modified` |
 | Song JSON for another learner | Cloudflare CDN, also while the server is down |
 | First request after a publish | Caffeine, then PostgreSQL once |
-| Due reviews, saved words, streak | Always the backend and database (`private, no-store`) |
+| Due reviews, saved words, the week | Always the backend and database (`private, no-store`) |
 
 Every change to the library is a `LibraryChange` event: `SongPublished`, `SongReanalysed`, `SongUnpublished`, or `MeaningsChanged` after a dictionary import. One class, `LibraryCopies`, reacts to all of them. It clears Caffeine right after the commit. Then, from the outbox, it clears Caffeine again and asks Cloudflare to delete everything tagged `library`, every minute until that works. The order matters: the other way round, Cloudflare could fetch an old copy from us and keep it for a day.
 

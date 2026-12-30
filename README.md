@@ -8,8 +8,8 @@ Learn German through music. Lyrics light up line by line as the song plays, ever
 
 - **Synced lyrics** from `.lrc` files, with loop-line and slow-down (pitch preserved)
 - **Tap any word**: lemma (`ging → gehen`), word type, der/die/das colour coding, separable verbs (`rufe … an → anrufen`)
-- **Reviews with the song's own audio**, scheduled with FSRS
-- **CEFR levels A1–B2**, guest mode, streaks
+- **Reviews with the song's own audio**: words you saved, or words from the songs you finished
+- **CEFR levels A1–B2**, guest mode, a daily goal
 - **Runs for about €8.50 a month**: one VPS, everything else on free tiers
 
 ## Architecture

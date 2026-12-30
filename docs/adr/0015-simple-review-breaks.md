@@ -1,0 +1,3 @@
+# Fixed review breaks instead of FSRS
+
+Replaces ADR-0004. A review has two answers, "I know it" and "Not yet". A known word comes back after 3, 7, 14 and 30 days and is learned with the fifth "I know it" in a row; "Not yet" brings it back the next day and starts again. FSRS would need fewer reviews for the same memory, but it needs four answers that beginners find hard to tell apart, and nobody could explain to a learner why a word comes back on a certain day. Words also come from finished songs, so a learner who never saves anything still has something to review. Every answer is logged with the state before it, for undo now and for a better method later.

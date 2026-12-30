@@ -23,12 +23,11 @@ The review replays the learner's own moment: the same song, the same line, the s
   1. *"What should we call you?"*: optional display name, up to 30 characters, skippable
   2. *Level*, required, one of four: A1 "I'm just starting", A2 "I know the basics", B1 "I can hold a conversation", B2 "I'm comfortable"
   3. *Why German?*, several allowed, skippable: moving to or living in a German-speaking country; work or career; studies; music, culture and travel
-  4. *Daily time*, skippable: 5, 10, 15 or 20 minutes a day, stored as a daily goal of 10, 20, 30 or 40 reviews
 
   Answers live in the browser until sign-up, then move to the learner. All of them can be changed in Settings.
 - **Home:** a welcome line using the display name, continue listening, the song of the day, reviews due, songs for the learner's level, recently added.
 - **A song:** play it, read along, jump to a line, loop it, slow it down, look up words, save them.
-- **Review:** hear the line again, recall the word, grade it.
+- **Review:** see the word and hear its line, turn the card, say "I know it" or "Not yet".
 - **Admin:** upload audio, `.lrc` lyrics, a cover and its note; check the sync; fix words; publish.
 
 ## Capabilities and Constraints
@@ -53,7 +52,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 ## Product Principles
 1. **Listening first.** The song is the lesson; every screen serves hearing, reading and understanding it.
 2. **Your own moment comes back.** Reviews replay the line a word was saved from.
-3. **Calm progress.** Encourage, never pressure; streaks and goals inform, they don't nag.
+3. **Calm progress.** Encourage, never pressure: the last seven days inform, and a missed day costs nothing.
 4. **Honest content.** Only licensed songs, real data, no invented social proof.
 5. **Works without an account.** A guest gets the full listening experience with line translations, and 5 word lookups a day; an account adds unlimited lookups, saving and reviews.
 
