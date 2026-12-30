@@ -2,10 +2,10 @@ import { readStored, writeStored } from "./storage";
 
 export type Hint = "press-and-hold" | "click-a-word";
 
-// moves to the learner's account on sign-up (FE-5.6)
+// a learner's account keeps them too (use-session.ts), for the next device
 const KEY = "lyricsync.hints-seen";
 
-const seenHints = (): unknown[] => {
+export const seenHints = (): unknown[] => {
   const stored = readStored(KEY);
   return Array.isArray(stored) ? stored : [];
 };

@@ -3,6 +3,8 @@
 import { Hand, MousePointerClick } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { sendJson } from "@/lib/api";
+import { mayBeSignedIn } from "@/lib/auth/guest";
 import { duration, ease, springSoft } from "@/lib/motion";
 import { hintSeen, markHintSeen, type Hint } from "@/lib/words/hints";
 
@@ -28,6 +30,8 @@ export function WordHint({ lookedUp }: { lookedUp: boolean }) {
   useEffect(() => {
     if (!visible) return;
     markHintSeen(hint);
+    // for the learner's other devices; without it, the hint shows there once more
+    if (mayBeSignedIn()) sendJson("PATCH", "/api/me/learner", { hintsSeen: [hint] }).catch(() => {});
     const timer = setTimeout(() => setVisible(false), HINT_MS);
     return () => clearTimeout(timer);
   }, [visible, hint]);

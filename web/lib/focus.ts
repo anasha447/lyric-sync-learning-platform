@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 
-const STOPS = "button:not(:disabled), a[href], [tabindex='0']";
+const STOPS = "button:not(:disabled), input:not(:disabled), a[href], [tabindex='0']";
 
 /** For a modal sheet's `onKeyDown`: the page behind is out of reach, so Tab goes round inside. */
 export function keepTabInside(event: KeyboardEvent<HTMLElement>): void {
