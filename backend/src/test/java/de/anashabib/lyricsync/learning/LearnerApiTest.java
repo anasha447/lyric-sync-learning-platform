@@ -204,8 +204,8 @@ class LearnerApiTest {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO catalog.song (id, slug, title, artist_id, language_code, cefr_level, duration_ms, status, license_type, license_note, audio_key, published_at)
-                VALUES (?, ?, 'Test', ?, 'de', 'A1', 8000, ?, 'own_recording', 'Silence.', ?, now())
-                """, id, "test-" + id, artist, status, "audio/" + id + ".mp3");
+                VALUES (?, ?, 'Test', ?, 'de', 'A1', 8000, ?, 'own_recording', 'Silence.', ?, CASE WHEN ? = 'PUBLISHED' THEN now() END)
+                """, id, "test-" + id, artist, status, "audio/" + id + ".mp3", status);
         return id;
     }
 }
