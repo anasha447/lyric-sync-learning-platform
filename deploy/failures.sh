@@ -19,13 +19,14 @@ dc exec -T postgres psql -q -U lyricsync -d lyricsync -v ON_ERROR_STOP=1 -v song
 visitors() {
   docker run --rm -i --network "${project}_edge" -e DURATION="$1s" -e ORIGIN="$2" -e SONGS="$3" grafana/k6:2.4.0 run --quiet - < test/visitors.js
 }
-upload() { dc exec -T outside python - "$1" < test/upload.py; }
+password="Linden-$(secret)-42"
+upload() { dc exec -T outside python - "$1" anna@example.com "$password" < test/upload.py; }
 healthy() { [ "$(docker inspect "$(dc ps -q backend)" --format '{{.State.Health.Status}} {{.RestartCount}}')" = "healthy 0" ]; }
 
 # --- mails can't be sent; the end of this script looks for the mail ---
-dc exec -T outside python - <<'PY'
-import json, time, urllib.request
-form = json.dumps({"email": "anna@example.com", "password": "Linden-" + str(time.time_ns())}).encode()
+dc exec -T outside python - "$password" <<'PY'
+import json, sys, time, urllib.request
+form = json.dumps({"email": "anna@example.com", "password": sys.argv[1]}).encode()
 urllib.request.urlopen(urllib.request.Request("http://traefik/api/auth/signup", form,
     {"Origin": "https://lyricsync.test", "Content-Type": "application/json"}), timeout=5)
 time.sleep(3)
@@ -33,6 +34,7 @@ urllib.request.urlopen("http://localhost:9002/works")
 PY
 [ "$(sql "SELECT count(*) FROM identity.event_publication WHERE event_type LIKE '%MailRequested'")" = 1 ] || fail "the mail isn't waiting"
 ok "Resend is down: people can still sign up, and the mail waits"
+sql "UPDATE identity.account SET role = 'ADMIN'" >/dev/null   # the uploads below need an admin; test.sh tests the real way
 
 # --- DeepL never answers ---
 visitors 60 http://backend:8080 50 > "$work/visitors" 2>&1 & reading=$!

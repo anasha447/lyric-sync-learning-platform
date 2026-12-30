@@ -28,7 +28,7 @@ ok "all seven containers restart, limit their logs and open no port"
 
 status() { dc exec -T traefik wget -S -qO /dev/null "http://localhost$1" 2>&1 | awk '/HTTP\//{print $2; exit}'; }
 [ "$(status /api/songs)" = 200 ] || fail "/api/songs doesn't answer"
-for path in /api/admin/songs /.well-known/jwks.json /v3/api-docs /swagger-ui/index.html /actuator/health /media/x; do
+for path in /.well-known/jwks.json /v3/api-docs /swagger-ui/index.html /actuator/health /media/x; do
   [ "$(status $path)" = 404 ] || fail "$path is reachable"
 done
 dc exec -T backend wget -qO /dev/null http://localhost:8080/v3/api-docs 2>/dev/null && fail "the API docs are on"
@@ -71,10 +71,21 @@ account() {
 for _ in 1 2 3 4 5; do
   [ "$(account login https://lyricsync.test anna@example.com)" = 200 ] || fail "logging in doesn't work: $(cat "$work/account")"
 done
+# asks as whoever logged in last and prints the status: path
+signed_in() {
+  dc exec -T traefik wget -S -qO /dev/null --header "Cookie: $(grep -oi 'access_token=[^;]*' "$work/account")" "http://localhost$1" 2>&1 |
+    awk '/HTTP\//{print $2; exit}'
+}
+song=/api/admin/songs/00000000-0000-0000-0000-000000000000
+[ "$(signed_in /api/me/learner)" = 200 ] || fail "the backend doesn't accept the login"
+[ "$(status /api/me/learner) $(status $song) $(signed_in $song)" = "401 401 403" ] || fail "a door is open: $(status /api/me/learner) $(status $song) $(signed_in $song)"
 dc run --rm -T identity --make-admin=anna@example.com --spring.main.web-application-type=none >/dev/null
 [ "$(sql "SELECT role FROM identity.account")" = ADMIN ] || fail "the command didn't make an admin"
-for _ in $(seq 20); do [ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name messages | awk '$1 == "learning.account-created" {print $2}')" = 1 ] && break; sleep 1; done
-[ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name messages | awk '$1 == "learning.account-created" {print $2}')" = 1 ] || fail "nobody was told about the new account"
+[ "$(account login https://lyricsync.test anna@example.com) $(signed_in $song)" = "200 404" ] || fail "an admin can't reach the admin area"
+ok "a new account gets its learner, and the admin area opens only for an admin"
+new_learners() { sql "SELECT count(*) FROM learning.learner JOIN identity.account ON id = account_id"; }
+for _ in $(seq 20); do [ "$(new_learners)" = 1 ] && break; sleep 1; done
+[ "$(new_learners)" = 1 ] || fail "the new account has no learner"
 as() { dc exec -T -e PGPASSWORD="$(grep "^$2=" "$work/env" | cut -d= -f2)" postgres psql -h localhost -U "$1" -d lyricsync -tAc "$3" 2>&1 || true; }
 [[ "$(as lyricsync_app APP_DB_PASSWORD "SELECT email FROM identity.account")" == *"permission denied"* ]] || fail "the backend can read the accounts"
 [[ "$(as lyricsync_identity IDENTITY_DB_PASSWORD "SELECT title FROM catalog.song")" == *"permission denied"* ]] || fail "the login service can read the songs"
