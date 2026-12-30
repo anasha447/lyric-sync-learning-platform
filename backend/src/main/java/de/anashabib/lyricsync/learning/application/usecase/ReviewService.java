@@ -26,8 +26,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import static de.anashabib.lyricsync.learning.application.usecase.ReviewCards.today;
-
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -43,7 +41,7 @@ class ReviewService implements ReviewsUseCase {
     public DueReviews due(UUID accountId, int limit) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
-        List<ReviewCard> due = cards.findDue(accountId, today(learners.get(accountId), now));
+        List<ReviewCard> due = cards.findDue(accountId, learners.get(accountId).dayOf(now));
         Map<UUID, Word> words = dictionary.of(due.stream().map(ReviewCard::entryId).toList());
         Map<UUID, Clip> clips = lines.clips(due.stream().flatMap(card -> card.lineIds().stream()).distinct().toList());
         List<Card> shown = due.stream()
@@ -81,7 +79,7 @@ class ReviewService implements ReviewsUseCase {
 
     private LocalDate lockAndGetToday(UUID accountId, Instant now) {
         learners.add(Learner.create(accountId, now));
-        return today(learners.getToChange(accountId), now);
+        return learners.getToChange(accountId).dayOf(now);
     }
 
     private static Card details(ReviewCard card, Word word, Map<UUID, Clip> clips) {

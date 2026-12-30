@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — BE-5.8: Daily goal and the last 7 days
+
+- A day is done with one finished song or three reviewed words. `GET /api/me/week` gives today, the last seven days and the learned words
+- No streak: a missed day is only shown as missed. Days before signing up are neither done nor missed
+- Every three days a summary of the known and not yet known words, each counted once by its last answer
+- A finished song now counts on every day it is played, so the days have their own table
+- The goal of 10 to 40 reviews is gone from the learner, the API and the database
+
+**Branch:** `feature/BE-5.8-daily-goal`
+
+---
+
 ## 2026-12-31 — BE-5.5: Review cards
 
 - Two answers and fixed breaks (3, 7, 14, 30 days, then learned) instead of FSRS (ADR-0015)

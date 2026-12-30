@@ -14,14 +14,14 @@ import java.util.UUID;
  *
  * @param completedSongs only from a guest
  */
-public record LearnerRequest(String displayName, CefrLevel level, Set<LearningReason> learningReasons, Integer dailyGoal,
+public record LearnerRequest(String displayName, CefrLevel level, Set<LearningReason> learningReasons,
                              String timezone, Settings settings, Set<String> hintsSeen, List<UUID> completedSongs) {
 
     public record Settings(Double playbackSpeed, Boolean genderColours) {
     }
 
     public LearnerChange toChange() {
-        return new LearnerChange(displayName, level, learningReasons, dailyGoal, timezone,
+        return new LearnerChange(displayName, level, learningReasons, timezone,
                 settings == null ? null : settings.playbackSpeed(), settings == null ? null : settings.genderColours(), hintsSeen);
     }
 

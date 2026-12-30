@@ -272,6 +272,67 @@ class ReviewsApiTest {
     }
 
     @Test
+    void aFinishedSongMakesTheDayDoneAlsoTheSecondTime() throws Exception {
+        week(anna).andExpect(jsonPath("$.today.done").value(false)).andExpect(jsonPath("$.days.length()").value(7))
+                .andExpect(jsonPath("$.days[6].state").value("OPEN")).andExpect(jsonPath("$.days[5].state").value("NOT_YET_HERE"));
+        finish(anna, song);
+        daysPass(anna, 2);
+        week(anna).andExpect(jsonPath("$.days[4].state").value("DONE")).andExpect(jsonPath("$.days[5].state").value("MISSED"))
+                .andExpect(jsonPath("$.today.songFinished").value(false));
+
+        finish(anna, song);
+        week(anna).andExpect(jsonPath("$.today.done").value(true)).andExpect(jsonPath("$.today.songFinished").value(true))
+                .andExpect(jsonPath("$.days[6].state").value("DONE"));
+    }
+
+    @Test
+    void threeReviewedWordsMakeTheDayDoneAndAnUndoTakesItBack() throws Exception {
+        finish(anna, song);
+        daysPass(anna, 1);
+        answer(anna, card(anna, "lost"), true);
+        answer(anna, card(anna, "w2"), false);
+        week(anna).andExpect(jsonPath("$.today.done").value(false)).andExpect(jsonPath("$.today.reviewedWords").value(2))
+                .andExpect(jsonPath("$.today.wordsNeeded").value(3));
+        String third = card(anna, "w3");
+        answer(anna, third, true);
+        week(anna).andExpect(jsonPath("$.today.done").value(true));
+
+        undo(anna, third);
+        week(anna).andExpect(jsonPath("$.today.done").value(false));
+    }
+
+    @Test
+    void afterThreeDaysASummaryCountsEachWordByItsLastAnswer() throws Exception {
+        finish(anna, song);
+        answer(anna, card(anna, "lost"), true);
+        String second = card(anna, "w2");
+        answer(anna, second, true);
+        String third = card(anna, "w3");
+        answer(anna, third, false);
+        daysPass(anna, 1);
+        answer(anna, third, true);
+        jdbc.update("UPDATE learning.review_card SET due_on = current_date - 1 WHERE id = ?::uuid", second);
+        answer(anna, second, false);
+        daysPass(anna, 1);
+        week(anna).andExpect(jsonPath("$.summary").isEmpty());
+
+        daysPass(anna, 1);
+        jdbc.update("UPDATE learning.review_card SET known_in_a_row = 5, due_on = NULL WHERE id = ?::uuid", third);
+        week(anna).andExpect(jsonPath("$.summary.known").value(2)).andExpect(jsonPath("$.summary.notYet").value(1))
+                .andExpect(jsonPath("$.learned").value(1));
+        daysPass(anna, 3);
+        week(anna).andExpect(jsonPath("$.summary").isEmpty()); // nothing was reviewed in the newest three days
+    }
+
+    @Test
+    void theWeekIsOnlyForTheLearnerThemselves() throws Exception {
+        finish(anna, song);
+
+        week(UUID.randomUUID()).andExpect(jsonPath("$.today.done").value(false));
+        mockMvc.perform(get("/api/me/week")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void nobodyReachesSomebodyElsesCards() throws Exception {
         save(anna, lost);
         String card = card(anna, "lost");
@@ -301,6 +362,10 @@ class ReviewsApiTest {
 
     private ResultActions due(UUID account) throws Exception {
         return mockMvc.perform(get(REVIEWS + "due").with(as(account, "MEMBER"))).andExpect(status().isOk());
+    }
+
+    private ResultActions week(UUID account) throws Exception {
+        return mockMvc.perform(get("/api/me/week").with(as(account, "MEMBER"))).andExpect(status().isOk());
     }
 
     private String card(UUID account, String lemma) throws Exception {
@@ -333,10 +398,14 @@ class ReviewsApiTest {
     /** Moves everything that happened into the past instead of the clock into the future. */
     private void daysPass(UUID account, int days) {
         jdbc.update("""
-                UPDATE learning.review_log SET day = day - ?, due_before = due_before - ?
+                UPDATE learning.review_log SET day = day - 10000 - ?, due_before = due_before - ?
                 WHERE card_id IN (SELECT id FROM learning.review_card WHERE learner_id = ?)
                 """, days, days, account);
+        // in two steps, because two days next to each other would be equal for a moment
+        jdbc.update("UPDATE learning.review_log SET day = day + 10000 WHERE card_id IN (SELECT id FROM learning.review_card WHERE learner_id = ?)", account);
         jdbc.update("UPDATE learning.review_card SET due_on = due_on - ? WHERE learner_id = ?", days, account);
+        jdbc.update("UPDATE learning.song_day SET day = day - ? WHERE learner_id = ?", days, account);
+        jdbc.update("UPDATE learning.learner SET created_at = created_at - make_interval(days => ?) WHERE account_id = ?", days, account);
     }
 
     private LocalDate dueOn(String card) {

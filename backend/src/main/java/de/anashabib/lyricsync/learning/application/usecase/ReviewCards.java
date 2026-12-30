@@ -9,8 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -28,7 +26,7 @@ class ReviewCards {
     private final PublishedLines lines;
 
     void saved(Learner learner, UUID entryId, UUID songId, Instant now) {
-        cards.addSaved(learner.accountId(), entryId, today(learner, now), now);
+        cards.addSaved(learner.accountId(), entryId, learner.dayOf(now), now);
         if (cards.takenFrom(learner.accountId(), songId).saved() >= ENOUGH_SAVED) {
             cards.dropUntouched(learner.accountId(), songId);
         }
@@ -49,10 +47,6 @@ class ReviewCards {
                 .map(word -> new HeardWord(word.entryId(), word.lineId()))
                 .toList();
         List<HeardWord> picked = HeardWord.mostRepeated(song, cards.entries(learner.accountId()), WORDS_PER_SONG - taken.all());
-        cards.addPicked(learner.accountId(), songId, picked, today(learner, now), now);
-    }
-
-    static LocalDate today(Learner learner, Instant now) {
-        return LocalDate.ofInstant(now, ZoneId.of(learner.timezone()));
+        cards.addPicked(learner.accountId(), songId, picked, learner.dayOf(now), now);
     }
 }
