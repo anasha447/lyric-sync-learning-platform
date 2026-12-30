@@ -45,6 +45,16 @@ export function partnerOf(word: Word, line: readonly Word[]): Word | null {
   return line.find((other) => other.id === word.partnerTokenId) ?? null;
 }
 
+/** The forms to learn with the word; those the dictionary isn't sure of are left out. */
+export function keyForms(word: Word): { name: string; text: string }[] {
+  return [
+    { name: "Plural", text: word.plural },
+    { name: "Present", text: word.present },
+    { name: "Past", text: word.past },
+    { name: "Perfect", text: word.perfect },
+  ].filter((form): form is { name: string; text: string } => Boolean(form.text));
+}
+
 const WORD_TYPES: Record<string, string> = {
   NOUN: "Noun",
   PROPER_NOUN: "Name",

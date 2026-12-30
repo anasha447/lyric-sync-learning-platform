@@ -23,6 +23,11 @@ export type Word = {
   separableLemma: string | null;
   partnerTokenId: string | null;
   meanings: string[];
+  /** Key forms, ready to read (GLOSSARY): "die Bäume"; "er geht", "er ging", "er ist gegangen". Null if unknown. */
+  plural: string | null;
+  present: string | null;
+  past: string | null;
+  perfect: string | null;
 };
 
 /** One timed line (GLOSSARY: Line), as GET /api/songs/{slug} returns it. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Word } from "@/lib/songs";
-import { articleFor, headword, partnerOf, wordGroups, wordTypeLabel } from "./words";
+import { articleFor, headword, keyForms, partnerOf, wordGroups, wordTypeLabel } from "./words";
 
 const word = (text: string, start: number, more: Partial<Word> = {}): Word => ({
   id: `${text}-${start}`,
@@ -14,6 +14,10 @@ const word = (text: string, start: number, more: Partial<Word> = {}): Word => ({
   separableLemma: null,
   partnerTokenId: null,
   meanings: ["a meaning"],
+  plural: null,
+  present: null,
+  past: null,
+  perfect: null,
   ...more,
 });
 
@@ -61,6 +65,12 @@ describe("what the card says", () => {
     expect(headword(an)).toBe("anrufen");
     expect(partnerOf(rufe, [rufe, an])).toBe(an);
     expect(partnerOf(word("See", 0), [rufe, an])).toBeNull();
+  });
+
+  it("lists the forms to learn, without those the dictionary doesn't know", () => {
+    expect(keyForms(word("Baum", 0, { plural: "die Bäume" }))).toEqual([{ name: "Plural", text: "die Bäume" }]);
+    expect(keyForms(word("bewegt", 0, { pos: "VERB", present: "er bewegt" }))).toEqual([{ name: "Present", text: "er bewegt" }]);
+    expect(keyForms(word("vor", 0, { pos: "PREPOSITION" }))).toEqual([]);
   });
 
   it("names the word type in words a learner knows", () => {

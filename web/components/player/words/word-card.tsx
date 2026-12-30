@@ -3,13 +3,13 @@
 import { RotateCcw, X } from "lucide-react";
 import { animate, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { keepTabInside } from "@/lib/focus";
 import { duration, ease, springSoft } from "@/lib/motion";
 import type { Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 import { cardPosition } from "@/lib/words/card-position";
-import { articleFor, GENDERS, headword, partnerOf, wordTypeLabel } from "@/lib/words/words";
+import { articleFor, GENDERS, headword, keyForms, partnerOf, wordTypeLabel } from "@/lib/words/words";
 import { GenderName } from "./word-button";
 
 export type LookedUp = {
@@ -201,6 +201,7 @@ function CardContent({ lookedUp, titleId, onClose, onReplay }: Props & { titleId
   const gender = word.gender && GENDERS[word.gender];
   const article = articleFor(word);
   const wordType = wordTypeLabel(word.pos);
+  const forms = keyForms(word);
 
   return (
     <div className="flex flex-col gap-4">
@@ -242,6 +243,18 @@ function CardContent({ lookedUp, titleId, onClose, onReplay }: Props & { titleId
             </ul>
           ) : (
             <p className="text-body text-ink-muted">We don&apos;t have a meaning for this word yet.</p>
+          )}
+          {forms.length > 0 && (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1">
+              {forms.map(({ name, text }) => (
+                <Fragment key={name}>
+                  <dt className="text-label text-ink-muted">{name}</dt>
+                  <dd lang="de" className="text-body text-ink">
+                    {text}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
           )}
           <button type="button" onClick={onReplay} className={secondary}>
             <RotateCcw size={18} strokeWidth={1.5} aria-hidden />
