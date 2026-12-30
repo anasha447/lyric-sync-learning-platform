@@ -21,7 +21,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
   rabbitmq:
-    image: rabbitmq:4.3.6-management-alpine
+    image: rabbitmq:4.4.1-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: lyricsync
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-local_dev_only}
@@ -37,7 +37,7 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
 
   traefik:
-    image: traefik:v3.7.17
+    image: traefik:v3.8.3
     profiles: [app]
     command:
       - --providers.docker=true
