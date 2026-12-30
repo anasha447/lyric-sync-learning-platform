@@ -26,7 +26,8 @@ it("a line gets its token's size, or what fits into the row, but never less than
   expect(fitOneRow("--text-lyric", 20)).toBe("max(var(--size-lyrics-min), min(var(--text-lyric), (100cqw - 0px) / 20.00))");
 });
 
-it("only a line too long for a small phone may take two rows", () => {
-  expect(rowWrap(20)).toBe("whitespace-nowrap");
+it("only a line too long for the phone may take two rows", () => {
+  expect(rowWrap(20).split(" ")).toContain("whitespace-nowrap");
+  expect(rowWrap(28).split(" ")).toContain("min-[360px]:whitespace-nowrap");
   expect(rowWrap(40)).toBe("text-balance");
 });

@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { cn } from "@/lib/utils";
 
 /** Without a way to measure: a cautious guess of how wide a letter is, in em. */
 const GUESSED_LETTER = 0.6;
@@ -29,11 +30,13 @@ export function useTextWidths(texts: readonly string[], fontToken: string, weigh
   }, [texts, fontToken, weight, version]);
 }
 
-/** At the smallest size, this many em fit on a 320 px phone. */
-const ALWAYS_FITS = 26;
+/** How many em fit into a row at the smallest size, on a phone 320 px and 360 px wide. */
+const FITS_320 = 26;
+const FITS_360 = 29.5;
 
-/** Text that always fits may never break, not even for a moment while its font loads. */
-export const rowWrap = (width: number) => (width <= ALWAYS_FITS ? "whitespace-nowrap" : "text-balance");
+/** Text that fits may never break, not even for a moment while its font loads. */
+export const rowWrap = (width: number) =>
+  cn("text-balance", width <= FITS_320 ? "whitespace-nowrap" : width <= FITS_360 && "min-[360px]:whitespace-nowrap");
 
 /**
  * The font size that keeps a text of `width` em on one row of its container: the token's size, or

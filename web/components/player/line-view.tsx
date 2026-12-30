@@ -133,8 +133,8 @@ export function LineView({
         </span>
       </p>
       {showTranslation && line.translation && !line.instrumental && (
-        <p lang="en" className="@container w-full md:px-12">
-          <span className={cn("text-translation text-teal-light", rowWrap(widths.translation))} style={{ fontSize: fitOneRow("--text-translation", widths.translation) }}>
+        <p lang="en" className="@container w-full text-translation md:px-12">
+          <span className={cn("leading-none text-teal-light", rowWrap(widths.translation))} style={{ fontSize: fitOneRow("--text-translation", widths.translation) }}>
             {line.translation}
           </span>
         </p>
