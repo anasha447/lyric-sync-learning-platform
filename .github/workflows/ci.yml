@@ -58,6 +58,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -77,6 +78,7 @@ jobs:
     needs: [changes, backend]
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -148,6 +150,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.identity == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: identity-service
@@ -167,6 +170,7 @@ jobs:
     needs: [changes, identity]
     if: needs.changes.outputs.identity == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -354,9 +358,9 @@ jobs:
       - name: Build the Worker
         run: npm run build
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
-        # a stuck download fails fast and can be re-run, instead of holding the job for hours
-        timeout-minutes: 8
+        # without --with-deps: the runner already has the libraries. The rest were fonts we don't use, and once took 8 minutes
+        run: timeout 120 npx playwright install chromium || npx playwright install chromium
+        timeout-minutes: 5
       - name: End-to-end tests (390 px and 1440 px)
         run: npm run test:e2e
 
@@ -410,9 +414,9 @@ jobs:
         run: npm run build
         working-directory: web
       - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+        run: timeout 120 npx playwright install chromium || npx playwright install chromium
         working-directory: web
-        timeout-minutes: 8
+        timeout-minutes: 5
       - name: Library → song → lyrics light up, against the real backend
         run: npx playwright test e2e/backend.spec.ts
         working-directory: web
