@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-30 — BE-5.3: The learner, and a lock on the admin area
+
+- The backend checks login tokens with the public keys of the identity-service (Spring Security). Every address is closed unless it is opened on purpose
+- Adding, publishing and analysing songs needs an admin. Traefik lets `/api/admin` through now, with a low limit for uploads
+- An old login cookie must not close the public songs, so the token isn't even read there
+- New module `learning`: the learner with name, level, reasons, daily goal, timezone, settings and hints; completed songs; the guest's data taken over once
+- The learner comes from `AccountCreated`, or from the first request if the browser is faster than RabbitMQ
+- `GET /api/songs` and `GET /api/songs/{slug}` return the song's `id`, so the player can say which song was completed
+- The scripts for the tests log in like everybody else
+
+**Branch:** `feature/BE-5.3-learner-and-admin-check`
+
+---
+
 ## 2026-12-30 — ID-5.2: Confirming the email, and new passwords
 
 - Confirm the address, "Forgot password", and changing the password while signed in
