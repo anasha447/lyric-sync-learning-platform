@@ -79,5 +79,6 @@ One server means that login and reviews are down while it is broken, and that up
 ## How we know it works
 
 - At least 90% of song requests never reach the backend (measured at launch, on Cloudflare).
-- Restarting the backend: songs that are already cached still open.
-- DeepL or R2 down: the backend stays healthy and answers other requests.
+- Restarting the backend: songs that are already cached still open (`deploy/failures.sh`, in CI).
+- DeepL or R2 down: the backend stays healthy and answers other requests (`deploy/failures.sh`, in CI).
+- The load we can take is measured in [TRAFFIC.md](TRAFFIC.md).

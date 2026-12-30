@@ -73,11 +73,15 @@ A server with 8 GB. Measured on 30 December 2026 on a PC: the full dictionary, 6
 | postgres | 908 MB, most of it file cache that it can give back | 1 GB |
 | nlp | 562 MB | 1 GB |
 | rabbitmq | 235 MB | 512 MB |
-| traefik | 68 MB | 128 MB |
+| traefik | over 128 MB at 1,200 requests a second (`load.sh`) | 256 MB |
 | backup | not measured with R2 | 512 MB |
 
-Together 4.1 GB. The rest is for the identity-service (Sprint 5), cloudflared and the system.
+Together 4.25 GB. The rest is for the identity-service (Sprint 5), cloudflared and the system.
 
 ## Test
 
 `deploy/test.sh` starts this setup under other names, with random secrets, and tries the missing secrets, the closed doors, the limit per visitor, a stop during open work, a crash, a backup and both restores. CI runs it for every change to the backend, the nlp-service, the web app or this folder.
+
+`deploy/failures.sh` makes DeepL, R2 and the backend fail while visitors read the library. CI runs it too.
+
+`deploy/load.sh` measures how many requests the setup can take. Run it by hand on a computer with 8 cores; the results are in [docs/TRAFFIC.md](../docs/TRAFFIC.md).
