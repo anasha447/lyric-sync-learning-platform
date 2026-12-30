@@ -1,10 +1,13 @@
+import { Play } from "lucide-react";
 import Link from "next/link";
 import { LevelBadge } from "@/components/level-badge";
+import { formatTime, spokenTime } from "@/lib/player/controls";
 import type { SongSummary } from "@/lib/songs";
+import { cn } from "@/lib/utils";
 import { SongCover } from "./song-cover";
 
 /**
- * Cover, title and level; deliberately no artist (DESIGN.md → Components → Song card).
+ * Cover, title, level and length; deliberately no artist (DESIGN.md → Components → Song card).
  * The whole card is one link. Hover lifts the cover 4 px, zooms it 1.03 inside its frame,
  * and strengthens the border.
  */
@@ -16,24 +19,40 @@ export function SongCard({ song }: { song: SongSummary }) {
       className="group flex flex-col gap-3 rounded-lg border border-hairline bg-plum p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
     >
       <div className="transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1">
-        <div className="overflow-hidden rounded-md">
+        <div className="relative overflow-hidden rounded-md">
           <SongCover
             slug={song.slug}
             title={song.title}
             decorative
             className="transition-transform duration-(--duration-instant) ease-out group-hover:scale-[1.03]"
           />
+          <span
+            aria-hidden
+            className="absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-pill bg-night/80 text-ink opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            <Play size={20} strokeWidth={1.5} fill="currentColor" />
+          </span>
         </div>
       </div>
       <p lang="de" className="line-clamp-2 font-display text-title text-ink">
         {song.title}
       </p>
-      {song.level && (
-        <span>
-          <LevelBadge level={song.level} />
-        </span>
-      )}
+      <SongFacts song={song} className="mt-auto" />
     </Link>
+  );
+}
+
+/** The level and how long the song is. */
+export function SongFacts({ song, className }: { song: Pick<SongSummary, "level" | "durationMs">; className?: string }) {
+  const seconds = song.durationMs / 1000;
+  return (
+    <span className={cn("flex items-center gap-3", className)}>
+      {song.level && <LevelBadge level={song.level} />}
+      <span className="font-mono text-mono text-ink-muted">
+        <span aria-hidden>{formatTime(seconds)}</span>
+        <span className="sr-only">{spokenTime(seconds)}</span>
+      </span>
+    </span>
   );
 }
 

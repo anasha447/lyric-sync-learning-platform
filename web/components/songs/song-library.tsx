@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "motion/react";
+import { useSearchParams } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
 import { duration, ease, staggerDelay } from "@/lib/motion";
 import { LEVELS, songListQuery, type Level } from "@/lib/songs";
@@ -14,16 +15,26 @@ const tabLabel = (tab: Tab) => (tab === "all" ? "All levels" : tab);
 
 /** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px (DESIGN.md → Layout). */
 const grid = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5";
+/** A few songs get larger cards, so the page doesn't look empty. */
+const FEW = 3;
+const wideGrid = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6";
 
 /**
  * The library: level tabs and the song grid. The guest's own level becomes the default tab
  * with onboarding (FE-6.1); until then it opens on all levels.
  */
 export function SongLibrary() {
-  const [tab, setTab] = useState<Tab>("all");
+  const asked = useSearchParams().get("level");
+  const [tab, setTab] = useState<Tab>(LEVELS.find((level) => level === asked) ?? "all");
   const query = useInfiniteQuery(songListQuery(tab === "all" ? undefined : tab));
   const reduceMotion = useReducedMotion() ?? false;
   const songs = query.data?.pages.flatMap((p) => p.items) ?? [];
+
+  // the address follows, so a level can be shared, and Back from a song returns to it
+  const choose = (next: Tab) => {
+    setTab(next);
+    window.history.replaceState(window.history.state, "", next === "all" ? "/library" : `/library?level=${next}`);
+  };
 
   // arrow keys move between tabs, as screen-reader users expect from a tab list
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -31,7 +42,7 @@ export function SongLibrary() {
     if (!step) return;
     event.preventDefault();
     const next = (index + step + TABS.length) % TABS.length;
-    setTab(TABS[next]);
+    choose(TABS[next]);
     document.getElementById(`level-tab-${TABS[next]}`)?.focus();
   };
 
@@ -47,7 +58,7 @@ export function SongLibrary() {
             aria-selected={tab === t}
             aria-controls="song-grid"
             tabIndex={tab === t ? 0 : -1}
-            onClick={() => setTab(t)}
+            onClick={() => choose(t)}
             onKeyDown={(event) => onTabKey(event, i)}
             className={cn(
               "inline-flex h-11 items-center rounded-pill px-4 text-label transition-colors duration-(--duration-instant) md:px-5",
@@ -87,7 +98,7 @@ export function SongLibrary() {
             {tab !== "all" && (
               <button
                 type="button"
-                onClick={() => setTab("all")}
+                onClick={() => choose("all")}
                 className="inline-flex h-11 items-center rounded-pill bg-violet px-6 text-label text-ink"
               >
                 Show all levels
@@ -96,7 +107,7 @@ export function SongLibrary() {
           </div>
         ) : (
           <>
-            <ul className={grid}>
+            <ul className={songs.length <= FEW ? wideGrid : grid}>
               {songs.map((song, i) => (
                 <motion.li
                   key={song.slug}
