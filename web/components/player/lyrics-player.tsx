@@ -10,6 +10,7 @@ import { useAutoScroll } from "@/lib/player/use-auto-scroll";
 import { useSongPlayer } from "@/lib/player/use-song-player";
 import type { PublicSong, Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
+import { useRememberSong } from "@/lib/use-last-song";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { guestLookUp } from "@/lib/words/lookup-limit";
 import { usePressAndHold } from "@/lib/words/use-press-and-hold";
@@ -28,6 +29,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
   const { activeLine, lastLine } = state;
   const audioRef = useRef<HTMLAudioElement>(null);
   useEffect(() => player.attach(audioRef.current), [player]);
+  useRememberSong(song, player);
   const activeLineRef = useRef<HTMLElement | null>(null);
   // the song has begun: it played, or the learner jumped into it. Before that, the page rests at the top
   const [started, setStarted] = useState(false);

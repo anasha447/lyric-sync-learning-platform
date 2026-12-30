@@ -259,14 +259,15 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 - **Player bar:** full width along the bottom (88 px) whenever a song is loaded.
 - **Phone:** the tab bar has Home, Library, Review and Profile; the account block lives on Profile.
 
-**Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop).
+**Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop). Up to 3 songs get larger cards (3 columns from tablets on), so the page doesn't look empty.
 
 **Home, top to bottom.**
-1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name.
-2. **Continue listening**: one wide card with cover, title, progress.
-3. **Reviews due**: a card with the count and **Start** (hidden for guests and when nothing is due).
-4. **Songs for your level**: level tabs (A1–B2), the learner's own level selected, then the grid.
-5. **Recently added**: a horizontal row.
+1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Learn German with songs"*.
+2. **Continue listening**: one wide card with cover, title, progress. It goes on where the learner stopped. Hidden when there is nothing to go on with.
+3. **Song of the day**: one large card with the cover, title (Display), level, length and **Open the song**, with the ambient glow of its cover behind it. The same song for everybody, all day; never the one under Continue listening.
+4. **Reviews due**: a card with the count and **Start** (hidden for guests and when nothing is due).
+5. **Songs by level**: from easy to hard, up to 5 cards each and **See all**, which opens the Library at that level. Levels without songs are left out. The learner's own level comes first once onboarding asks for it (FE-6.1).
+6. **Recently added**: a horizontal row (FE-6.1).
 
 **Song page.**
 - **Header:**
@@ -309,8 +310,9 @@ Soft and round, never sharp:
 Covers are rounded at 12 px in cards and 16 px on the song page, and are always **square** (1:1). Borders are 1 px `hairline`. Focus rings are 2 px `violet` with a 2 px offset, following the element's radius.
 
 **Generated artwork** (for songs without an uploaded cover) is deterministic from the song's slug:
-- the slug picks two palette colours (from violet, karaoke, plum, teal, amber), a gradient angle and one of six soft shapes (circle, arc, wave, bloom, stripe, orbit)
-- it's drawn as SVG on `night`
+- the slug picks a bright colour pair (from violet, violet-light, teal, teal-light, amber), a gradient angle and one of six soft shapes (circle, arc, wave, bloom, stripe, orbit)
+- the gradient fills the whole square; the shape lies on it in see-through `ink`. SVG
+- no karaoke pink (it means sound) and no plum (the cover would melt into its card)
 - the same song always gets the same art
 - the art never contains text
 
@@ -401,7 +403,8 @@ A `dusk` pill (blurred, see Elevation), 84 px high, 8 px above the tab bar while
 - **Bottom edge:** the wave timeline across the full width, without times. Its touch area is 44 px tall, so a tap or drag on the lower part seeks; the times appear in the sheet.
 
 ### Song card
-- **Layout:** a square cover on top (12 px radius), then the title (Title, up to 2 lines) and the **level badge**.
+- **Layout:** a square cover on top (12 px radius), then the title (Title, up to 2 lines), the **level badge** and the song's length (Mono, `ink-muted`).
+- **Play sign:** a 44 px `night` circle with a play icon in the cover's corner, on hover and keyboard focus. Not pink: nothing plays yet.
 - **Excluded on purpose:** **no artist name**; the artist appears on the song page.
 - **Completed songs:** a small `teal` check on the cover's corner.
 - **Background:** `plum`, 12 px padding, 16 px radius, 1 px `hairline` border.

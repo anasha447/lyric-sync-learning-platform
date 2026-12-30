@@ -1,8 +1,19 @@
 /** Generated artwork for songs without a cover (DESIGN.md → Shapes → Generated artwork). */
-export const ARTWORK_COLOURS = ["violet", "karaoke", "plum", "teal", "amber"] as const;
+export type ArtworkColour = "violet" | "violet-light" | "teal" | "teal-light" | "amber";
+
+/** The first colour also lights the song page. No karaoke pink, it means sound; no plum, a cover would melt into its card. */
+export const ARTWORK_PAIRS: readonly (readonly [ArtworkColour, ArtworkColour])[] = [
+  ["violet", "amber"],
+  ["teal", "violet"],
+  ["amber", "violet-light"],
+  ["violet", "teal-light"],
+  ["violet-light", "violet"],
+  ["teal-light", "violet"],
+  ["amber", "violet"],
+  ["teal", "teal-light"],
+];
 export const ARTWORK_SHAPES = ["circle", "arc", "wave", "bloom", "stripe", "orbit"] as const;
 
-export type ArtworkColour = (typeof ARTWORK_COLOURS)[number];
 export type ArtworkShape = (typeof ARTWORK_SHAPES)[number];
 export type Artwork = { from: ArtworkColour; to: ArtworkColour; angle: number; shape: ArtworkShape };
 
@@ -18,12 +29,10 @@ function hash(text: string): number {
 
 export function artworkFor(slug: string): Artwork {
   const h = hash(slug);
-  const first = h % ARTWORK_COLOURS.length;
-  // the second colour is one of the other four, so the two never match
-  const second = (first + 1 + (Math.floor(h / 5) % (ARTWORK_COLOURS.length - 1))) % ARTWORK_COLOURS.length;
+  const [from, to] = ARTWORK_PAIRS[h % ARTWORK_PAIRS.length];
   return {
-    from: ARTWORK_COLOURS[first],
-    to: ARTWORK_COLOURS[second],
+    from,
+    to,
     angle: (Math.floor(h / 20) % 24) * 15,
     shape: ARTWORK_SHAPES[Math.floor(h / 480) % ARTWORK_SHAPES.length],
   };
