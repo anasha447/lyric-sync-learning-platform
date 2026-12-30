@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-30 — FE-5.6: Login popup and a sidebar that opens on hover
+
+- Sign up, log in, forgot password, confirm email and connecting Google are steps of one popup over the current page. The addresses in our mails and Google's way back open it too
+- The browser remembers that somebody signed in, because no script can read the login cookies. Guests cost no request
+- The session renews itself every 12 minutes; the access token lives 15
+- After signing in from the lookup limit, the word the guest wanted opens
+- The sidebar shows only icons and opens under the mouse or the keyboard, over the page. It can be pinned. At the bottom: "Guest", or the learner's name and signing out
+- Review and Vocabulary show an example of what will be there
+- Save to review moves to FE-5.7, because the backend can't save words before BE-5.4
+
+**Branch:** `feature/FE-5.6-login-popup`
+
+---
+
 ## 2026-12-30 — FE-5.12: Home, Library and brighter covers
 
 - `teal` was missing in the running app: Tailwind leaves out tokens that no class uses, and the covers read theirs directly. All tokens stay now, and a browser test checks it
