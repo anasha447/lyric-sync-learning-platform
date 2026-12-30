@@ -26,6 +26,14 @@ class LoginAttemptsTest {
     }
 
     @Test
+    void theFirstTriesNeverWaitEvenWhenTheStoredTimeIsABitLater() {
+        // PostgreSQL rounds nanoseconds up to microseconds; and two tries can arrive at the same moment
+        assertThat(new LoginAttempts(0, now.plusNanos(300)).waitingTime(now)).isZero();
+        assertThat(new LoginAttempts(2, now.plusMillis(20)).waitingTime(now)).isZero();
+        assertThat(new LoginAttempts(3, now.plusSeconds(5)).waitingTime(now)).isEqualTo(Duration.ofSeconds(5));
+    }
+
+    @Test
     void startsAgainAfterADay() {
         LoginAttempts attempts = new LoginAttempts(20, now);
         assertThat(attempts.another(now.plus(Duration.ofHours(25))).tries()).isEqualTo(1);

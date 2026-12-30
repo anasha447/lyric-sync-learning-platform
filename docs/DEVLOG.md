@@ -8,6 +8,7 @@
 - Only 54 of the 10,000 most common passwords pass our own rule, and *password12* isn't among them. So common words with numbers around them are refused too
 - A login is a row of its own, and ending it deletes the row: a thief and an honest tab at the same moment can't leave half a login
 - Tries are counted before the password is checked, so many at the same moment can't slip through
+- Found by trying the running service: about half of all first logins were refused with "Wait 0 seconds", because PostgreSQL rounds the time up to microseconds. The tests' clock stood on whole seconds and hid it; now it has nanoseconds
 - The backend doesn't check the tokens yet; that is BE-5.3. `/api/admin` stays closed on the server
 - Known limit: somebody who tries wrong passwords without a pause can make the owner of the address wait. "Forgot password" (ID-5.2) is the way around
 

@@ -59,15 +59,18 @@ limited "$(burst $edge.9 '198.51.100.N')" "the header is trusted from another co
 ok "faked and changing addresses don't help"
 
 learner_password="Linde-$(secret)-42"
-# signs up through Traefik and prints the status; $1 is the Origin, $2 the email address
-sign_up() {
-  dc exec -T traefik wget -S -qO /dev/null --header "Origin: $1" --header "Content-Type: application/json" \
-    --post-data "{\"email\": \"$2\", \"password\": \"$learner_password\"}" http://localhost/api/auth/signup > "$work/sign-up" 2>&1 || true
-  awk '/HTTP\//{print $2; exit}' "$work/sign-up"
+# signs up or logs in through Traefik and prints the status: path, Origin, email address
+account() {
+  dc exec -T traefik wget -S -qO /dev/null --header "Origin: $2" --header "Content-Type: application/json" \
+    --post-data "{\"email\": \"$3\", \"password\": \"$learner_password\"}" "http://localhost/api/auth/$1" > "$work/account" 2>&1 || true
+  awk '/HTTP\//{print $2; exit}' "$work/account"
 }
-[ "$(sign_up https://lyricsync.test anna@example.com)" = 201 ] || fail "sign-up doesn't work"
-[ "$(grep -ic 'set-cookie:.*secure; httponly' "$work/sign-up")" = 2 ] || fail "the cookies aren't protected: $(cat "$work/sign-up")"
-[ "$(sign_up https://evil.example ben@example.com)" = 403 ] || fail "another website can sign people up"
+[ "$(account signup https://lyricsync.test anna@example.com)" = 201 ] || fail "sign-up doesn't work"
+[ "$(grep -ic 'set-cookie:.*secure; httponly' "$work/account")" = 2 ] || fail "the cookies aren't protected: $(cat "$work/account")"
+[ "$(account signup https://evil.example ben@example.com)" = 403 ] || fail "another website can sign people up"
+for _ in 1 2 3 4 5; do
+  [ "$(account login https://lyricsync.test anna@example.com)" = 200 ] || fail "logging in doesn't work: $(cat "$work/account")"
+done
 dc run --rm -T identity --make-admin=anna@example.com --spring.main.web-application-type=none >/dev/null
 [ "$(sql "SELECT role FROM identity.account")" = ADMIN ] || fail "the command didn't make an admin"
 for _ in $(seq 20); do [ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name messages | awk '$1 == "learning.account-created" {print $2}')" = 1 ] && break; sleep 1; done
@@ -75,7 +78,7 @@ for _ in $(seq 20); do [ "$(dc exec -T rabbitmq rabbitmqctl -q list_queues name 
 as() { dc exec -T -e PGPASSWORD="$(grep "^$2=" "$work/env" | cut -d= -f2)" postgres psql -h localhost -U "$1" -d lyricsync -tAc "$3" 2>&1 || true; }
 [[ "$(as lyricsync_app APP_DB_PASSWORD "SELECT email FROM identity.account")" == *"permission denied"* ]] || fail "the backend can read the accounts"
 [[ "$(as lyricsync_identity IDENTITY_DB_PASSWORD "SELECT title FROM catalog.song")" == *"permission denied"* ]] || fail "the login service can read the songs"
-ok "people can sign up, only on our site, and neither service can read the other's tables"
+ok "people can sign up and log in, only on our site, and neither service can read the other's tables"
 
 # a table lock keeps one request waiting while the backend gets the signal to stop
 sql "BEGIN; LOCK TABLE catalog.song IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(6); COMMIT" >/dev/null &
@@ -155,7 +158,7 @@ echo "restored in $(( $(date +%s) - started )) seconds"
 [ "$(sql "SELECT name FROM catalog.artist")" = "Käthe's Chor" ] || fail "the restored text differs"
 dc up -d --wait backend identity
 [ "$(status /api/songs)" = 200 ] || fail "the app doesn't work with the restored database"
-[ "$(sign_up https://lyricsync.test anna@example.com)" = 409 ] || fail "the restored account is unknown"
+[ "$(account login https://lyricsync.test anna@example.com)" = 200 ] || fail "the restored account can't log in"
 ok "the lost database is back, complete, and the app works with it"
 
 dc down -v --timeout 5 >/dev/null 2>&1

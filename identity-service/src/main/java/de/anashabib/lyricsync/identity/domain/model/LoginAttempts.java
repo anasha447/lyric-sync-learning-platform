@@ -21,7 +21,7 @@ public record LoginAttempts(int tries, Instant nextTryAt) {
 
     /** How long the next try has to wait; zero if it may happen now. */
     public Duration waitingTime(Instant now) {
-        return now.isBefore(nextTryAt) ? Duration.between(now, nextTryAt) : Duration.ZERO;
+        return tries >= FREE_TRIES && now.isBefore(nextTryAt) ? Duration.between(now, nextTryAt) : Duration.ZERO;
     }
 
     /** Counted before the password is checked, so many tries at the same moment can't slip through. */

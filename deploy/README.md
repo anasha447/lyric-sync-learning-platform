@@ -90,10 +90,11 @@ A server with 8 GB. Measured on 30 December 2026 on a PC: the full dictionary, 6
 | postgres | 908 MB, most of it file cache that it can give back | 1 GB |
 | nlp | 562 MB | 1 GB |
 | rabbitmq | 235 MB | 512 MB |
+| identity | 288 MB with 24 password checks at once | 512 MB |
 | traefik | over 128 MB at 1,200 requests a second (`load.sh`) | 256 MB |
 | backup | not measured with R2 | 512 MB |
 
-Together 4.25 GB. The rest is for the identity-service (Sprint 5), cloudflared and the system.
+Together 4.75 GB. The rest is for cloudflared and the system.
 
 ## Test
 

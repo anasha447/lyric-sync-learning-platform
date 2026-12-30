@@ -241,7 +241,7 @@ class AuthApiTest {
             assertThat(response.getStatus()).as("visit " + i).isEqualTo(200);
             token = token(response);
         }
-        clock.pass(Duration.ofDays(25));
+        clock.pass(Duration.ofDays(25).plusSeconds(1));
         assertThat(refresh(token).getStatus()).isEqualTo(401);
     }
 
