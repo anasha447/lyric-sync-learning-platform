@@ -41,7 +41,7 @@ public class SigningKeysConfig {
             keys.add(temporary());
         } else {
             throw new IllegalStateException("TOKEN_SIGNING_KEY is missing. Make one with: "
-                    + "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64 -w0");
+                    + "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0");
         }
         if (!previousKey.isBlank()) {
             keys.add(read(previousKey, "TOKEN_PREVIOUS_KEY"));

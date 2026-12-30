@@ -58,10 +58,12 @@ limited "$(burst $tunnel '2001:db8:1:2::N')" "many addresses of one IPv6 network
 limited "$(burst $edge.9 '198.51.100.N')" "the header is trusted from another container than the tunnel"
 ok "faked and changing addresses don't help"
 
+learner_password="Linde-$(secret)-42"
 # signs up through Traefik and prints the status; $1 is the Origin, $2 the email address
 sign_up() {
   dc exec -T traefik wget -S -qO /dev/null --header "Origin: $1" --header "Content-Type: application/json" \
-    --post-data "{\"email\": \"$2\", \"password\": \"brunnentor77\"}" http://localhost/api/auth/signup 2>&1 | tee "$work/sign-up" | awk '/HTTP\//{print $2; exit}'
+    --post-data "{\"email\": \"$2\", \"password\": \"$learner_password\"}" http://localhost/api/auth/signup > "$work/sign-up" 2>&1 || true
+  awk '/HTTP\//{print $2; exit}' "$work/sign-up"
 }
 [ "$(sign_up https://lyricsync.test anna@example.com)" = 201 ] || fail "sign-up doesn't work"
 [ "$(grep -ic 'set-cookie:.*secure; httponly' "$work/sign-up")" = 2 ] || fail "the cookies aren't protected: $(cat "$work/sign-up")"

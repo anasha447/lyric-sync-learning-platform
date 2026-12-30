@@ -32,7 +32,7 @@ docker compose run --rm identity --make-admin=<email> --spring.main.web-applicat
 **Replace the signing key**, once a year or when it may have leaked. Nobody is signed out:
 
 1. In `.env`, move the value of `TOKEN_SIGNING_KEY` to `TOKEN_PREVIOUS_KEY`.
-2. Put a new key into `TOKEN_SIGNING_KEY`: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -outform DER | base64 -w0`
+2. Put a new key into `TOKEN_SIGNING_KEY`: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 | openssl pkcs8 -topk8 -nocrypt -outform DER | base64 -w0`
 3. `docker compose up -d --wait identity`. New tokens use the new key; the old ones stay valid.
 4. After 15 minutes every old token is over. Empty `TOKEN_PREVIOUS_KEY` and run step 3 again.
 
