@@ -37,6 +37,7 @@ ok "Resend is down: people can still sign up, and the mail waits"
 sql "UPDATE identity.account SET role = 'ADMIN'" >/dev/null   # the uploads below need an admin; test.sh tests the real way
 
 # --- DeepL never answers ---
+visitors 10 http://backend:8080 50 >/dev/null 2>&1 || true   # a backend that has just started is slow; that isn't DeepL's fault
 visitors 60 http://backend:8080 50 > "$work/visitors" 2>&1 & reading=$!
 read -r status _ _ song <<< "$(upload 1)"
 [ "$status" = 201 ] || fail "the upload got $status"
