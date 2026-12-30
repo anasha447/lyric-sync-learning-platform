@@ -62,7 +62,7 @@ describe("LineView", () => {
 
   const word = (text: string, more: Partial<Word> = {}): Word => {
     const start = line.text.indexOf(text);
-    return { id: text, index: 0, text, start, end: start + text.length, lemma: text, pos: "ADVERB", gender: null, separableLemma: null, partnerTokenId: null, meanings: [], ...more };
+    return { id: text, index: 0, text, start, end: start + text.length, lemma: text, pos: "ADVERB", gender: null, separableLemma: null, plural: null, present: null, past: null, perfect: null, partnerTokenId: null, meanings: [], ...more };
   };
   const words = [word("Am"), word("Brunnen", { pos: "NOUN", gender: "MASCULINE" }), word("vor", { partnerTokenId: "Tore" }), word("Tore", { partnerTokenId: "vor" })];
 

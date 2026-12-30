@@ -7,6 +7,7 @@ import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort.Entry;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort.StoredToken;
+import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
@@ -43,7 +44,8 @@ class BrowseSongsServiceTest {
                 0, List.of(token(0, "Der", "DET", "Masc", DER), token(1, "See", "NOUN", "Masc", SEE)),
                 1, List.of(token(0, "See", "NOUN", "Masc", SEE))));
         when(dictionary.entries(Set.of(DER, SEE))).thenReturn(Map.of(
-                DER, new Entry("DETERMINER", List.of("the")), SEE, new Entry("NOUN", List.of("lake"))));
+                DER, new Entry("DETERMINER", List.of("the"), KeyForms.NONE),
+                SEE, new Entry("NOUN", List.of("lake"), new KeyForms("die Seen", null, null, null))));
 
         PublishedSong found = service.findPublished(song.slug()).orElseThrow();
 
@@ -51,6 +53,7 @@ class BrowseSongsServiceTest {
         assertThat(found.tokensOf(0)).extracting(PublishedToken::gender)
                 .as("only a noun has a gender of its own").containsExactly(null, "MASCULINE");
         assertThat(found.tokensOf(1)).extracting(PublishedToken::meanings).containsExactly(List.of("lake"));
+        assertThat(found.tokensOf(1)).extracting(word -> word.forms().plural()).containsExactly("die Seen");
         // the whole song in one question to each, however many words it has
         verify(tokens).findBySong(song.id());
         verify(dictionary).entries(Set.of(DER, SEE));
@@ -60,7 +63,7 @@ class BrowseSongsServiceTest {
     @Test
     void theEntryDecidesWhetherAWordIsANoun() {
         sung(Map.of(0, List.of(token(0, "Muss", "NOUN", "Neut", DER))));
-        when(dictionary.entries(Set.of(DER))).thenReturn(Map.of(DER, new Entry("VERB", List.of("must"))));
+        when(dictionary.entries(Set.of(DER))).thenReturn(Map.of(DER, new Entry("VERB", List.of("must"), KeyForms.NONE)));
 
         PublishedToken word = service.findPublished(song.slug()).orElseThrow().tokensOf(0).getFirst();
 

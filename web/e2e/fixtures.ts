@@ -45,13 +45,15 @@ function tokens(line: string, words: TestWord[]) {
     from = start + text.length;
     return {
       id: `${line}/${text}`, index, text, start, end: from, lemma: text, pos: "ADVERB", gender: null,
-      separableLemma: null, partnerTokenId: null, meanings: [`meaning of ${text}`], ...more,
+      separableLemma: null, partnerTokenId: null, meanings: [`meaning of ${text}`],
+      plural: null, present: null, past: null, perfect: null, ...more,
     };
   });
 }
 
 const well = "Am Brunnen, vor dem Tore";
 const call = "Ich rufe dich an";
+const callForms = { present: "er ruft an", past: "er rief an", perfect: "er hat angerufen" };
 const tree = "Die alte Linde";
 const noun = (gender: string, more = {}) => ({ pos: "NOUN", gender, ...more });
 
@@ -61,13 +63,13 @@ export const wordsSong = {
   slug: "words-song",
   lines: [
     { index: 0, text: well, startMs: 0, endMs: 1_500, instrumental: false, translation: "By the well, before the gate",
-      tokens: tokens(well, [["Am"], ["Brunnen", noun("MASCULINE", { meanings: ["well", "fountain"] })], ["vor"], ["dem"], ["Tore", noun("NEUTER", { lemma: "Tor", meanings: ["gate"] })]]) },
+      tokens: tokens(well, [["Am"], ["Brunnen", noun("MASCULINE", { meanings: ["well", "fountain"], plural: "die Brunnen" })], ["vor"], ["dem"], ["Tore", noun("NEUTER", { lemma: "Tor", meanings: ["gate"] })]]) },
     { index: 1, text: call, startMs: 1_500, endMs: 3_000, instrumental: false, translation: "I call you",
       tokens: tokens(call, [
         ["Ich", { pos: null, meanings: [] }],
-        ["rufe", { lemma: "rufen", pos: "VERB", separableLemma: "anrufen", partnerTokenId: `${call}/an`, meanings: ["to call"] }],
+        ["rufe", { lemma: "rufen", pos: "VERB", separableLemma: "anrufen", partnerTokenId: `${call}/an`, meanings: ["to call"], ...callForms }],
         ["dich"],
-        ["an", { pos: "VERB", separableLemma: "anrufen", partnerTokenId: `${call}/rufe`, meanings: ["to call"] }],
+        ["an", { pos: "VERB", separableLemma: "anrufen", partnerTokenId: `${call}/rufe`, meanings: ["to call"], ...callForms }],
       ]) },
     { index: 2, text: tree, startMs: 3_000, endMs: 6_000, instrumental: false, translation: "The old lime tree",
       tokens: tokens(tree, [["Die"], ["alte"], ["Linde", noun("FEMININE", { meanings: ["lime tree"] })]]) },

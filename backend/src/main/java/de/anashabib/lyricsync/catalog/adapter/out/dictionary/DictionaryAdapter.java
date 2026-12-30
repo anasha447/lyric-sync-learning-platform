@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.out.dictionary;
 
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
+import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
 import de.anashabib.lyricsync.dictionary.LinkedWord;
@@ -46,7 +47,8 @@ class DictionaryAdapter implements DictionaryPort {
     @Override
     public Map<UUID, Entry> entries(Set<UUID> entryIds) {
         Map<UUID, Entry> entries = new HashMap<>();
-        meanings.of(entryIds).forEach((id, word) -> entries.put(id, new Entry(word.partOfSpeech(), word.meanings())));
+        meanings.of(entryIds).forEach((id, word) -> entries.put(id, new Entry(word.partOfSpeech(), word.meanings(),
+                new KeyForms(word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect()))));
         return entries;
     }
 

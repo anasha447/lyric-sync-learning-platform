@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.dictionary.adapter.out.wiktionary;
 
 import de.anashabib.lyricsync.dictionary.domain.model.DictionaryEntry;
+import de.anashabib.lyricsync.dictionary.domain.model.KeyForms;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord.Headword;
 import de.anashabib.lyricsync.dictionary.domain.model.SourceWord.Variant;
@@ -75,7 +76,7 @@ final class WiktionaryRecordMapper {
         if (!meanings.isEmpty()) {
             Gender gender = partOfSpeech.hasGender() ? gender(record, word) : null;
             words.add(new Headword(new DictionaryEntry(word, partOfSpeech, gender, meanings),
-                    forms(record, word, Set.of())));
+                    keyForms(record, partOfSpeech, gender), usualMeanings(record, partOfSpeech), forms(record, word, Set.of())));
         }
         targets.forEach((lemma, tags) -> {
             if (!lemma.equals(word)) {
@@ -87,6 +88,32 @@ final class WiktionaryRecordMapper {
             }
         });
         return words;
+    }
+
+    /** A noun without a gender is one that only exists in the plural. */
+    private static KeyForms keyForms(JsonNode record, PartOfSpeech partOfSpeech, Gender gender) {
+        List<JsonNode> senses = ownSenses(record, partOfSpeech);
+        return switch (partOfSpeech) {
+            case NOUN -> gender == null ? KeyForms.NONE : WiktionaryKeyForms.ofNoun(record, senses);
+            case VERB -> WiktionaryKeyForms.ofVerb(record, senses);
+            default -> KeyForms.NONE;
+        };
+    }
+
+    private static int usualMeanings(JsonNode record, PartOfSpeech partOfSpeech) {
+        return (int) ownSenses(record, partOfSpeech).stream()
+                .filter(sense -> tags(sense).stream().noneMatch(UNUSUAL::contains)).count();
+    }
+
+    /** The senses that explain this word, not another one. */
+    private static List<JsonNode> ownSenses(JsonNode record, PartOfSpeech partOfSpeech) {
+        List<JsonNode> senses = new ArrayList<>();
+        for (JsonNode sense : record.path("senses")) {
+            if (!sense.path("glosses").isEmpty() && !pointsElsewhere(sense, partOfSpeech)) {
+                senses.add(sense);
+            }
+        }
+        return senses;
     }
 
     private static boolean onlyObsolete(JsonNode record, PartOfSpeech partOfSpeech) {
@@ -102,11 +129,8 @@ final class WiktionaryRecordMapper {
     private static List<String> meanings(JsonNode record, PartOfSpeech partOfSpeech) {
         Set<String> usual = new LinkedHashSet<>();
         Set<String> unusual = new LinkedHashSet<>();
-        for (JsonNode sense : record.path("senses")) {
+        for (JsonNode sense : ownSenses(record, partOfSpeech)) {
             JsonNode glosses = sense.path("glosses");
-            if (glosses.isEmpty() || pointsElsewhere(sense, partOfSpeech)) {
-                continue;
-            }
             // nested glosses go from general to specific: ["abrupt", "sudden, unforeseen"]
             String meaning = glosses.get(glosses.size() - 1).asString("").strip();
             if (!meaning.isEmpty()) {
@@ -191,7 +215,7 @@ final class WiktionaryRecordMapper {
         return null;
     }
 
-    private static Set<String> tags(JsonNode node) {
+    static Set<String> tags(JsonNode node) {
         Set<String> tags = new TreeSet<>();
         for (JsonNode tag : node.path("tags")) {
             String name = tag.asString("");

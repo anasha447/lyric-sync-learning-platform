@@ -8,8 +8,13 @@ public sealed interface SourceWord {
 
     List<WordForm> forms();
 
-    /** A word with its own meanings. */
-    record Headword(DictionaryEntry entry, List<WordForm> forms) implements SourceWord {
+    /**
+     * A word with its own meanings.
+     *
+     * @param usualMeanings how many of them are in use today: tells which of two words with the same
+     *                      spelling is the common one
+     */
+    record Headword(DictionaryEntry entry, KeyForms keyForms, int usualMeanings, List<WordForm> forms) implements SourceWord {
         public Headword {
             forms = List.copyOf(forms);
         }

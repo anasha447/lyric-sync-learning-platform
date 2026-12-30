@@ -15,6 +15,10 @@ public interface WordMeanings {
      * @param partOfSpeech the word type: NOUN, VERB, PREPOSITION, …
      * @param meanings     one to three, the most important first
      */
-    record Word(String partOfSpeech, List<String> meanings) {
+    record Word(String partOfSpeech, List<String> meanings, Forms forms) {
+    }
+
+    /** Ready to read: "die Bäume" for a noun; "er geht", "er ging", "er ist gegangen" for a verb. Unknown ones are null. */
+    record Forms(String plural, String present, String past, String perfect) {
     }
 }

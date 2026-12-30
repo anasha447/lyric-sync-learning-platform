@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.port.in.dto;
 
+import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
 
 import java.util.List;
@@ -13,8 +14,10 @@ import java.util.UUID;
  * @param partnerId    the other half of a split separable verb, or null
  * @param partOfSpeech the entry's word type; null for an unmatched word
  * @param meanings     empty for an unmatched word
+ * @param forms        its plural or tenses, where known
  */
-public record PublishedToken(UUID id, UUID partnerId, Token token, String partOfSpeech, List<String> meanings) {
+public record PublishedToken(UUID id, UUID partnerId, Token token, String partOfSpeech, List<String> meanings,
+                             KeyForms forms) {
 
     private static final Set<String> NOUNS = Set.of("NOUN", "PROPER_NOUN", "PROPN"); // the last is the analysis's name
     private static final Map<String, String> GENDERS = Map.of("Masc", "MASCULINE", "Fem", "FEMININE", "Neut", "NEUTER");

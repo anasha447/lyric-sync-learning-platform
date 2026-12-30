@@ -43,6 +43,7 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
             throw new IllegalArgumentException("The file has no German words, so the dictionary stays as it is");
         }
         mergeEntries();
+        mergeKeyForms();
         replaceForms();
         return new ImportSummary(count("dictionary_entry"), count("dictionary_form"));
     }
@@ -50,7 +51,8 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
     private void createStagingTables() {
         jdbc.execute("""
                 CREATE TEMPORARY TABLE staged_entry (
-                    position BIGINT, lemma TEXT, part_of_speech TEXT, gender TEXT, meanings TEXT
+                    position BIGINT, lemma TEXT, part_of_speech TEXT, gender TEXT, meanings TEXT, usual_meanings INT,
+                    plural TEXT, present_tense TEXT, past_tense TEXT, perfect_tense TEXT
                 ) ON COMMIT DROP
                 """);
         jdbc.execute("""
@@ -61,14 +63,15 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
     }
 
     private long stage(Stream<SourceWord> words) {
-        List<DictionaryEntry> entries = new ArrayList<>(BATCH);
+        List<Headword> entries = new ArrayList<>(BATCH);
         List<StagedForm> forms = new ArrayList<>(BATCH);
         long staged = 0;
         for (Iterator<SourceWord> all = words.iterator(); all.hasNext(); ) {
             switch (all.next()) {
-                case Headword(DictionaryEntry entry, List<WordForm> ofWord) -> {
-                    entries.add(entry);
-                    ofWord.forEach(form -> forms.add(new StagedForm(
+                case Headword word -> {
+                    DictionaryEntry entry = word.entry();
+                    entries.add(word);
+                    word.forms().forEach(form -> forms.add(new StagedForm(
                             form, entry.lemma(), entry.partOfSpeech(), entry.gender(), false)));
                 }
                 case Variant(String lemma, PartOfSpeech partOfSpeech, List<WordForm> ofWord) ->
@@ -86,18 +89,25 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
         return staged;
     }
 
-    private int flushEntries(List<DictionaryEntry> entries, long firstPosition) {
+    private int flushEntries(List<Headword> entries, long firstPosition) {
         int size = entries.size();
         insertColumns("""
                 INSERT INTO staged_entry
-                SELECT %d + row, lemma, part_of_speech, gender, meanings
-                FROM unnest(?::text[], ?::text[], ?::text[], ?::text[])
-                     WITH ORDINALITY AS t (lemma, part_of_speech, gender, meanings, row)
+                SELECT %d + row, lemma, part_of_speech, gender, meanings, usual_meanings::int,
+                       plural, present_tense, past_tense, perfect_tense
+                FROM unnest(?::text[], ?::text[], ?::text[], ?::text[], ?::text[], ?::text[], ?::text[], ?::text[], ?::text[])
+                     WITH ORDINALITY AS t (lemma, part_of_speech, gender, meanings, usual_meanings,
+                                           plural, present_tense, past_tense, perfect_tense, row)
                 """.formatted(firstPosition),
-                entries.stream().map(DictionaryEntry::lemma).toArray(),
-                entries.stream().map(e -> e.partOfSpeech().name()).toArray(),
-                entries.stream().map(e -> nameOf(e.gender())).toArray(),
-                entries.stream().map(e -> String.join(SEPARATOR, e.meanings())).toArray());
+                entries.stream().map(w -> w.entry().lemma()).toArray(),
+                entries.stream().map(w -> w.entry().partOfSpeech().name()).toArray(),
+                entries.stream().map(w -> nameOf(w.entry().gender())).toArray(),
+                entries.stream().map(w -> String.join(SEPARATOR, w.entry().meanings())).toArray(),
+                entries.stream().map(w -> String.valueOf(w.usualMeanings())).toArray(),
+                entries.stream().map(w -> w.keyForms().plural()).toArray(),
+                entries.stream().map(w -> w.keyForms().present()).toArray(),
+                entries.stream().map(w -> w.keyForms().past()).toArray(),
+                entries.stream().map(w -> w.keyForms().perfect()).toArray());
         entries.clear();
         return size;
     }
@@ -141,6 +151,32 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
                 ON CONFLICT ON CONSTRAINT dictionary_entry_identity DO UPDATE SET meanings = excluded.meanings
                 WHERE dictionary_entry.source = 'wiktionary' AND dictionary_entry.meanings <> excluded.meanings
                 """, SEPARATOR);
+    }
+
+    /**
+     * Two words can share an entry: der Ton is a sound and a kind of clay. The common one, with more usual
+     * meanings, gives the plural: die Töne. For verbs that isn't safe enough (er bewegte, er bewog), so a tense
+     * they don't agree on is left out. A word nobody uses any more has no say.
+     */
+    private void mergeKeyForms() {
+        jdbc.update("""
+                UPDATE dictionary.dictionary_entry e
+                SET plural = m.plural, present_tense = m.present_tense, past_tense = m.past_tense,
+                    perfect_tense = m.perfect_tense
+                FROM (SELECT lemma, part_of_speech, gender,
+                             (array_agg(plural ORDER BY usual_meanings DESC, position))[1] AS plural,
+                             CASE WHEN count(DISTINCT present_tense) = 1 THEN min(present_tense) END AS present_tense,
+                             CASE WHEN count(DISTINCT past_tense) = 1 THEN min(past_tense) END AS past_tense,
+                             CASE WHEN count(DISTINCT perfect_tense) = 1 THEN min(perfect_tense) END AS perfect_tense
+                      FROM (SELECT *, max(usual_meanings) OVER (PARTITION BY lemma, part_of_speech, gender) AS most
+                            FROM staged_entry) AS word
+                      WHERE usual_meanings > 0 OR most = 0
+                      GROUP BY lemma, part_of_speech, gender) AS m
+                WHERE e.lemma = m.lemma AND e.part_of_speech = m.part_of_speech AND e.gender IS NOT DISTINCT FROM m.gender
+                  AND e.source = 'wiktionary'
+                  AND (e.plural, e.present_tense, e.past_tense, e.perfect_tense)
+                      IS DISTINCT FROM (m.plural, m.present_tense, m.past_tense, m.perfect_tense)
+                """);
     }
 
     private void replaceForms() {

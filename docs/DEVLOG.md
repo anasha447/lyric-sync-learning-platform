@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-30 — LRN-1: Key forms on the word card
+
+- A noun shows its plural ("die Herzen"), a verb its present, past and perfect ("er ruft an", "er rief an", "er hat angerufen")
+- The Wiktionary import builds them once and stores them ready to read, so the song response only copies them and a tap still needs no request
+- The rules were tried on all 63,000 noun and verb records first. That found *es regnet*, *er beeilt sich*, *die Deutschen*, wrong plurals in some tables (*Seehünde*), and two words behind *Ton*, *reisen* and *bewegen*
+- When unsure, the form is left out
+- The dictionary has to be imported once more
+
+**Branch:** `feature/LRN-1-word-forms`
+
+---
+
 ## 2026-12-30 — FE-5.11: One row per line
 
 - Tried with the first real song: long lines left uneven gaps, and the colour moving through a line didn't match the voice

@@ -72,6 +72,19 @@ test("either half of a split verb shows the whole verb and highlights both", asy
   await expect(word(page, "dich")).not.toHaveCSS("background-color", plum);
 });
 
+test("the card shows a noun's plural and a verb's tenses", async ({ page }) => {
+  await lookUp(page, "rufe");
+  await expect(card(page, "anrufen").getByRole("definition")).toHaveText(["er ruft an", "er rief an", "er hat angerufen"]);
+  await page.getByRole("button", { name: "Close the word card" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await lookUp(page, "Brunnen");
+  await expect(card(page, /der Brunnen/).getByRole("definition")).toHaveText(["die Brunnen"]);
+  await page.getByRole("button", { name: "Close the word card" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await lookUp(page, "Tore");
+  await expect(card(page, /das Tor/).getByRole("definition")).toHaveCount(0);
+});
+
 test("Replay line plays the line once and stops at its end", async ({ page }) => {
   await lookUp(page, "rufe");
   await page.getByRole("button", { name: "Replay line" }).click();

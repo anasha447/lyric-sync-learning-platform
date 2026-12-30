@@ -164,9 +164,12 @@ Onboarding answers (display name, level, learning reasons, daily goal), completi
 ### 6.7 Learning features (planned)
 Built in this order. Fill the gap and Grammar focus are switched on by the learner and are off by default.
 
-**Word forms on the word card** (LRN-1, after the Reliability sprint)
+**Key forms on the word card** (LRN-1, built)
 - Nouns show the plural (*die Bäume*); verbs show present, past and perfect with *haben* or *sein* (*er geht, er ging, er ist gegangen*).
-- The forms come from the Wiktionary import. A missing form is left out, never guessed. If there are several, the card shows the common one, and an entry corrected by hand wins over the import.
+- The forms come from the Wiktionary import. A missing form is left out, never guessed. An entry corrected by hand wins over the import.
+- Several plurals: the first one Wiktionary lists without a remark such as "rare" or "poetic" (*Mann: Männer*, not *Mannen*). Two nouns with one spelling: the plural of the one with more usual meanings (*Ton: Töne*, not the clay's *Tone*).
+- Two verbs with one spelling: a tense they don't share is left out (*bewegen: er bewegte* or *er bewog*). That concerns about 110 of 9,000 verbs.
+- *es* for what only *es* can do (*es regnet*), *sich* where the verb needs it (*er beeilt sich*), and both helpers where both are right (*er hat / ist gefahren*).
 
 **Fill the gap** (LRN-2, after accounts)
 - About every second line misses one word. The learner types it; there are no choices to pick from. The music pauses at the end of the line until they answer or skip. A wrong answer replays the line.
@@ -254,13 +257,15 @@ Example token in `GET /api/songs/{slug}`:
   "id": "5b0c…", "index": 2, "text": "ging", "start": 7, "end": 11, "lemma": "gehen",
   "pos": "VERB", "gender": null,
   "separableLemma": null, "partnerTokenId": null,
-  "meanings": ["to go", "to walk"]
+  "meanings": ["to go", "to walk"],
+  "plural": null, "present": "er geht", "past": "er ging", "perfect": "er ist gegangen"
 }
 ```
 - `start` and `end` are the word's place in the line's text, so punctuation stays where it is.
 - `pos` is the dictionary entry's word type (`NOUN`, `VERB`, `PREPOSITION`, …). For an unmatched token it is `null` and `meanings` is empty.
 - `gender` is `MASCULINE`, `FEMININE` or `NEUTER`, and only nouns have one.
 - At most three meanings.
+- `plural` is for nouns, the tenses are for verbs. An unknown form is `null`.
 
 ### 7.6 Events
 | Event | From → to | Carries |
@@ -332,7 +337,7 @@ The admin sees which songs work and which words and lines are hard. We count son
 - `token` (id, line_id, token_index, surface, lemma, part_of_speech, morph (jsonb; holds this occurrence's gender), char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)
 
 **dictionary**
-- `dictionary_entry` (id, lemma, pos, gender, meanings, source = wiktionary | manual | deepl)
+- `dictionary_entry` (id, lemma, pos, gender, meanings, plural, present_tense, past_tense, perfect_tense, source = wiktionary | manual | deepl)
 - `dictionary_form` (form, entry_id, tags)
 
 **learning**
