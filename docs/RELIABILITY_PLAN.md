@@ -11,7 +11,7 @@ What we do before accounts (Sprint 5) to make lyricsync fast, safe and hard to b
 | Fewer requests | Cloudflare keeps published songs for a day and deletes them when a song is published, changed or unpublished | One response holds the lines, translations, words and meanings, so one cached copy covers them all |
 | Server hidden | Reachable only through a Cloudflare Tunnel, no open web ports | Nobody can go around Cloudflare's cache and limits ([ADR-0013](adr/0013-cloudflare-tunnel.md)) |
 | Rate limits | Cloudflare (login and sign-up), Traefik (per visitor), the app (per account) | Each one sees something the others can't |
-| Outside services | Time limits everywhere, circuit breakers (Resilience4j) for DeepL and R2, later for email | A slow service must not block our threads |
+| Outside services | Time limits everywhere, circuit breakers (Resilience4j) for DeepL and R2; mails wait in the outbox instead, because nobody waits for them | A slow service must not block our threads |
 | Coupling | Loose: module events and queues stay; no extra services | Parts can fail and change separately |
 
 ## When something fails

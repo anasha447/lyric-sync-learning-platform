@@ -1,5 +1,20 @@
 # Development Log
 
+## 2026-12-30 — ID-5.2: Confirming the email, and new passwords
+
+- Confirm the address, "Forgot password", and changing the password while signed in
+- Mails go through Resend, without a new library. Without a key they are written to the log, but only where `MAIL_TO_LOG` allows it: the links in them open accounts
+- The database never holds a usable link: the request waits in the outbox without a token, and the token is made at the moment of sending
+- The token stands after a `#` in the link, so it reaches no server log
+- Whether an address has an account is looked up in the background, so neither the answer nor its time tells
+- A new password signs in at once. Otherwise somebody who keeps trying wrong passwords could still make the owner wait
+- No circuit breaker for Resend: nobody waits for a mail, and the outbox tries again every minute for an hour
+- The pages behind the links come with FE-5.6
+
+**Branch:** `feature/ID-5.2-account-emails`
+
+---
+
 ## 2026-12-30 — ID-5.1: The login service
 
 - New `identity-service`: sign-up, login, staying signed in, signing out here or everywhere
