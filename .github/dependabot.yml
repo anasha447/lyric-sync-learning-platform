@@ -64,6 +64,10 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # typescript-eslint doesn't support TypeScript 7 yet, and would block every other tool in the group
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       # versions that only work together
       react:

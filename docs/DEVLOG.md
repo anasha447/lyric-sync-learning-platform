@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-30 — OPS-5: Steadier CI runs
+
+- The browser for the tests is installed without system packages. The runner already has the libraries; the rest were fonts, and a slow mirror once took 8 minutes for them. A cache for the browser wouldn't have helped: it downloads in a second
+- Dependabot leaves TypeScript 7 out until typescript-eslint supports it
+- The jobs of the backend and the identity-service stop after 20 minutes
+
+**Branch:** `chore/OPS-5-steadier-ci`
+
+---
+
 ## 2026-12-30 — ID-5.9: Continue with Google
 
 - Login with Google (OpenID Connect) through Spring Security's OAuth client. It ends in the same two cookies as the login with a password
