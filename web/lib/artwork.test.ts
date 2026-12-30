@@ -1,34 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { ARTWORK_COLOURS, ARTWORK_SHAPES, artworkFor } from "./artwork";
+import { ARTWORK_PAIRS, ARTWORK_SHAPES, artworkFor } from "./artwork";
 
-const slugs = Array.from({ length: 60 }, (_, i) => `song-${i}-${(i * 7919) % 101}`);
+const slugs = Array.from({ length: 200 }, (_, i) => `song-${i}-${(i * 7919) % 101}`);
 
 describe("artworkFor", () => {
-  it("uses DESIGN.md's palette and six shapes", () => {
-    expect(ARTWORK_COLOURS).toEqual(["violet", "karaoke", "plum", "teal", "amber"]);
+  it("has six shapes, and pairs of two different colours", () => {
     expect(ARTWORK_SHAPES).toEqual(["circle", "arc", "wave", "bloom", "stripe", "orbit"]);
+    for (const [from, to] of ARTWORK_PAIRS) expect(from).not.toBe(to);
+  });
+
+  it("leaves pink to sound and plum to the cards", () => {
+    expect(ARTWORK_PAIRS.flat()).not.toContain("karaoke");
+    expect(ARTWORK_PAIRS.flat()).not.toContain("plum");
   });
 
   it("is the same every time for the same song", () => {
     expect(artworkFor("der-lindenbaum")).toEqual(artworkFor("der-lindenbaum"));
   });
 
-  it("picks two different palette colours, an angle and a shape", () => {
-    for (const slug of slugs) {
-      const art = artworkFor(slug);
-      expect(ARTWORK_COLOURS).toContain(art.from);
-      expect(ARTWORK_COLOURS).toContain(art.to);
-      expect(art.from).not.toBe(art.to);
-      expect(ARTWORK_SHAPES).toContain(art.shape);
-      expect(art.angle).toBeGreaterThanOrEqual(0);
-      expect(art.angle).toBeLessThan(360);
+  it("uses every pair and every shape", () => {
+    const art = slugs.map(artworkFor);
+    expect(new Set(art.map((a) => `${a.from}/${a.to}`)).size).toBe(ARTWORK_PAIRS.length);
+    expect(new Set(art.map((a) => a.shape)).size).toBe(ARTWORK_SHAPES.length);
+    for (const { angle } of art) {
+      expect(angle).toBeGreaterThanOrEqual(0);
+      expect(angle).toBeLessThan(360);
     }
-  });
-
-  it("different songs look different", () => {
-    const shapes = new Set(slugs.map((s) => artworkFor(s).shape));
-    const pairs = new Set(slugs.map((s) => `${artworkFor(s).from}/${artworkFor(s).to}`));
-    expect(shapes.size).toBe(6);
-    expect(pairs.size).toBeGreaterThanOrEqual(10);
   });
 });

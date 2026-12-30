@@ -1,9 +1,10 @@
+import { useId } from "react";
 import { artworkFor, type Artwork } from "@/lib/artwork";
 import { cn } from "@/lib/utils";
 
 /**
  * A song's square cover. Uploaded covers arrive with the admin upload (Sprint 6); until then
- * every song shows its generated artwork, drawn as SVG on night, without text.
+ * every song shows its generated artwork: a soft shape of light on two colours, without text.
  * `decorative` when the title is already visible in the same link: alt text would repeat it.
  */
 export function SongCover({
@@ -23,17 +24,17 @@ export function SongCover({
       className={cn("aspect-square overflow-hidden bg-night", className)}
       {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Cover of ${title}` })}
     >
-      <GeneratedArt slug={slug} art={art} />
+      <GeneratedArt art={art} />
     </div>
   );
 }
 
 const colour = (name: string) => `var(--color-${name})`;
 
-function GeneratedArt({ slug, art }: { slug: string; art: Artwork }) {
+function GeneratedArt({ art }: { art: Artwork }) {
   // ids must be unique on a page that shows many covers
-  const id = `art-${slug}`;
-  const fill = `url(#${id})`;
+  const id = `art-${useId()}`;
+  const light = `${id}-light`;
   return (
     <svg viewBox="0 0 100 100" className="size-full" preserveAspectRatio="xMidYMid slice">
       <defs>
@@ -41,9 +42,13 @@ function GeneratedArt({ slug, art }: { slug: string; art: Artwork }) {
           <stop offset="0" stopColor={colour(art.from)} />
           <stop offset="1" stopColor={colour(art.to)} />
         </linearGradient>
+        <linearGradient id={light} gradientTransform="rotate(60 0.5 0.5)">
+          <stop offset="0" stopColor={colour("ink")} stopOpacity="0.8" />
+          <stop offset="1" stopColor={colour("ink")} stopOpacity="0.12" />
+        </linearGradient>
       </defs>
-      <rect width="100" height="100" fill={colour("night")} />
-      <Shape shape={art.shape} fill={fill} />
+      <rect width="100" height="100" fill={`url(#${id})`} />
+      <Shape shape={art.shape} fill={`url(#${light})`} />
     </svg>
   );
 }

@@ -2,7 +2,8 @@
  * Design tokens from DESIGN.md. DESIGN.md is the source of truth:
  * change a value there first, then here (tokens.test.ts checks they match).
  */
-@theme {
+/* static: keep every token, also one that no class uses. Covers read their colours directly. */
+@theme static {
   /* Replace Tailwind's palette entirely: only our colours exist. */
   --color-*: initial;
   --color-night: #12081f;
