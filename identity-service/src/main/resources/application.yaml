@@ -61,7 +61,7 @@ app:
     keys-uri: https://www.googleapis.com/oauth2/v3/certs
     issuer: https://accounts.google.com
   mail:
-    from: ${MAIL_FROM:lyricsync <onboarding@resend.dev>} # this address of Resend can only write to the owner of the key
+    from: ${MAIL_FROM:Deutify <onboarding@resend.dev>} # this address of Resend can only write to the owner of the key
     to-log: ${MAIL_TO_LOG:false}                 # local: without a key, write mails to the log
     resend:
       base-url: ${RESEND_BASE_URL:https://api.resend.com}
