@@ -95,8 +95,9 @@ for _ in $(seq 20); do [ "$(new_learners)" = 1 ] && break; sleep 1; done
 # somebody else signs up, takes their data along and deletes the account; wget can't send a DELETE
 [ "$(account signup https://lyricsync.test carl@example.com) $(signed_in /api/me/export)" = "201 200" ] || fail "a learner can't take their data along"
 goodbye="{\"password\": \"$learner_password\"}"
-deleted=$(printf 'DELETE /api/auth/account HTTP/1.1\r\nHost: localhost\r\nOrigin: https://lyricsync.test\r\nCookie: %s\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s' \
-  "$(grep -oi 'refresh_token=[^;]*' "$work/account")" "${#goodbye}" "$goodbye" | dc exec -T traefik nc -w 10 localhost 80 | awk '/HTTP\//{print $2; exit}')
+# the sleep keeps the connection open: Traefik gives up on a visitor who hangs up before the answer
+deleted=$({ printf 'DELETE /api/auth/account HTTP/1.1\r\nHost: localhost\r\nOrigin: https://lyricsync.test\r\nCookie: %s\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s' \
+  "$(grep -oi 'refresh_token=[^;]*' "$work/account")" "${#goodbye}" "$goodbye"; sleep 5; } | dc exec -T traefik nc -w 10 localhost 80 | awk '/HTTP\//{print $2; exit}')
 [ "$deleted" = 204 ] || fail "deleting an account answers '$deleted'"
 learners() { sql "SELECT count(*) FROM learning.learner"; }
 for _ in $(seq 20); do [ "$(learners)" = 1 ] && break; sleep 1; done
