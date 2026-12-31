@@ -197,7 +197,8 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 
 **Grammar focus** (LRN-3, after the admin pages)
 - The learner picks Akkusativ or Dativ, and the words in that case are highlighted. The word card then also explains why.
-- A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown.
+- The whole group is marked (*durch diese Straßen*) with a line and a small "Akk" or "Dat"; the nouns keep their gender colours.
+- A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown. An AI gives the admin a second opinion (section 7.10).
 - Explanations are short texts written once per rule, not generated.
 - Before learners see it, at least 200 words from lyrics with known answers are measured.
 
@@ -365,6 +366,26 @@ The admin sees which songs work and which words and lines are hard. We count son
 - A word without a meaning leaves the list when an admin has linked it or marked it as a name. A song that is offline stays in the list if it was listened to.
 - Not used: Google Analytics or any other outside service.
 
+### 7.10 Checking lyrics and cases with an AI (planned)
+A language model on Cloudflare Workers AI reads every new song. It only suggests; the admin decides. Lyrics are BE-6.7, cases are part of BE-6.5. Both are built only if a test with known answers shows that they help.
+
+| Step | Who | What |
+|---|---|---|
+| 1. Upload, check of file and times | backend | as today |
+| 2. Check of the lyrics | AI | wrong words, each with a suggestion and a reason |
+| 3. Decision | admin | accepts or ignores, several at once. Without suggestions the song continues by itself |
+| 4. Analysis, dictionary, translation | nlp-service, backend, DeepL | as today, but only now, so a corrected line is translated once |
+| 5. Grammar rules | backend | prove Akkusativ or Dativ |
+| 6. Second opinion on the cases | AI | doesn't see our answer |
+| 7. Review and publishing | admin | words without a meaning, translations, cases |
+
+- **Two questions, not one,** because a wrong word also leads to a wrong case.
+- **Our rule decides.** The AI agrees: ready to confirm. It disagrees or is unsure: the admin sees both answers. No rule: learners see nothing.
+- **Every answer is checked:** the line and the word must be in the song, and the form must be complete.
+- **An upload never fails because of it.** Without a key, at the free limit or when the service is down, the admin continues without the check or repeats it later.
+- Words without a meaning still block publishing. Open suggestions about lyrics only warn.
+- Once per song. Learners never cause a call (ADR-0010).
+
 ---
 
 ## 8. Data model
@@ -458,7 +479,7 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **Reliability** (done) | Caching, rate limits, circuit breakers, publishing, the fixes from the code review and the production setup ([plan](RELIABILITY_PLAN.md)) |
 | **5 · Accounts** (done) | identity-service, Google login, learner profile, guest merge, the login popup |
 | **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), reviews (BE-5.5), daily goal and the last 7 days (BE-5.8) |
-| **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), better meanings by themselves (BE-6.6), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5) |
+| **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), better meanings by themselves (BE-6.6), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5), AI check of the lyrics (BE-6.7) |
 | **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
 | **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap (LRN-2) |
 | **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
@@ -466,7 +487,7 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 
 From 31 December 2026 the backend is finished before the next pages are built.
 
-After launch: Grammar focus (LRN-3), AI line explanations (generated once at ingestion), vocabulary coverage per song, level suggestion.
+After launch: Grammar focus (LRN-3), upload of an MP3 alone with a speech model that writes the lyrics, AI line explanations (generated once at ingestion), vocabulary coverage per song, level suggestion.
 
 ---
 
