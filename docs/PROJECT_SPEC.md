@@ -265,11 +265,16 @@ POST /api/admin/songs (multipart)
 | `GET /api/progress` | backend | `levels`: completed and published songs of A1 to B2, and `completedSongs` (ids). Only songs that are published now; never part of the cached song answers |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
 | `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
-| `POST /api/admin/songs`, `GET /api/admin/songs` | backend | ADMIN |
-| `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED |
+| `POST /api/admin/songs` | backend | ADMIN |
+| `GET /api/admin/songs?page=` | backend | ADMIN; every song, newest first, with status, failure reason, level and the number of unmatched words |
+| `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED; lines with their ids and translations |
+| `PATCH /api/admin/songs/{id}` | backend | ADMIN; title, artist, level, license and note; a missing field stays. The slug never changes |
+| `PUT /api/admin/songs/{id}/lyrics` | backend | ADMIN; a new `.lrc` file or text for a DRAFT, FAILED or READY_FOR_REVIEW song, which is then analysed again, 202. A line whose text stays keeps its translation |
+| `PATCH /api/admin/songs/{id}/lines/{lineId}` | backend | ADMIN; the line's translation. Kept when the song is analysed again |
+| `PUT`, `DELETE /api/admin/songs/{id}/cover` | backend | ADMIN; JPEG, PNG or WebP up to 2 MB, with an optional note |
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
 | `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
-| `PATCH /api/admin/tokens/{id}`, `PATCH /api/admin/lines/{id}` | backend | Fix entry / edit translation |
+| `PATCH /api/admin/tokens/{id}` | backend | ADMIN; fix the entry of a word |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level, and from BE-6.3 no unmatched tokens |
 
 The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress` and `/api/vocab` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
@@ -300,7 +305,7 @@ Example token in `GET /api/songs/{slug}`:
 | `AccountCreated` | identity → learning (RabbitMQ) | account id, email verified flag |
 | `AccountDeleted` | identity → learning, catalog (RabbitMQ) | account id |
 | `DictionaryImported` | dictionary import → backend (RabbitMQ) | number of entries and forms |
-| `SongPublished`, `SongReanalysed`, `SongUnpublished`, `MeaningsChanged`, `SongCompleted` | inside the backend (Modulith) | ids; all but the last clear the cached song responses, ours and Cloudflare's |
+| `SongPublished`, `SongReanalysed`, `SongUnpublished`, `SongCorrected`, `MeaningsChanged`, `SongCompleted` | inside the backend (Modulith) | ids; all but the last clear the cached song responses, ours and Cloudflare's |
 
 ### 7.7 Caching
 Details and reasons: [ADR-0011](adr/0011-caching-strategy.md).

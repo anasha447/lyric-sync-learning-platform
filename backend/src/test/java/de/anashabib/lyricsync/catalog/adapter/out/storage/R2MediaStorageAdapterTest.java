@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * (MinIO was the first choice, but it no longer publishes container images.)
  */
 @Testcontainers
-class R2AudioStorageAdapterTest {
+class R2MediaStorageAdapterTest {
 
     @Container
     static GenericContainer<?> s3mock = new GenericContainer<>("adobe/s3mock:5.2.3")
@@ -33,14 +33,14 @@ class R2AudioStorageAdapterTest {
             .waitingFor(Wait.forHttp("/").forPort(9090));
 
     private static S3Client s3;
-    private static R2AudioStorageAdapter adapter;
+    private static R2MediaStorageAdapter adapter;
 
     @BeforeAll
     static void bucket() {
         String endpoint = "http://" + s3mock.getHost() + ":" + s3mock.getMappedPort(9090);
         s3 = R2StorageConfig.s3Client(endpoint, "any-key", "any-secret"); // S3Mock doesn't check credentials
         s3.createBucket(b -> b.bucket("audio-test"));
-        adapter = new R2AudioStorageAdapter(s3, "audio-test",
+        adapter = new R2MediaStorageAdapter(s3, "audio-test",
                 R2StorageConfig.breaker(OutsideServicesConfig.newRegistry()), Duration.ofSeconds(5));
     }
 

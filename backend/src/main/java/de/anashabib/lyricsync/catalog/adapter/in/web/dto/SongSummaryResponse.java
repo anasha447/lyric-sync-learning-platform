@@ -4,9 +4,11 @@ import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 
 import java.util.UUID;
 
-public record SongSummaryResponse(UUID id, String slug, String title, String artist, String level, int durationMs) {
-    public static SongSummaryResponse from(SongSummary s) {
+public record SongSummaryResponse(UUID id, String slug, String title, String artist, String level, int durationMs,
+                                  String coverUrl) {
+    public static SongSummaryResponse from(SongSummary s, String mediaBaseUrl) {
         return new SongSummaryResponse(s.id(), s.slug(), s.title(), s.artistName(),
-                s.level() == null ? null : s.level().name(), s.durationMs());
+                s.level() == null ? null : s.level().name(), s.durationMs(),
+                s.coverKey() == null ? null : mediaBaseUrl + "/" + s.coverKey());
     }
 }

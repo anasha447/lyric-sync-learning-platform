@@ -94,7 +94,7 @@ class SongTest {
             assertThatIllegalArgumentException().isThrownBy(() -> new Song(
                     draft.id(), draft.slug(), draft.title(), draft.artistId(), draft.languageCode(),
                     draft.cefrLevel(), draft.durationMs(), SongStatus.DRAFT, "boom", null,
-                    draft.licenseType(), draft.licenseNote(), draft.audioKey(), draft.coverImageUrl(),
+                    draft.licenseType(), draft.licenseNote(), draft.audioKey(), draft.cover(),
                     draft.syncGranularity(), draft.lines(), draft.version(), draft.createdAt(), null));
         }
 
@@ -211,7 +211,7 @@ class SongTest {
         private Song withoutLevel(Song s) {
             return new Song(s.id(), s.slug(), s.title(), s.artistId(), s.languageCode(), null,
                     s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(),
-                    s.audioKey(), s.coverImageUrl(), s.syncGranularity(), s.lines(), s.version(),
+                    s.audioKey(), s.cover(), s.syncGranularity(), s.lines(), s.version(),
                     s.createdAt(), s.publishedAt());
         }
     }

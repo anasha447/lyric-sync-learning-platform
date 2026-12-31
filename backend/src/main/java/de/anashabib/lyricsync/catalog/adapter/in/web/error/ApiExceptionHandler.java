@@ -1,10 +1,12 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web.error;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.domain.validation.SongRejectedException;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -59,22 +61,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** 503: the storage is down or slow. Nothing was saved, and the same upload can work later. */
-    @ExceptionHandler(AudioStorageUnavailableException.class)
-    ResponseEntity<ProblemDetail> audioStorageUnavailable(AudioStorageUnavailableException ex) {
-        logger.warn("Audio storage unavailable", ex);
+    @ExceptionHandler(MediaStorageUnavailableException.class)
+    ResponseEntity<ProblemDetail> mediaStorageUnavailable(MediaStorageUnavailableException ex) {
+        logger.warn("Storage unavailable", ex);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
-                "The audio storage doesn't answer right now, so nothing was saved. Please try again later.");
-        problem.setTitle("Audio storage unavailable");
+                "The file storage doesn't answer right now, so nothing was saved. Please try again later.");
+        problem.setTitle("Storage unavailable");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "60").body(problem);
     }
 
     /** 500, but with a useful title. The message may contain file paths, so it goes to the log only. */
-    @ExceptionHandler(AudioStorageException.class)
-    ProblemDetail audioStorageFailed(AudioStorageException ex) {
-        logger.error("Storing audio failed", ex);
+    @ExceptionHandler(MediaStorageException.class)
+    ProblemDetail mediaStorageFailed(MediaStorageException ex) {
+        logger.error("Storing a file failed", ex);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
-                "The audio could not be stored, so nothing was saved. Please try again.");
-        problem.setTitle("Audio storage failed");
+                "The file could not be stored, so nothing was saved. Please try again.");
+        problem.setTitle("Storage failed");
         return problem;
     }
 
@@ -99,10 +101,24 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    /** 409: two changes of the same row at the same moment. The second one would overwrite the first unseen. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail changedMeanwhile(OptimisticLockingFailureException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "This was changed at the same moment, so nothing was saved. Load it again and repeat your change.");
+        problem.setTitle("Changed meanwhile");
+        return problem;
+    }
+
+    @ExceptionHandler(SongRejectedException.class)
+    ProblemDetail changeRejected(SongRejectedException ex) {
+        return songRejected(ex.errors());
+    }
+
     /** 422: the request was well-formed, but its content breaks the rules for a song. */
     public static ProblemDetail songRejected(List<ValidationError> errors) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT,
-                "The song can't be added: " + errors.size() + (errors.size() == 1 ? " problem" : " problems"));
+                "The song can't be saved: " + errors.size() + (errors.size() == 1 ? " problem" : " problems"));
         problem.setTitle("Song rejected");
         problem.setProperty("errors", errors.stream()
                 .map(e -> new Problem(null, e.lineIndex(), e.message()))

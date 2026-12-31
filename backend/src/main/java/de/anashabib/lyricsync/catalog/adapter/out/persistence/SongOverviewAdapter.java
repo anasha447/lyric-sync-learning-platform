@@ -1,0 +1,38 @@
+package de.anashabib.lyricsync.catalog.adapter.out.persistence;
+
+import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongSummary;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.catalog.application.port.out.SongOverviewPort;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Repository
+@RequiredArgsConstructor
+class SongOverviewAdapter implements SongOverviewPort {
+
+    private final JdbcTemplate jdbc;
+
+    @Override
+    @Transactional(readOnly = true)
+    public SongPage<AdminSongSummary> findAll(int page, int size) {
+        List<AdminSongSummary> songs = jdbc.query("""
+                SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.status, s.failure_reason, s.duration_ms,
+                       s.cover_key, s.created_at,
+                       (SELECT count(*) FROM catalog.song_line l JOIN catalog.token t ON t.line_id = l.id
+                        WHERE l.song_id = s.id AND t.match_status = 'UNMATCHED') AS unmatched
+                FROM catalog.song s
+                JOIN catalog.artist a ON a.id = s.artist_id
+                ORDER BY s.created_at DESC, s.slug
+                LIMIT ? OFFSET ?
+                """, (row, number) -> new AdminSongSummary(row.getObject("id", UUID.class), row.getString("slug"),
+                row.getString("title"), row.getString("artist"), row.getString("cefr_level"), row.getString("status"),
+                row.getString("failure_reason"), row.getInt("duration_ms"), row.getInt("unmatched"),
+                row.getString("cover_key"), row.getTimestamp("created_at").toInstant()), size, (long) page * size);
+        return new SongPage<>(songs, page, size, jdbc.queryForObject("SELECT count(*) FROM catalog.song", Long.class));
+    }
+}

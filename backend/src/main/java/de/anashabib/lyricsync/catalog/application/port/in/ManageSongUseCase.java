@@ -10,6 +10,9 @@ public interface ManageSongUseCase {
 
     Optional<Song> find(UUID id);
 
+    /** The name of the song's artist. */
+    String artistOf(Song song);
+
     /**
      * Sends a song that is not published for analysis (again).
      *

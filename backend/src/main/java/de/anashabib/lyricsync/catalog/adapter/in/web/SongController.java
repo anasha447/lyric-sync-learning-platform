@@ -36,12 +36,12 @@ public class SongController {
     private static final int MAX_PAGE = 1000; // 20,000 songs; the database reads and drops every song before a page
 
     private final BrowseSongsUseCase browse;
-    private final String audioBaseUrl;
+    private final String mediaBaseUrl;
 
     public SongController(BrowseSongsUseCase browse,
-                          @Value("${app.storage.public-base-url}") String audioBaseUrl) {
+                          @Value("${app.storage.public-base-url}") String mediaBaseUrl) {
         this.browse = browse;
-        this.audioBaseUrl = audioBaseUrl.replaceAll("/+$", "");
+        this.mediaBaseUrl = mediaBaseUrl.replaceAll("/+$", "");
     }
 
     @GetMapping
@@ -50,7 +50,7 @@ public class SongController {
         if (page < 0 || page > MAX_PAGE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be between 0 and " + MAX_PAGE);
         }
-        SongPageResponse body = SongPageResponse.from(browse.listPublished(parseLevel(level), page));
+        SongPageResponse body = SongPageResponse.from(browse.listPublished(parseLevel(level), page), mediaBaseUrl);
         return shared(tagOf(body), body);
     }
 
@@ -60,7 +60,7 @@ public class SongController {
     public ResponseEntity<PublicSongResponse> get(@PathVariable String slug) {
         return browse.findPublished(parseSlug(slug))
                 .map(published -> {
-                    PublicSongResponse body = PublicSongResponse.from(published, audioBaseUrl);
+                    PublicSongResponse body = PublicSongResponse.from(published, mediaBaseUrl);
                     return shared("v" + published.song().version() + "-" + tagOf(body), body);
                 })
                 .orElseThrow(() -> notFound(slug));

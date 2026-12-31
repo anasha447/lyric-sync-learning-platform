@@ -4,10 +4,10 @@ import de.anashabib.lyricsync.catalog.SongIngested;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
+import de.anashabib.lyricsync.catalog.application.port.out.MediaStoragePort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.lrc.LrcReader;
 import de.anashabib.lyricsync.catalog.domain.model.Artist;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
@@ -42,7 +42,7 @@ class IngestSongServiceTest {
 
     private static final byte[] MP3 = "ID3 and then the audio".getBytes();
 
-    @Mock AudioStoragePort audioStoragePort;
+    @Mock MediaStoragePort mediaStoragePort;
     @Mock ArtistRepositoryPort artistRepositoryPort;
     @Mock SongRepositoryPort songRepositoryPort;
     @Mock ApplicationEventPublisher events;
@@ -53,7 +53,7 @@ class IngestSongServiceTest {
     void setUp() {
         useCase = new IngestSongService(
                 new LrcReader(), new AudioValidator(), // real — pure, already tested
-                audioStoragePort, artistRepositoryPort, songRepositoryPort,  // mocked — I/O boundaries
+                mediaStoragePort, artistRepositoryPort, songRepositoryPort,  // mocked — I/O boundaries
                 TransactionOperations.withoutTransaction(),                  // the real one is tested end to end
                 events
         );
@@ -88,7 +88,7 @@ class IngestSongServiceTest {
         Song saved = ((IngestResult.Success) useCase.ingest(command)).song();
 
         AudioKey expected = AudioKey.ofMp3(command.audioBytes());
-        verify(audioStoragePort).store(expected, command.audioBytes());
+        verify(mediaStoragePort).store(expected, command.audioBytes());
         assertThat(saved.audioKey()).isEqualTo(expected);
     }
 
@@ -119,7 +119,7 @@ class IngestSongServiceTest {
         IngestResult result = useCase.ingest(validCommand("   "));
 
         assertThat(result).isInstanceOf(IngestResult.ValidationFailure.class);
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
@@ -133,7 +133,7 @@ class IngestSongServiceTest {
         IngestResult result = useCase.ingest(command);
 
         assertThat(result).isInstanceOf(IngestResult.ValidationFailure.class);
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
@@ -147,7 +147,7 @@ class IngestSongServiceTest {
         IngestResult result = useCase.ingest(command);
 
         assertThat(result).isInstanceOf(IngestResult.ValidationFailure.class);
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
@@ -160,7 +160,7 @@ class IngestSongServiceTest {
         IngestResult result = useCase.ingest(command);
 
         assertThat(result).isInstanceOf(IngestResult.ValidationFailure.class);
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
@@ -175,7 +175,7 @@ class IngestSongServiceTest {
         assertThat(((IngestResult.ValidationFailure) result).errors())
                 .extracting(ValidationError::message)
                 .containsExactly("Line 1 of the lyrics has 610 characters; at most 500 are allowed", "Title is required");
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
@@ -223,7 +223,7 @@ class IngestSongServiceTest {
                 .anyMatch(m -> m.contains("Title is required"))
                 .anyMatch(m -> m.contains("expected A1, A2, B1 or B2"))
                 .anyMatch(m -> m.contains("License note is required"));
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
@@ -231,7 +231,7 @@ class IngestSongServiceTest {
         IngestResult result = useCase.ingest(command("Test Song", "A2", "CC0", 0));
 
         assertThat(result).isInstanceOf(IngestResult.ValidationFailure.class);
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     private IngestSongCommand validCommand(String artistName) {
@@ -262,15 +262,15 @@ class IngestSongServiceTest {
         assertThat(((IngestResult.ValidationFailure) result).errors())
                 .extracting(ValidationError::message)
                 .containsExactly("The audio file is not an MP3", "Either an .lrc file or pasted .lrc text is required");
-        verifyNoInteractions(audioStoragePort, songRepositoryPort);
+        verifyNoInteractions(mediaStoragePort, songRepositoryPort);
     }
 
     @Test
-    void savesNothingWhenTheAudioStorageIsDown() {
-        when(audioStoragePort.store(any(), any())).thenThrow(new AudioStorageUnavailableException("R2 is down", null));
+    void savesNothingWhenTheMediaStorageIsDown() {
+        when(mediaStoragePort.store(any(), any())).thenThrow(new MediaStorageUnavailableException("R2 is down", null));
 
         assertThatThrownBy(() -> useCase.ingest(validCommand("Traditional")))
-                .isInstanceOf(AudioStorageUnavailableException.class);
+                .isInstanceOf(MediaStorageUnavailableException.class);
 
         verifyNoInteractions(songRepositoryPort, artistRepositoryPort);
     }
@@ -279,7 +279,7 @@ class IngestSongServiceTest {
     void triesOnceMoreWhenAnotherUploadTookTheSlugAtTheSameMoment() {
         when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
                 .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
-        when(audioStoragePort.store(any(), any())).thenReturn(true);
+        when(mediaStoragePort.store(any(), any())).thenReturn(true);
         // free at the first look; then the other upload is saved, and the second look sees it
         when(songRepositoryPort.existsBySlug(any())).thenReturn(false, true, false);
         when(songRepositoryPort.save(any()))
@@ -289,56 +289,56 @@ class IngestSongServiceTest {
         Song saved = ((IngestResult.Success) useCase.ingest(validCommand("Traditional"))).song();
 
         assertThat(saved.slug()).isEqualTo(new Slug("test-song-2"));
-        verify(audioStoragePort, never()).delete(any()); // the saved song needs it
+        verify(mediaStoragePort, never()).delete(any()); // the saved song needs it
     }
 
     @Test
     void givesUpAfterTheSecondCollisionAndCleansUp() {
         when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
                 .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
-        when(audioStoragePort.store(any(), any())).thenReturn(true);
+        when(mediaStoragePort.store(any(), any())).thenReturn(true);
         when(songRepositoryPort.save(any())).thenThrow(new DataIntegrityViolationException("song_slug_unique"));
         IngestSongCommand command = validCommand("Traditional");
 
         assertThatThrownBy(() -> useCase.ingest(command)).isInstanceOf(DataIntegrityViolationException.class);
 
         verify(songRepositoryPort, times(2)).save(any());
-        verify(audioStoragePort).delete(AudioKey.ofMp3(command.audioBytes()));
+        verify(mediaStoragePort).delete(AudioKey.ofMp3(command.audioBytes()));
     }
 
     @Test
     void deletesTheAudioItStoredWhenSavingTheSongFails() {
         when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
                 .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
-        when(audioStoragePort.store(any(), any())).thenReturn(true);
+        when(mediaStoragePort.store(any(), any())).thenReturn(true);
         RuntimeException databaseSaysNo = new RuntimeException("duplicate key value violates unique constraint");
         when(songRepositoryPort.save(any())).thenThrow(databaseSaysNo);
         IngestSongCommand command = validCommand("Traditional");
 
         assertThatThrownBy(() -> useCase.ingest(command)).isSameAs(databaseSaysNo);
 
-        verify(audioStoragePort).delete(AudioKey.ofMp3(command.audioBytes()));
+        verify(mediaStoragePort).delete(AudioKey.ofMp3(command.audioBytes()));
     }
 
     @Test
     void keepsAudioThatWasAlreadyThereBecauseAnotherSongMayUseIt() {
         when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
                 .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
-        when(audioStoragePort.store(any(), any())).thenReturn(false); // same file uploaded before
+        when(mediaStoragePort.store(any(), any())).thenReturn(false); // same file uploaded before
         when(songRepositoryPort.save(any())).thenThrow(new RuntimeException("boom"));
 
         assertThatThrownBy(() -> useCase.ingest(validCommand("Traditional"))).hasMessage("boom");
 
-        verify(audioStoragePort, never()).delete(any());
+        verify(mediaStoragePort, never()).delete(any());
     }
 
     @Test
     void aFailedCleanUpDoesNotHideWhyTheSaveFailed() {
         when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
                 .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
-        when(audioStoragePort.store(any(), any())).thenReturn(true);
+        when(mediaStoragePort.store(any(), any())).thenReturn(true);
         when(songRepositoryPort.save(any())).thenThrow(new RuntimeException("boom"));
-        doThrow(new AudioStorageException("disk gone", null)).when(audioStoragePort).delete(any());
+        doThrow(new MediaStorageException("disk gone", null)).when(mediaStoragePort).delete(any());
 
         assertThatThrownBy(() -> useCase.ingest(validCommand("Traditional")))
                 .hasMessage("boom")

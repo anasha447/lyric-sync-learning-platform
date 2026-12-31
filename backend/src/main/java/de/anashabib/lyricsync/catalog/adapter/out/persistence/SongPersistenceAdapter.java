@@ -3,6 +3,7 @@ package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.mapper.SongMapper;
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.SongJpaRepository;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
+import de.anashabib.lyricsync.catalog.domain.model.CoverKey;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +44,11 @@ public class SongPersistenceAdapter implements SongRepositoryPort {
     @Transactional(readOnly = true)
     public boolean existsBySlug(Slug slug) {
         return jpaRepository.existsBySlug(slug.value());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isCoverUsed(CoverKey key) {
+        return jpaRepository.existsByCoverKey(key.value());
     }
 }

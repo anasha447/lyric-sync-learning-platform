@@ -19,6 +19,8 @@ import java.util.UUID;
 public interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
     boolean existsBySlug(String slug);
 
+    boolean existsByCoverKey(String coverKey);
+
     Optional<SongEntity> findBySlugAndStatus(String slug, SongStatus status);
 
     @Query("select s.id from SongEntity s where s.id in :ids and s.status = :status")
@@ -35,7 +37,7 @@ public interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
 
     // a join with the artist for the name, and no lines: the library list never needs them
     @Query(value = """
-            select new de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.PublishedSongRow(s.id, s.slug, s.title, a.name, s.cefrLevel, s.durationMs)
+            select new de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.PublishedSongRow(s.id, s.slug, s.title, a.name, s.cefrLevel, s.durationMs, s.coverKey)
             from SongEntity s join ArtistEntity a on a.id = s.artistId
             where s.status = :status and (:level is null or s.cefrLevel = :level)
             order by s.title, s.slug

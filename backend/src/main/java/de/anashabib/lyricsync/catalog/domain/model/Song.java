@@ -5,7 +5,10 @@ import de.anashabib.lyricsync.catalog.domain.model.enums.LicenseType;
 import de.anashabib.lyricsync.catalog.domain.model.enums.SongStatus;
 import de.anashabib.lyricsync.catalog.domain.model.enums.SyncGranularity;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,6 +20,7 @@ import java.util.UUID;
  *
  * @param cefrLevel   optional until publishing
  * @param failureReason set exactly when the status is FAILED
+ * @param cover       null when the song uses generated artwork
  * @param run         set exactly when the status is PROCESSING: the analysis it waits for
  * @param version     null until saved; the database bumps it on every update (used as the ETag)
  * @param publishedAt set exactly when the status is PUBLISHED
@@ -35,7 +39,7 @@ public record Song(
         LicenseType licenseType,
         String licenseNote,
         AudioKey audioKey,
-        String coverImageUrl,
+        Cover cover,
         SyncGranularity syncGranularity,
         List<SongLine> lines,
         Long version,
@@ -111,17 +115,63 @@ public record Song(
 
     /** @param byText the translation of each line's text; lines that have one already keep it */
     public Song withTranslations(Map<String, String> byText) {
-        return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, status, failureReason,
-                run, licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
-                lines.stream()
-                        .map(line -> line.needsTranslation() ? line.withTranslation(byText.get(line.rawText())) : line)
-                        .toList(),
-                version, createdAt, publishedAt);
+        return withLines(lines.stream()
+                .map(line -> line.needsTranslation() ? line.withTranslation(byText.get(line.rawText())) : line)
+                .toList());
+    }
+
+    /** What is null stays as it is. The slug never changes: it is the song's address. */
+    public Song corrected(String newTitle, UUID newArtistId, CefrLevel newLevel, LicenseType newLicense, String newLicenseNote) {
+        return new Song(id, slug, newTitle == null ? title : newTitle.strip(), newArtistId == null ? artistId : newArtistId,
+                languageCode, newLevel == null ? cefrLevel : newLevel, durationMs, status, failureReason, run,
+                newLicense == null ? licenseType : newLicense, newLicenseNote == null ? licenseNote : newLicenseNote.strip(),
+                audioKey, cover, syncGranularity, lines, version, createdAt, publishedAt);
+    }
+
+    /** @param newCover null for generated artwork */
+    public Song withCover(Cover newCover) {
+        return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, status, failureReason, run,
+                licenseType, licenseNote, audioKey, newCover, syncGranularity, lines, version, createdAt, publishedAt);
+    }
+
+    /**
+     * Other lyrics or other times. A line whose text stays is still the same line, also at another place: it keeps
+     * its id, which learners' saved words point at, and its translation.
+     */
+    public Song withLyrics(List<SongLine> newLines) {
+        requireStatus(SongStatus.PROCESSING); // the words belong to the old text until they are analysed again
+        Map<String, Deque<SongLine>> known = new HashMap<>();
+        lines.forEach(line -> known.computeIfAbsent(line.rawText(), text -> new ArrayDeque<>()).add(line));
+        return withLines(newLines.stream().map(line -> {
+            Deque<SongLine> same = known.get(line.rawText());
+            return same == null || same.isEmpty() ? line : same.poll().movedTo(line);
+        }).toList());
+    }
+
+    public boolean hasLine(UUID lineId) {
+        return lines.stream().anyMatch(line -> lineId.equals(line.id()));
+    }
+
+    public Song withTranslation(UUID lineId, String translation) {
+        return withLines(lines.stream().map(line -> {
+            if (!lineId.equals(line.id())) {
+                return line;
+            }
+            if (line.instrumental()) {
+                throw new IllegalStateException("This line has no text to translate");
+            }
+            return line.withTranslation(translation);
+        }).toList());
+    }
+
+    private Song withLines(List<SongLine> newLines) {
+        return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, status, failureReason, run,
+                licenseType, licenseNote, audioKey, cover, syncGranularity, newLines, version, createdAt, publishedAt);
     }
 
     private Song withStatus(SongStatus newStatus, String newFailureReason, AnalysisRun newRun, Instant newPublishedAt) {
         return new Song(id, slug, title, artistId, languageCode, cefrLevel, durationMs, newStatus,
-                newFailureReason, newRun, licenseType, licenseNote, audioKey, coverImageUrl, syncGranularity,
+                newFailureReason, newRun, licenseType, licenseNote, audioKey, cover, syncGranularity,
                 lines, version, createdAt, newPublishedAt);
     }
 

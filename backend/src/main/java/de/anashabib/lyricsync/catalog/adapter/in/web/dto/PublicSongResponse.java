@@ -42,11 +42,11 @@ public record PublicSongResponse(UUID id, String slug, String title, String arti
         }
     }
 
-    public static PublicSongResponse from(PublishedSong published, String audioBaseUrl) {
+    public static PublicSongResponse from(PublishedSong published, String mediaBaseUrl) {
         Song song = published.song();
         return new PublicSongResponse(song.id(), song.slug().value(), song.title(), published.artistName(),
-                song.cefrLevel().name(), song.durationMs(), audioBaseUrl + "/" + song.audioKey().value(),
-                song.coverImageUrl(),
+                song.cefrLevel().name(), song.durationMs(), mediaBaseUrl + "/" + song.audioKey().value(),
+                song.cover() == null ? null : mediaBaseUrl + "/" + song.cover().key().value(),
                 song.lines().stream().map(line -> Line.from(line, published.tokensOf(line.lineIndex()))).toList());
     }
 }

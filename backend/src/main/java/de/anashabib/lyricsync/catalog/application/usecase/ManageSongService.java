@@ -3,6 +3,7 @@ package de.anashabib.lyricsync.catalog.application.usecase;
 import de.anashabib.lyricsync.catalog.SongPublished;
 import de.anashabib.lyricsync.catalog.SongUnpublished;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.AnalysisRun;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
@@ -23,11 +24,17 @@ import java.util.function.UnaryOperator;
 public class ManageSongService implements ManageSongUseCase {
 
     private final SongRepositoryPort songs;
+    private final ArtistRepositoryPort artists;
     private final ApplicationEventPublisher events;
 
     @Override
     public Optional<Song> find(UUID id) {
         return songs.findById(id);
+    }
+
+    @Override
+    public String artistOf(Song song) {
+        return artists.findById(song.artistId()).orElseThrow().name();
     }
 
     @Override
