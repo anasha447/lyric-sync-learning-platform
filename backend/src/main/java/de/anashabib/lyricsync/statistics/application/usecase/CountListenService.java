@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -20,9 +19,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 class CountListenService implements CountListenUseCase {
-
-    /** One calendar for everybody. A learner's own time zone would say something about them. */
-    private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
 
     private final PublishedSongs songs;
     private final PublishedLines lines;
@@ -35,7 +31,7 @@ class CountListenService implements CountListenUseCase {
         if (songs.among(Set.of(song)).isEmpty()) {
             return false;
         }
-        LocalDate today = LocalDate.now(ZONE);
+        LocalDate today = StatisticsDay.today();
         if (report.listened()) {
             totals.addListen(today, song, report.finished());
         }

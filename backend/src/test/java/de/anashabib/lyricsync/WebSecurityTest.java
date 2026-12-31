@@ -15,6 +15,7 @@ import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.WeekUseCase;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import de.anashabib.lyricsync.statistics.application.port.in.CountListenUseCase;
+import de.anashabib.lyricsync.statistics.application.port.in.StatisticsUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -72,6 +73,7 @@ class WebSecurityTest {
     @MockitoBean EditSongUseCase edit;
     @MockitoBean CheckWordsUseCase words;
     @MockitoBean CountListenUseCase listens;
+    @MockitoBean StatisticsUseCase statistics;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;
@@ -116,7 +118,8 @@ class WebSecurityTest {
     @ParameterizedTest
     @MethodSource("methods")
     void theAdminAreaIsOnlyForAdmins(HttpMethod method) throws Exception {
-        for (String path : List.of("/api/admin/songs", SONG, SONG + "/publish", "/api/admin/not/built/yet", "/api/admin")) {
+        for (String path : List.of("/api/admin/songs", SONG, SONG + "/publish", "/api/admin/statistics/songs", "/api/admin/statistics/words",
+                "/api/admin/not/built/yet", "/api/admin")) {
             mockMvc.perform(request(method, path).header("Origin", TestLogin.OUR_SITE))
                     .andExpect(status().isUnauthorized())
                     .andExpect(content().contentType("application/problem+json"))
@@ -125,7 +128,7 @@ class WebSecurityTest {
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.title").value("Not allowed"));
         }
-        verifyNoInteractions(ingest, manage);
+        verifyNoInteractions(ingest, manage, statistics);
     }
 
     @Test
