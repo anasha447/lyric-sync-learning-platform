@@ -33,8 +33,17 @@ public final class TestLogin {
     public static final String OUR_SITE = "http://localhost";
     private static final RSAKey KEY = newKey();
     private static final HttpServer SERVER = serveKeys();
+    private static volatile Account account = new Account(200, "{}");
 
     private TestLogin() {
+    }
+
+    private record Account(int status, String json) {
+    }
+
+    /** What the identity-service says about the account of any token. */
+    public static void accountIs(int status, String json) {
+        account = new Account(status, json);
     }
 
     public static String keysUrl() {
@@ -92,6 +101,14 @@ public final class TestLogin {
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, keys.length);
                 exchange.getResponseBody().write(keys);
+                exchange.close();
+            });
+            server.createContext("/api/auth/account", exchange -> {
+                Account answer = account;
+                byte[] body = answer.json().getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(answer.status(), body.length == 0 ? -1 : body.length);
+                exchange.getResponseBody().write(body);
                 exchange.close();
             });
             server.start();

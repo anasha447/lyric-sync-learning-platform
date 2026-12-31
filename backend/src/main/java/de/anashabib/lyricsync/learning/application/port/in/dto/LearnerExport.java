@@ -1,0 +1,40 @@
+package de.anashabib.lyricsync.learning.application.port.in.dto;
+
+import de.anashabib.lyricsync.learning.domain.model.Learner;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * @param account   as the identity-service gives it
+ * @param songDays  the days on which a song was finished
+ */
+public record LearnerExport(Instant exportedAt, Map<String, Object> account, Learner learner, List<FinishedSong> finishedSongs,
+                            List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews) {
+
+    /** @param title null if the song doesn't exist any more */
+    public record FinishedSong(UUID songId, String title, Instant firstTime) {
+    }
+
+    /** @param word null if the dictionary doesn't have it any more */
+    public record Word(String word, Instant savedAt, List<Heard> heardIn) {
+    }
+
+    public record Heard(UUID songId, String title, UUID lineId, Instant savedAt) {
+    }
+
+    /**
+     * @param knownInARow   five means learned
+     * @param nextOn        null once it is learned
+     * @param pickedFrom    the song it was picked from; null for a saved word
+     * @param removedAt     null while it comes back
+     */
+    public record Review(String word, int knownInARow, LocalDate nextOn, String pickedFrom, Instant createdAt, Instant removedAt, List<Answer> answers) {
+    }
+
+    public record Answer(LocalDate day, boolean known, Instant answeredAt) {
+    }
+}

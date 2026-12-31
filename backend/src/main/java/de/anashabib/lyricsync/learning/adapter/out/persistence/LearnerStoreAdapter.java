@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.out.persistence;
 
+import de.anashabib.lyricsync.learning.application.port.in.exception.AccountDeletedException;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import de.anashabib.lyricsync.learning.domain.model.enums.CefrLevel;
@@ -7,6 +8,7 @@ import de.anashabib.lyricsync.learning.domain.model.enums.LearningReason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,7 +27,14 @@ class LearnerStoreAdapter implements LearnerStore {
     private final JdbcClient jdbc;
 
     @Override
+    @Transactional
     public void add(Learner learner) {
+        // "deleted" can't come in between: it waits for this lock, or we for its end
+        jdbc.sql("SELECT pg_advisory_xact_lock_shared(hashtextextended(?, 0))").param(learner.accountId().toString()).query(row -> { });
+        if (jdbc.sql("SELECT EXISTS (SELECT FROM learning.deleted_account WHERE account_id = ?)")
+                .param(learner.accountId()).query(Boolean.class).single()) {
+            throw new AccountDeletedException();
+        }
         values(jdbc.sql("""
                 INSERT INTO learning.learner (account_id, display_name, cefr_level, learning_reasons, timezone,
                                               playback_speed, gender_colours, hints_seen, created_at, guest_imported_at)
@@ -75,6 +84,20 @@ class LearnerStoreAdapter implements LearnerStore {
         return jdbc.sql("SELECT song_id FROM learning.song_completion WHERE learner_id = ?").param(accountId).query(UUID.class).set();
     }
 
+    @Override
+    @Transactional
+    public void delete(UUID accountId, Instant now) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))").param(accountId.toString()).query(row -> { });
+        jdbc.sql("INSERT INTO learning.deleted_account (account_id, deleted_at) VALUES (?, ?) ON CONFLICT DO NOTHING")
+                .params(accountId, Timestamp.from(now)).update();
+        jdbc.sql("DELETE FROM learning.learner WHERE account_id = ?").param(accountId).update();
+    }
+
+    @Override
+    public void forgetDeletionsBefore(Instant time) {
+        jdbc.sql("DELETE FROM learning.deleted_account WHERE deleted_at < ?").param(Timestamp.from(time)).update();
+    }
+
     private static JdbcClient.StatementSpec values(JdbcClient.StatementSpec statement, Learner learner) {
         return statement
                 .param("id", learner.accountId())
@@ -97,7 +120,7 @@ class LearnerStoreAdapter implements LearnerStore {
                     row.getString("timezone"), row.getDouble("playback_speed"),
                     row.getBoolean("gender_colours"), Set.copyOf(texts(row, "hints_seen").toList()),
                     row.getTimestamp("created_at").toInstant(), importedAt == null ? null : importedAt.toInstant());
-        }).single();
+        }).optional().orElseThrow(AccountDeletedException::new);
     }
 
     private static Stream<String> texts(ResultSet row, String column) throws SQLException {

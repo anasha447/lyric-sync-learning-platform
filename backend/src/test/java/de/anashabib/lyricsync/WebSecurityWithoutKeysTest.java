@@ -6,6 +6,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.learning.application.port.in.ExportUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.ProgressUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
@@ -49,6 +50,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean CountListenUseCase listens;
     @MockitoBean StatisticsUseCase statistics;
     @MockitoBean LearnerUseCase learners;
+    @MockitoBean ExportUseCase exports;
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;
     @MockitoBean WeekUseCase week;
