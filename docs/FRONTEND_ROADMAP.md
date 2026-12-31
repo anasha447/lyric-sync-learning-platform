@@ -7,6 +7,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 **Definition of done for every ticket**
 - Built only from design tokens; no raw colours, sizes or timings.
 - Checked at 390 px and 1440 px, keyboard only, and with `prefers-reduced-motion`.
+- Sizes follow the pointer: compact with a mouse, at least 44 px for fingers.
 - Text contrast at least 4.5:1; gender never only by colour (word card, screen readers).
 - Loading uses skeletons, empty states have one line and one action, errors offer "Try again".
 - Unit tests (Vitest) for logic; Playwright for the happy paths named below.
@@ -14,7 +15,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
-**Order from here:** the backend is finished first. Then FE-5.13, FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16), FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
 
 ---
 
@@ -53,6 +54,16 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |
 | **FE-5.11** One row per line | Every line and translation on one row with even gaps; the active line in the middle; no letters on nouns and no colour moving through the line until words have times. | Marker and Follow-the-Song rules | FE-5.10 |
 | **FE-5.12** Home, Library and brighter covers | Home with continue listening, the song of the day and songs by level; larger Library cards while there are few songs, with the length and a play sign; covers that fill their square. | Sound Rule, ambient glow | FE-5.11 |
+
+## Redesign: Deutify
+
+New name, colours and sizes, before more pages are built in the old look. Rows above and below describe finished tickets as they were built; DESIGN.md has the rules of today.
+
+| Ticket | What | Design focus | Depends on |
+|---|---|---|---|
+| **FE-5.14** Name, colours and sizes | Deutify in the wordmark, page titles and emails. Colours named by their job, amber for sound, violet level badges, calm cards. Smaller sizes for a mouse, 44 px and more for fingers; long lyrics take two rows from 15 px down; focus rings in light violet. | Sound and Fill-Not-Text rules, sizes follow the pointer | FE-5.13 |
+| **FE-5.15** Menus | Phone: top bar and a menu from the left instead of the bar at the bottom, a dot for due reviews, Back on the song page. PC: the sidebar opens when the mouse rests on it, stays open until closed and moves the page aside; Ctrl+B. | Navigation, `100dvh` and safe areas | FE-5.14 |
+| **FE-5.16** Two players | One player for the whole site, so the song plays on between pages. Song player on the song page, mini player elsewhere, nothing without a song. The word card pauses and plays on. Title, cover and controls on the lock screen (Media Session). Tried on a real Android phone and iPhone. | The two players | FE-5.15 |
 
 ## Sprint 6 · Levels, admin and launch
 
