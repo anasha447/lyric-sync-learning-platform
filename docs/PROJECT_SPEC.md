@@ -410,6 +410,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - 5 to 24 seconds and 18 to 28 neurons per song.
 - **A stricter question is better:** it says that a program misheard the words, forbids synonyms with an example, and asks for up to 3 suggestions; the answer's form is fixed by a JSON schema. It marked the same 9 lines, with the right words for 4 instead of 3, and 3 instead of 4 false alarms in the corrected version. Without the schema, a similar question broke the form and changed its mind in between.
 - It still suggests some words that only fit the meaning (*wird* for *färbt*). Dropping what doesn't sound similar would also drop right answers (*doch* for *auf*), so the admin decides.
+- **Other models, same song and question** (Workers Free): `gpt-oss-120b` marked the same 9 lines with 4 right words (*färbt*, *vergess' ich*, *bleib*, *geh*), but 6 false alarms, 62 seconds and 232 neurons. `qwen3.8-27b` marked 8, with 1 right word, 2 false alarms and 229 neurons. `mistral-small-3.1-24b` broke the answer's form. Gemma 4: 9 lines, 4 right words, 2 false alarms, 31 neurons. So we stay with Gemma 4. `glm-5.3`, `deepseek-v4.1-flash` and `inkling-2-small` need the paid plan and weren't tested.
 - One song only, and the questions were improved on that same song, so the numbers are a rough guide.
 
 ---
