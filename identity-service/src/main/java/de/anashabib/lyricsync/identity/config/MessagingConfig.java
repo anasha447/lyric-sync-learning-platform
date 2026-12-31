@@ -19,8 +19,11 @@ import java.time.Duration;
 import static org.springframework.amqp.core.BindingBuilder.bind;
 
 /**
- * <pre>account.created ──► learning.account-created ──► the backend creates the learner (BE-5.3)</pre>
- * RabbitMQ throws a message away if no queue wants it. So the queue is created here, before the first account,
+ * <pre>
+ * account.created ──► learning.account-created ──► the backend creates the learner
+ * account.deleted ──► learning.account-deleted ──► the backend deletes the learner
+ * </pre>
+ * RabbitMQ throws a message away if no queue wants it. So the queues are created here, before the first account,
  * and not only by the backend, which may start later.
  */
 @Configuration
@@ -32,7 +35,9 @@ class MessagingConfig {
     Declarables accountQueues() {
         TopicExchange exchange = ExchangeBuilder.topicExchange("lyricsync").build(); // the same one as the backend's
         Queue created = QueueBuilder.durable("learning.account-created").quorum().build();
-        return new Declarables(exchange, created, bind(created).to(exchange).with("account.created"));
+        Queue deleted = QueueBuilder.durable("learning.account-deleted").quorum().build();
+        return new Declarables(exchange, created, bind(created).to(exchange).with("account.created"),
+                deleted, bind(deleted).to(exchange).with("account.deleted"));
     }
 
     @Bean

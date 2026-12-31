@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.identity.adapter.in.web.error;
 
 import de.anashabib.lyricsync.identity.adapter.in.web.AuthCookies;
+import de.anashabib.lyricsync.identity.application.port.in.exception.DeletionNotConfirmedException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.EmailTakenException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.LinkNotValidException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.NotSignedInException;
@@ -58,6 +59,15 @@ class AuthExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail linkNotValid(LinkNotValidException ex) {
         return problem(HttpStatus.GONE, "Link not valid", ex.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail deletionNotConfirmed(DeletionNotConfirmedException ex) {
+        boolean password = ex.ways().contains(DeletionNotConfirmedException.Way.PASSWORD);
+        ProblemDetail problem = problem(HttpStatus.FORBIDDEN, "Please confirm",
+                password ? "Enter your password to delete the account." : "Continue with Google again, then delete the account within 10 minutes.");
+        problem.setProperty("confirmWith", ex.ways());
+        return problem;
     }
 
     @ExceptionHandler

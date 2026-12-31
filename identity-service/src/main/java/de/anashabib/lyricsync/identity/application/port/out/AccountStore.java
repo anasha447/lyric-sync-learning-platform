@@ -27,5 +27,8 @@ public interface AccountStore {
     /** Keeps the first time if it was already confirmed. */
     void confirmEmail(UUID id, Instant now);
 
+    /** With its logins and mails. False if it is already gone. */
+    boolean delete(UUID id);
+
     boolean changeRole(EmailAddress email, Role role);
 }

@@ -71,6 +71,11 @@ class AccountStoreAdapter implements AccountStore {
     }
 
     @Override
+    public boolean delete(UUID id) {
+        return jdbc.sql("DELETE FROM identity.account WHERE id = ?").param(id).update() == 1;
+    }
+
+    @Override
     public boolean changeRole(EmailAddress email, Role role) {
         return jdbc.sql("UPDATE identity.account SET role = ? WHERE email = ?").params(role.name(), email.value()).update() == 1;
     }
