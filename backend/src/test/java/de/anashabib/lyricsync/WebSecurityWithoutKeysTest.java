@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.ProgressUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.WeekUseCase;
@@ -43,6 +44,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;
     @MockitoBean WeekUseCase week;
+    @MockitoBean ProgressUseCase progress;
 
     @Test
     void nobodyGetsInAndTheAnswerSaysToTryAgain() throws Exception {

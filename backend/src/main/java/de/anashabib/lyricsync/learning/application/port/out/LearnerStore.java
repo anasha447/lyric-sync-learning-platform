@@ -4,6 +4,7 @@ import de.anashabib.lyricsync.learning.domain.model.Learner;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.Set;
 import java.util.UUID;
 
 public interface LearnerStore {
@@ -18,6 +19,12 @@ public interface LearnerStore {
 
     void save(Learner learner);
 
-    /** A song that was already completed keeps its first time. */
-    void addCompletions(UUID accountId, Collection<UUID> songIds, Instant now);
+    /**
+     * A song that was already completed keeps its first time.
+     *
+     * @return the songs completed for the first time
+     */
+    Set<UUID> addCompletions(UUID accountId, Collection<UUID> songIds, Instant now);
+
+    Set<UUID> completedSongs(UUID accountId);
 }

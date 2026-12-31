@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning;
 
+import com.jayway.jsonpath.JsonPath;
 import de.anashabib.lyricsync.TestcontainersConfiguration;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -26,21 +29,27 @@ import java.util.stream.IntStream;
 
 import static de.anashabib.lyricsync.TestLogin.as;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** The learner from the account to the database, with a real Postgres and RabbitMQ. */
 @SpringBootTest
+@RecordApplicationEvents
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class LearnerApiTest {
 
     private static final String LEARNER = "/api/me/learner";
     private static final String IMPORT = "/api/me/guest-import";
+    private static final String PROGRESS = "/api/progress";
 
     @Autowired MockMvc mockMvc;
     @Autowired JdbcTemplate jdbc;
@@ -124,6 +133,46 @@ class LearnerApiTest {
     }
 
     @Test
+    void theProgressCountsOnlyTheLibraryAsItIsNow() throws Exception {
+        // other tests leave songs in the same database, so only the difference counts
+        int before = level("A1", "published");
+        UUID second = song(jdbc.queryForObject("SELECT artist_id FROM catalog.song WHERE id = ?", UUID.class, published), "PUBLISHED");
+        send(post(complete(published)), null);
+        send(post(complete(second)), null);
+
+        assertThat(level("A1", "published")).isEqualTo(before + 1);
+        assertThat(level("A1", "completed")).isEqualTo(2);
+        send(get(PROGRESS), null).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$.levels[*].level").value(contains("A1", "A2", "B1", "B2")))
+                .andExpect(jsonPath("$.levels[1].completed").value(0))
+                .andExpect(jsonPath("$.completedSongs").value(containsInAnyOrder(published.toString(), second.toString())));
+
+        jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", second);
+        assertThat(level("A1", "published")).isEqualTo(before);
+        assertThat(level("A1", "completed")).isEqualTo(1);
+        send(get(PROGRESS), null).andExpect(jsonPath("$.completedSongs").value(contains(published.toString())));
+    }
+
+    @Test
+    void theProgressIsOnlyForTheLearnerThemselves() throws Exception {
+        send(post(complete(published)), null);
+
+        mockMvc.perform(get(PROGRESS).with(as(UUID.randomUUID(), "MEMBER"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.completedSongs").isEmpty());
+        mockMvc.perform(get(PROGRESS)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theNewsAboutACompletedSongComesOnce(ApplicationEvents events) throws Exception {
+        send(post(complete(published)), null);
+        send(post(complete(published)), null);
+        send(post(IMPORT), "{\"completedSongs\": [\"" + published + "\"]}");
+
+        assertThat(events.stream(SongCompleted.class)).containsExactly(new SongCompleted(anna, published));
+    }
+
+    @Test
     void onlySongsFromTheLibraryCanBeCompleted() throws Exception {
         send(post(complete(draft)), null).andExpect(status().isNotFound());
         send(post(complete(UUID.randomUUID())), null).andExpect(status().isNotFound());
@@ -181,6 +230,12 @@ class LearnerApiTest {
 
     private static String complete(UUID song) {
         return "/api/progress/songs/" + song + "/complete";
+    }
+
+    private int level(String level, String number) throws Exception {
+        List<Integer> found = JsonPath.read(send(get(PROGRESS), null).andReturn().getResponse().getContentAsString(),
+                "$.levels[?(@.level == '" + level + "')]." + number);
+        return found.getFirst();
     }
 
     private int count(String tableAndColumn, UUID id) {

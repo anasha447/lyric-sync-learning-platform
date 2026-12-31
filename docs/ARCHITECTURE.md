@@ -78,7 +78,6 @@ flowchart LR
     catalog -->|links tokens via API| dictionary
     learning -->|reads lines via API| catalog
     learning -->|reads entries via API| dictionary
-    catalog -. SongCompleted / SongPublished events .-> learning
 ```
 
 Every module has the same internal shape:

@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-31 — BE-6.1: Progress per level
+
+- `GET /api/progress` gives completed and published songs per level, and the ids of the completed ones
+- It has its own address, because the song answers are cached and the same for everybody
+- A song that was taken offline leaves both numbers and returns with its completion
+- `SongCompleted` is published for the first time only; `RETURNING` tells which songs were new
+
+**Branch:** `feature/BE-6.1-progress-per-level`
+
+---
+
 ## 2026-12-31 — BE-5.8: Daily goal and the last 7 days
 
 - A day is done with one finished song or three reviewed words. `GET /api/me/week` gives today, the last seven days and the learned words
