@@ -377,7 +377,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 |---|---|---|
 | 1. Upload, check of file and times | backend | as today |
 | 2. Check of the lyrics | AI | wrong words, each with a suggestion and a reason |
-| 3. Decision | admin | accepts or ignores, several at once. Without suggestions the song continues by itself |
+| 3. Decision | admin | listens to each marked line, then takes one suggestion, types the right words, or ignores it; one decision per mark. Then "Continue" once for the whole song. Without marks the song continues by itself |
 | 4. Analysis, dictionary, translation | nlp-service, backend, DeepL | as today, but only now, so a corrected line is translated once |
 | 5. Grammar rules | nlp-service | prove Akkusativ or Dativ; it has the sentence tree they need (built) |
 | 6. Second opinion on the cases | AI | only about what the rules proved, and it doesn't see our answer (built) |
@@ -408,8 +408,9 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - In the corrected version it marked 6 lines: the same two probable mistakes and 4 false alarms. So nearly every song will have marks.
 - It says "sure" about almost everything, right or wrong, so that value is useless.
 - 5 to 24 seconds and 18 to 28 neurons per song.
-- A second question that asked for similar sounding words marked the same 9 lines, but broke the answer's form and changed its mind in between. The first question is better.
-- One song only, so the numbers are a rough guide.
+- **A stricter question is better:** it says that a program misheard the words, forbids synonyms with an example, and asks for up to 3 suggestions; the answer's form is fixed by a JSON schema. It marked the same 9 lines, with the right words for 4 instead of 3, and 3 instead of 4 false alarms in the corrected version. Without the schema, a similar question broke the form and changed its mind in between.
+- It still suggests some words that only fit the meaning (*wird* for *färbt*). Dropping what doesn't sound similar would also drop right answers (*doch* for *auf*), so the admin decides.
+- One song only, and the questions were improved on that same song, so the numbers are a rough guide.
 
 ---
 
