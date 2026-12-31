@@ -62,13 +62,13 @@ class FavouritesApiTest {
         send(get(FAVOURITES)).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "private, no-store"))
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("0.id").value(second.id().toString()))
-                .andExpect(jsonPath("0.slug").value(second.slug().value()))
-                .andExpect(jsonPath("0.title").value(second.title()))
-                .andExpect(jsonPath("0.level").value("B1"))
-                .andExpect(jsonPath("0.durationMs").value(second.durationMs()))
-                .andExpect(jsonPath("0.coverUrl").isEmpty())
-                .andExpect(jsonPath("1.id").value(first.id().toString()));
+                .andExpect(jsonPath("$[0].id").value(second.id().toString()))
+                .andExpect(jsonPath("$[0].slug").value(second.slug().value()))
+                .andExpect(jsonPath("$[0].title").value(second.title()))
+                .andExpect(jsonPath("$[0].level").value("B1"))
+                .andExpect(jsonPath("$[0].durationMs").value(second.durationMs()))
+                .andExpect(jsonPath("$[0].coverUrl").isEmpty())
+                .andExpect(jsonPath("$[1].id").value(first.id().toString()));
     }
 
     @Test
@@ -90,7 +90,7 @@ class FavouritesApiTest {
         send(put(path(first))).andExpect(status().isNotFound());
 
         jdbc.update("UPDATE catalog.song SET status = 'PUBLISHED', published_at = now() WHERE id = ?", first.id());
-        send(get(FAVOURITES)).andExpect(jsonPath("0.id").value(first.id().toString()));
+        send(get(FAVOURITES)).andExpect(jsonPath("$[0].id").value(first.id().toString()));
     }
 
     @Test
