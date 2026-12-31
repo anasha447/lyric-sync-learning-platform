@@ -133,7 +133,7 @@ class CheckWordsService implements CheckWordsUseCase {
                             word.token().separableLemma() == null ? word.token().lemma() : word.token().separableLemma(),
                             entry == null ? word.token().partOfSpeech() : entry.partOfSpeech(), word.status().name(),
                             word.corrected(), word.partnerId(), word.token().dictionaryEntryId(),
-                            entry == null ? List.of() : word.meaningsOr(entry.meanings()));
+                            entry == null ? List.of() : word.meaningsOutOf(entry.meanings(), line.contextualTranslation()));
                 }).toList());
     }
 }

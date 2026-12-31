@@ -14,7 +14,7 @@ public record SongWords(UUID songId, List<Line> lines) {
      * @param status    UNMATCHED needs an admin, IGNORED needs no meaning, MATCHED has an entry
      * @param corrected an admin decided this, and a new analysis keeps it
      * @param partnerId the other half of a split verb, or null. Both halves are corrected together
-     * @param meanings  what a learner sees
+     * @param meanings  what a learner sees, here with the long notes
      */
     public record Word(UUID id, String text, int start, int end, String lemma, String partOfSpeech, String status,
                        boolean corrected, UUID partnerId, UUID entryId, List<String> meanings) {

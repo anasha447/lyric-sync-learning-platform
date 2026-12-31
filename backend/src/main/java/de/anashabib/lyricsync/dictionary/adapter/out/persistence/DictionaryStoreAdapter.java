@@ -213,6 +213,17 @@ class DictionaryStoreAdapter implements DictionaryStorePort {
                 GROUP BY s.form, e.id
                 ON CONFLICT (form, entry_id) DO NOTHING
                 """, SEPARATOR);
+        // "viele" is listed as an adjective, a form of "viel", which itself is only a determiner and a pronoun
+        jdbc.update("""
+                INSERT INTO dictionary.dictionary_form (form, entry_id, tags)
+                SELECT DISTINCT s.form, e.id, '{}'::text[]
+                FROM staged_form s
+                JOIN dictionary.dictionary_entry e ON e.lemma = s.lemma AND e.part_of_speech IN ('DETERMINER', 'PRONOUN', 'NUMERAL')
+                WHERE s.is_variant AND s.part_of_speech = 'ADJECTIVE' AND NOT EXISTS (
+                    SELECT FROM dictionary.dictionary_entry adjective
+                    WHERE adjective.lemma = s.lemma AND adjective.part_of_speech = 'ADJECTIVE')
+                ON CONFLICT (form, entry_id) DO NOTHING
+                """);
     }
 
     private long count(String table) {

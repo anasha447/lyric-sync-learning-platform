@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.catalog;
 
+import de.anashabib.lyricsync.catalog.domain.FittingMeanings;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -27,13 +29,15 @@ public interface PublishedLines {
 
     /**
      * @param translation null if there is none
-     * @param meanings    by dictionary entry, what an admin chose for the words of this line. Every other word means what the
-     *                    dictionary says first
+     * @param meanings    by dictionary entry, what an admin chose for the words of this line. For every other word the
+     *                    translation decides
      */
     record Line(String songSlug, String songTitle, String text, String translation, Map<UUID, List<String>> meanings) {
 
-        public List<String> meaningsOf(UUID entryId, List<String> fromDictionary) {
-            return meanings.getOrDefault(entryId, fromDictionary);
+        /** What a learner reads about a word of this line: up to three out of all its meanings, the fitting one first. */
+        public List<String> meaningsOf(UUID entryId, List<String> all) {
+            List<String> chosen = meanings.get(entryId);
+            return FittingMeanings.shorten(chosen == null ? FittingMeanings.choose(all, translation) : chosen);
         }
     }
 
@@ -46,5 +50,10 @@ public interface PublishedLines {
 
     /** @param partOfSpeech as the analysis saw it here: NOUN, VERB, AUX, ADJ, … */
     record SongWord(UUID entryId, UUID lineId, String partOfSpeech) {
+    }
+
+    /** The same for a word whose line can't be shown any more. */
+    static List<String> meaningsWithoutLine(List<String> all) {
+        return FittingMeanings.shorten(FittingMeanings.choose(all, null));
     }
 }

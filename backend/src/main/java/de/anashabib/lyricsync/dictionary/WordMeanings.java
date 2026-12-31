@@ -15,7 +15,7 @@ public interface WordMeanings {
      * @param lemma        the base form: "gehen"
      * @param gender       MASCULINE, FEMININE or NEUTER for a noun, otherwise null
      * @param partOfSpeech the word type: NOUN, VERB, PREPOSITION, …
-     * @param meanings     one to three, the most important first
+     * @param meanings     all of them, the most important first
      */
     record Word(String lemma, String gender, String partOfSpeech, List<String> meanings, Forms forms) {
     }

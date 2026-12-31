@@ -89,7 +89,7 @@ class SavedWordsService implements SavedWordsUseCase {
         HeardIn heardIn = heard.map(line -> new HeardIn(line.songSlug(), line.songTitle(), line.text(), line.translation()))
                 .orElse(null);
         return new SavedWordDetails(saved.id(), word.lemma(), word.partOfSpeech(), word.gender(),
-                heard.map(line -> line.meaningsOf(saved.entryId(), word.meanings())).orElse(word.meanings()),
+                heard.map(line -> line.meaningsOf(saved.entryId(), word.meanings())).orElseGet(() -> PublishedLines.meaningsWithoutLine(word.meanings())),
                 word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect(),
                 saved.lineIds().size(), saved.savedAt(), heardIn);
     }

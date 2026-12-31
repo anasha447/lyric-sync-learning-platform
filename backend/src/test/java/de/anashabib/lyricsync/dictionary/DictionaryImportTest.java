@@ -68,6 +68,24 @@ class DictionaryImportTest {
     }
 
     @Test
+    void anInflectedDeterminerIsFoundAlthoughItIsListedAsAnAdjective() throws IOException {
+        importDictionary.importFrom(Files.writeString(dir.resolve("viel.jsonl"), """
+                {"word":"viel","pos":"det","lang_code":"de","senses":[{"glosses":["much, many"]}]}
+                {"word":"viel","pos":"adv","lang_code":"de","senses":[{"glosses":["much, a lot"]}]}
+                {"word":"viele","pos":"adj","lang_code":"de","senses":[{"glosses":["strong plural"],"form_of":[{"word":"viel"}]}]}
+                {"word":"alt","pos":"adj","lang_code":"de","senses":[{"glosses":["old"]}]}
+                {"word":"alt","pos":"num","lang_code":"de","senses":[{"glosses":["not really"]}]}
+                {"word":"alte","pos":"adj","lang_code":"de","senses":[{"glosses":["strong plural"],"form_of":[{"word":"alt"}]}]}
+                """));
+
+        String types = """
+                SELECT e.part_of_speech FROM dictionary.dictionary_form f JOIN dictionary.dictionary_entry e ON e.id = f.entry_id
+                WHERE f.form = ?""";
+        assertThat(jdbc.queryForList(types, String.class, "viele")).containsExactly("DETERMINER");
+        assertThat(jdbc.queryForList(types, String.class, "alte")).as("a real adjective").containsExactly("ADJECTIVE");
+    }
+
+    @Test
     void theThreeBandsStayThreeEntries() {
         importDictionary.importFrom(SAMPLE);
         assertThat(jdbc.queryForList("""

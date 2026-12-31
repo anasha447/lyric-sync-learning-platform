@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — BE-6.6: Choose the fitting meanings automatically
+
+- The meaning found in the line's English translation comes first; without a match the dictionary's order stays
+- Long notes in brackets are left out for learners, the admin still sees them
+- Decided when a song is read, so songs that are already published get it too
+- `heut` leads to heute: a word the analysis takes for an adjective can be an adverb
+- `viele` leads to viel: the dictionary lists it as an adjective, viel only as a determiner and a pronoun. Needs a new import of the dictionary
+
+**Branch:** `feature/BE-6.6-fitting-meanings`
+
+---
+
 ## 2026-12-31 — BE-6.3: Check words and their meanings
 
 - The admin sees every word of a song; words without a meaning are named in the song, for a warning after the upload

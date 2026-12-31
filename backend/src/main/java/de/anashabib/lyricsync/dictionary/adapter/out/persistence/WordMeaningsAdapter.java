@@ -22,7 +22,7 @@ class WordMeaningsAdapter implements WordMeanings {
     public Map<UUID, Word> of(Collection<UUID> entryIds) {
         Map<UUID, Word> words = new HashMap<>();
         jdbc.query("""
-                SELECT id, lemma, gender, part_of_speech, meanings[1:3] AS meanings, plural, present_tense, past_tense, perfect_tense
+                SELECT id, lemma, gender, part_of_speech, meanings, plural, present_tense, past_tense, perfect_tense
                 FROM dictionary.dictionary_entry WHERE id = ANY (?)
                 """,
                 statement -> statement.setArray(1, statement.getConnection().createArrayOf("uuid", entryIds.toArray())),

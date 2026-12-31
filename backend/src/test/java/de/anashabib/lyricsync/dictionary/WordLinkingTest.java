@@ -73,8 +73,8 @@ class WordLinkingTest {
         assertThat(words).containsOnlyKeys(manyMeanings, haus);
         assertThat(words.get(haus).partOfSpeech()).isEqualTo("NOUN");
         assertThat(words.get(haus).meanings()).isNotEmpty();
-        assertThat(words.get(manyMeanings).meanings()).as("the first three, in order")
-                .containsExactly("to let", "to leave", "to have done");
+        assertThat(words.get(manyMeanings).meanings()).as("all, in order")
+                .containsExactly("to let", "to leave", "to have done", "to stop");
         assertThat(meanings.of(Set.of())).isEmpty();
     }
 
