@@ -7,6 +7,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 **Definition of done for every ticket**
 - Built only from design tokens; no raw colours, sizes or timings.
 - Checked at 390 px and 1440 px, keyboard only, and with `prefers-reduced-motion`.
+- Sizes follow the pointer: compact with a mouse, at least 44 px for fingers.
 - Text contrast at least 4.5:1; gender never only by colour (word card, screen readers).
 - Loading uses skeletons, empty states have one line and one action, errors offer "Try again".
 - Unit tests (Vitest) for logic; Playwright for the happy paths named below.
@@ -14,7 +15,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
-**Order from here:** the backend is finished first. Then FE-5.13, FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16), FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
 
 ---
 
@@ -49,16 +50,26 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-5.6** Auth and guest merge | A popup over any page to sign up (prefilled with the onboarding name) and log in, **Continue with Google**, verify email, reset password, "Keep me signed in", sign out here or everywhere; guest data (name, hints seen; more once onboarding asks for it) sent once on sign-up, then cleared; the word card reopens after sign-up or log-in. The **sign-up prompt** for guests from the lookup limit; learners have no lookup limit. Account block switches from guest to learner. Review and Vocabulary show an example. | Calm forms, inline errors with icon and sentence | ID-5.1, ID-5.2, ID-5.9, BE-5.3 |
 | **FE-5.13** Favourite songs | A heart on every song card, the song of the day and the song page. Favourites page: sidebar link on PCs, a link in the Library everywhere. Guests log in from the heart, then the song is added. Backend: `/api/favourites`, in the export and deleted with the account. | Light teal, never pink; changes at once | FE-5.6 |
 | **FE-5.7** Review and vocabulary | **Save to review** in the word card, and the sign-up prompt from it; a pending save completes after sign-up or log-in. The player reports a finished song, then *"5 words from this song are ready. Review now?"* Review: cards that turn, Back and Next, the line's audio clip, **Not yet** and **I know it**, Undo, Remove, summary *"Nice work, Anas"*. Vocabulary: saved words list, search, sort, empty state. | One card at a time, gentle card transitions | BE-5.5 |
-| **FE-5.8** Daily goal and week | Today's goal and the last seven days in the account block, Home's **Reviews due** card, the summary every three days. | Steady Numbers rule | BE-5.8 |
+| **FE-5.8** Daily goal and week | Today's goal and the last seven days in the account block, Home's card *"5 moments are waiting for you"*, the summary every three days. | Steady Numbers rule | BE-5.8 |
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |
 | **FE-5.11** One row per line | Every line and translation on one row with even gaps; the active line in the middle; no letters on nouns and no colour moving through the line until words have times. | Marker and Follow-the-Song rules | FE-5.10 |
 | **FE-5.12** Home, Library and brighter covers | Home with continue listening, the song of the day and songs by level; larger Library cards while there are few songs, with the length and a play sign; covers that fill their square. | Sound Rule, ambient glow | FE-5.11 |
+
+## Redesign: Deutify
+
+New name, colours and sizes, before more pages are built in the old look. Rows above and below describe finished tickets as they were built; DESIGN.md has the rules of today.
+
+| Ticket | What | Design focus | Depends on |
+|---|---|---|---|
+| **FE-5.14** Name, colours and sizes | Deutify in the wordmark, page titles and emails. Colours named by their job, amber for sound, violet level badges, calm cards. Smaller sizes for a mouse, 44 px and more for fingers; long lyrics take two rows from 15 px down; focus rings in light violet. | Sound and Fill-Not-Text rules, sizes follow the pointer | FE-5.13 |
+| **FE-5.15** Menus | Phone: top bar and a menu from the left instead of the bar at the bottom, a dot for due reviews, Back on the song page. PC: the sidebar opens when the mouse rests on it, stays open until closed and moves the page aside; Ctrl+B. | Navigation, `100dvh` and safe areas | FE-5.14 |
+| **FE-5.16** Two players | One player for the whole site, so the song plays on between pages. Song player on the song page, mini player elsewhere, nothing without a song. The word card pauses and plays on. Title, cover and controls on the lock screen (Media Session). Tried on a real Android phone and iPhone. | The two players | FE-5.15 |
 
 ## Sprint 6 · Levels, admin and launch
 
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
-| **FE-6.1** Onboarding and Home | The three onboarding screens (name, level, why German) with option cards and sideways step motion; *"Your A2 songs are ready, Anas"*; **Home** in full (continue listening and songs by level come with FE-5.12): welcome line with the name, reviews due, your level first, recently added; completion tracking ("4 / 12 completed" per level); Settings for all onboarding answers. | Option-card selection, staggered Home sections | BE-5.3 (learner fields), BE-6.1 |
+| **FE-6.1** Onboarding and Home | The three onboarding screens (name, level, why German) with option cards and sideways step motion; *"Your A2 songs are ready"*; **Home** in full (continue listening and songs by level come with FE-5.12): welcome line with the name, reviews due, your level first, recently added; completion tracking ("4 / 12 completed" per level); Settings for all onboarding answers. | Option-card selection, staggered Home sections | BE-5.3 (learner fields), BE-6.1 |
 | **FE-6.2** Admin songs | Song list with statuses and failure reasons, upload form (audio, `.lrc` or pasted text, title, artist, level, license and note, **cover and cover note**), sync preview with the real player, duration read from the audio file. **A warning when the analysis is done and words have no meaning**, with a link to them. **Places the AI marked in the lyrics**, one decision per mark: play the line, then take a suggestion, type the right words or the whole line, or ignore it. "Continue" once for the whole song. No button that accepts all. Work-tool style. | Dense tables, no glow | BE-6.2, BE-6.7 |
 | **FE-6.3** Token review | The word list of a song with **words without a meaning highlighted**. Link a word to another entry, here or in the whole song, mark names and sounds, choose up to three of the entry's meanings and their order for this line, edit line translations, publish (needs a level and no unmatched words). **Cases:** confirm all that agree at once; where our rule and the AI differ, both answers and their reasons. | Work-tool style | BE-6.3, BE-6.5 |
 | **FE-6.4** Privacy pages | Impressum, Datenschutz (naming Cloudflare, R2, Resend, Grafana as processors, and that the admin can see the list of learners), credits footer (Wiktionary CC BY-SA), data export and account deletion in Settings. | Read mode, 65ch | BE-6.4 |

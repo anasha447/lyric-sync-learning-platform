@@ -107,7 +107,7 @@ function WordPopover(props: Props) {
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1, transition: springSoft }}
       exit={{ opacity: 0, transition: { duration: duration.instant, ease: ease.in } }}
-      className="absolute z-20 w-[360px] rounded-lg border border-hairline bg-plum p-4 shadow-overlay outline-none"
+      className="absolute z-20 w-[360px] rounded-lg border border-hairline bg-card p-4 shadow-overlay outline-none"
     >
       <CardContent {...props} titleId={titleId} onClose={close} />
     </motion.div>
@@ -130,7 +130,7 @@ function WordPanel(props: Props) {
       initial={{ opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0, transition: { duration: duration.standard, ease: ease.out } }}
       exit={{ opacity: 0, transition: { duration: duration.instant, ease: ease.in } }}
-      className="fixed top-0 right-0 bottom-(--height-player-bar) z-30 w-(--width-word-panel) overflow-y-auto border-l border-hairline bg-dusk p-6 outline-none"
+      className="fixed top-0 right-0 bottom-(--height-player-bar) z-30 w-(--width-word-panel) overflow-y-auto border-l border-hairline bg-frame p-6 outline-none"
     >
       <CardContent {...props} titleId={titleId} onClose={close} />
     </motion.div>
@@ -176,7 +176,7 @@ function WordSheet(props: Props) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: duration.slow, ease: ease.out } }}
         exit={{ opacity: 0, transition: { duration: duration.standard, ease: ease.in } }}
-        className="fixed inset-0 z-40 bg-night/60"
+        className="fixed inset-0 z-40 bg-page/60"
       />
       <motion.div
         ref={cardRef}
@@ -188,7 +188,7 @@ function WordSheet(props: Props) {
         initial={{ y: "100%" }}
         animate={{ y: 0, transition: { duration: duration.slow, ease: ease.out } }}
         exit={{ y: "100%", transition: { duration: duration.standard, ease: ease.in } }}
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-hairline bg-plum px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay outline-none"
+        className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-hairline bg-card px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay outline-none"
       >
         <CardContent {...props} titleId={titleId} onClose={close} />
       </motion.div>
@@ -196,7 +196,7 @@ function WordSheet(props: Props) {
   );
 }
 
-const button = "inline-flex h-12 items-center justify-center gap-2 rounded-pill px-6 text-label transition-colors duration-(--duration-instant) md:h-11";
+const button = "inline-flex h-(--size-control) items-center justify-center gap-2 rounded-pill px-6 text-label transition-colors duration-(--duration-instant)";
 const secondary = `${button} border border-hairline text-violet-light hover:border-hairline-strong`;
 
 function CardContent({ lookedUp, titleId, onClose, onReplay, onSignIn }: Props & { titleId: string }) {
@@ -232,7 +232,7 @@ function CardContent({ lookedUp, titleId, onClose, onReplay, onSignIn }: Props &
           type="button"
           onClick={onClose}
           aria-label="Close the word card"
-          className="-mt-2 -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
+          className="-mt-2 -mr-2 inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
         >
           <X size={20} strokeWidth={1.5} aria-hidden />
         </button>

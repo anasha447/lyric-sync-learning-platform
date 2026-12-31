@@ -12,7 +12,7 @@ async function mockList(page: Page) {
 test("a first visit shows the song of the day and the songs by level", async ({ page }) => {
   await mockList(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Learn German with songs" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Feel the song. Remember the words." })).toBeVisible();
   await expect(page.getByRole("region", { name: "Song of the day" }).getByRole("link", { name: "Open the song" })).toBeVisible();
   await expect(page.getByText("Continue listening")).toHaveCount(0);
   await expect(page.getByRole("main")).not.toContainText("Someone Famous");
@@ -64,7 +64,7 @@ test("without songs Home offers to try again", async ({ page }) => {
 test("every colour of the design exists on the page", async ({ page }) => {
   await page.goto("/");
   const missing = await page.evaluate(() =>
-    ["night", "dusk", "plum", "violet", "violet-light", "karaoke", "amber", "teal", "teal-light", "ink", "ink-muted"].filter(
+    ["page", "frame", "card", "violet", "violet-light", "sound", "teal", "teal-light", "ink", "ink-muted"].filter(
       (name) => !getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`),
     ),
   );

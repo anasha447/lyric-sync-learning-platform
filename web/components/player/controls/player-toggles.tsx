@@ -8,7 +8,7 @@ import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
 export type Translations = { shown: boolean; toggle: () => void };
 
 /**
- * Loop line, speed and translations. A pressed toggle gets a filled plum pill as well as
+ * Loop line, speed and translations. A pressed toggle gets a filled card pill as well as
  * the violet-light colour, so its state never depends on colour alone.
  */
 export function PlayerToggles({
@@ -51,8 +51,8 @@ export function SpeedButton({ player, state }: ControlProps) {
       onClick={player.cycleSpeed}
       aria-label={`Speed ${state.speed} times. Change speed`}
       className={cn(
-        "inline-flex h-11 w-14 shrink-0 items-center justify-center rounded-pill font-mono text-mono transition-colors duration-(--duration-instant)",
-        state.speed === 1 ? "text-ink-muted hover:bg-plum/50 hover:text-ink" : "bg-plum text-violet-light",
+        "inline-flex h-(--size-icon) w-12 shrink-0 items-center justify-center rounded-pill font-mono text-mono transition-colors duration-(--duration-instant)",
+        state.speed === 1 ? "text-ink-muted hover:bg-card/50 hover:text-ink" : "bg-card text-violet-light",
       )}
     >
       {state.speed}×
@@ -79,8 +79,8 @@ function ToggleButton({
       title={label}
       onClick={onClick}
       className={cn(
-        "inline-flex size-11 shrink-0 items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",
-        pressed ? "bg-plum text-violet-light" : "text-ink-muted hover:bg-plum/50 hover:text-ink",
+        "inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",
+        pressed ? "bg-card text-violet-light" : "text-ink-muted hover:bg-card/50 hover:text-ink",
       )}
     >
       {children}

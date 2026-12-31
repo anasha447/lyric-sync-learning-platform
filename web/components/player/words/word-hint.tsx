@@ -46,7 +46,7 @@ export function WordHint({ lookedUp }: { lookedUp: boolean }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0, transition: springSoft }}
             exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
-            className="pointer-events-auto flex min-h-11 items-center gap-3 rounded-md border border-hairline bg-plum px-4 py-3 text-left text-label text-ink shadow-overlay"
+            className="pointer-events-auto flex min-h-11 items-center gap-3 rounded-md border border-hairline bg-card px-4 py-3 text-left text-label text-ink shadow-overlay"
           >
             <Icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-violet-light" />
             {text}

@@ -27,7 +27,7 @@ describe("formErrors", () => {
   });
 
   it("has its own words when there is no answer, or one that isn't ours", () => {
-    const form = "We couldn't reach lyricsync. Check your connection and try again.";
+    const form = "We couldn't reach Deutify. Check your connection and try again.";
     expect(formErrors(new TypeError("Failed to fetch"))).toEqual({ fields: {}, form });
     expect(formErrors(new ApiError(502))).toEqual({ fields: {}, form });
   });

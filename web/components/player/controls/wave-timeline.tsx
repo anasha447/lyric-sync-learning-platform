@@ -137,7 +137,7 @@ export function WaveTimeline({
       >
         <svg width="100%" height={DRAW_HEIGHT} className="overflow-visible" aria-hidden>
           <line ref={restRef} x1={0} x2={width} y1={MID} y2={MID} className="stroke-ink/20" strokeWidth={2} strokeLinecap="round" />
-          <path ref={playedRef} fill="none" className="stroke-karaoke" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <path ref={playedRef} fill="none" className="stroke-sound" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span
           ref={thumbRef}

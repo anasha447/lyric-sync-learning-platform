@@ -14,5 +14,5 @@ export function formErrors(error: unknown): FormErrors {
     if (error.status === 409 && detail) return { fields: { email: detail } };
     if (detail) return { fields: {}, form: detail };
   }
-  return { fields: {}, form: "We couldn't reach lyricsync. Check your connection and try again." };
+  return { fields: {}, form: "We couldn't reach Deutify. Check your connection and try again." };
 }

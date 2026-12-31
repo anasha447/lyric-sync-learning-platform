@@ -1,15 +1,15 @@
 /** Generated artwork for songs without a cover (DESIGN.md → Shapes → Generated artwork). */
-export type ArtworkColour = "violet" | "violet-light" | "teal" | "teal-light" | "amber";
+export type ArtworkColour = "violet" | "violet-light" | "teal" | "teal-light";
 
-/** The first colour also lights the song page. No karaoke pink, it means sound; no plum, a cover would melt into its card. */
+/** The first colour also lights the song page. No amber, it means sound; no dark surface colour, a cover would melt into its card. */
 export const ARTWORK_PAIRS: readonly (readonly [ArtworkColour, ArtworkColour])[] = [
-  ["violet", "amber"],
+  ["violet", "teal"],
   ["teal", "violet"],
-  ["amber", "violet-light"],
+  ["violet-light", "teal"],
   ["violet", "teal-light"],
   ["violet-light", "violet"],
   ["teal-light", "violet"],
-  ["amber", "violet"],
+  ["teal-light", "violet-light"],
   ["teal", "teal-light"],
 ];
 export const ARTWORK_SHAPES = ["circle", "arc", "wave", "bloom", "stripe", "orbit"] as const;

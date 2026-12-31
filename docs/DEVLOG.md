@@ -1,5 +1,17 @@
 # Development Log
 
+## 2027-01-01 — FE-5.14: Deutify: name, colours and sizes
+
+- The product is called Deutify; the code keeps `lyricsync` (ADR-0017)
+- Colours are named by their job, so a light theme can follow. Amber means sound, levels are violet, cards are calmer
+- Sizes follow the pointer: compact with a mouse, 44 px and more for fingers
+- Rules for the next two tickets: a menu from the left on phones, a sidebar that stays open, one player for the whole site and controls on the lock screen
+- Arabic translations are planned for v2, a light theme for v1.1
+
+**Branch:** `feature/FE-5.14-deutify-look`
+
+---
+
 ## 2026-12-31 — BE-6.8: The admin's list of learners
 
 - A page of 20 learners with email, name and level, search by email, totals, and one learner's details on demand

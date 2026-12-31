@@ -9,7 +9,7 @@ import { Sidebar } from "@/components/shell/sidebar";
 import { TabBar } from "@/components/shell/tab-bar";
 
 export const metadata: Metadata = {
-  title: { default: "lyricsync", template: "%s · lyricsync" },
+  title: { default: "Deutify", template: "%s · Deutify" },
   description: "Learn German through music. Lyrics light up in time with the song; every word explains itself.",
 };
 

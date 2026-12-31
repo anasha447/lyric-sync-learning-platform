@@ -1,7 +1,7 @@
 import { Play, Repeat1 } from "lucide-react";
 import { Fragment, type MouseEvent, type Ref } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
-import { fitOneRow, rowWrap } from "@/lib/player/fit-text";
+import { lyricRoom, lyricSize } from "@/lib/player/fit-text";
 import { cn } from "@/lib/utils";
 import type { Line, Word } from "@/lib/songs";
 import { wordGroups } from "@/lib/words/words";
@@ -11,7 +11,8 @@ export type LineState = "upcoming" | "active" | "done";
 
 /**
  * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active
- * and turns white (DESIGN.md → Motion). It stays on one row: a long line gets smaller text.
+ * and turns white (DESIGN.md → Motion). A long line gets smaller text, and
+ * two rows before it gets too small to read.
  *
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
  * PC ▶, the translation or the empty space, since a click on a word opens its word card; for
@@ -19,7 +20,7 @@ export type LineState = "upcoming" | "active" | "done";
  */
 export function LineView({
   line,
-  widths,
+  width,
   state,
   showTranslation,
   looped = false,
@@ -29,8 +30,8 @@ export function LineView({
   ref,
 }: {
   line: Line;
-  /** How wide its texts are, in em (fit-text.ts). */
-  widths: { text: number; translation: number };
+  /** How wide its text is, in em (fit-text.ts). */
+  width: number;
   state: LineState;
   showTranslation: boolean;
   /** The line the learner is looping: marked with an icon, not colour alone. */
@@ -68,7 +69,7 @@ export function LineView({
       onClick={onClick}
       className={cn(
         "group relative flex flex-col items-center gap-1 rounded-md py-3 text-center select-none [-webkit-touch-callout:none]",
-        onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-plum/30 md:hover:bg-plum/30",
+        onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-card/30 md:hover:bg-card/30",
       )}
     >
       {onPlay && (
@@ -80,7 +81,7 @@ export function LineView({
             onPlay(false);
           }}
           className={cn(
-            "absolute top-3 left-0 inline-flex size-11 items-center justify-center rounded-pill text-ink-muted transition-opacity duration-(--duration-instant) hover:text-ink max-md:sr-only",
+            "absolute top-3 left-0 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted transition-opacity duration-(--duration-instant) hover:text-ink max-md:sr-only",
             active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
           )}
         >
@@ -88,13 +89,13 @@ export function LineView({
         </button>
       )}
       {/* always as high as the active size, so nothing below moves when the line grows */}
-      <p className="@container flex min-h-[calc(var(--text-lyric-active)*1.25)] w-full items-end justify-center md:px-12">
+      <div className="@container w-full md:px-12">
+      <p className="flex items-end justify-center" style={{ minHeight: lyricRoom(width) }}>
         <span
           data-size
-          style={{ fontSize: fitOneRow(active ? "--text-lyric-active" : "--text-lyric", widths.text, looped ? "28px" : undefined) }}
+          style={{ fontSize: lyricSize(active ? "--text-lyric-active" : "--text-lyric", width, looped ? "28px" : undefined) }}
           className={cn(
-            "font-display transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
-            rowWrap(widths.text),
+            "font-display text-balance transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
             active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted",
           )}
         >
@@ -132,11 +133,10 @@ export function LineView({
           )}
         </span>
       </p>
+      </div>
       {showTranslation && line.translation && !line.instrumental && (
-        <p lang="en" className="@container w-full text-translation md:px-12">
-          <span className={cn("leading-none text-teal-light", rowWrap(widths.translation))} style={{ fontSize: fitOneRow("--text-translation", widths.translation) }}>
-            {line.translation}
-          </span>
+        <p lang="en" className="w-full text-translation text-balance text-teal-light md:px-12">
+          {line.translation}
         </p>
       )}
     </li>

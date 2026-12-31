@@ -33,7 +33,7 @@ export function Field({ label, error, hint, aside, end, ...input }: FieldProps) 
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${id}-note` : undefined}
           className={cn(
-            "h-12 w-full rounded-md border bg-night px-4 text-body text-ink focus:border-violet",
+            "h-(--size-control) w-full rounded-md border bg-page px-[14px] text-field text-ink focus:border-violet-light",
             end && "pr-12",
             error ? "border-error" : "border-hairline-strong",
           )}
@@ -75,7 +75,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "end">) {
 
 export function KeepSignedIn({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-label text-ink">
+    <label className="flex min-h-(--size-icon) cursor-pointer items-center gap-3 text-label text-ink">
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-5 accent-violet" />
       Keep me signed in
     </label>

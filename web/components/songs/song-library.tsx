@@ -55,10 +55,10 @@ export function SongLibrary() {
               onClick={() => choose(t)}
               onKeyDown={(event) => onTabKey(event, i)}
               className={cn(
-                "inline-flex h-11 items-center rounded-pill px-4 text-label transition-colors duration-(--duration-instant) md:px-5",
+                "inline-flex h-(--size-control) items-center rounded-pill px-4 text-label transition-colors duration-(--duration-instant) md:px-5",
                 tab === t
                   ? "bg-violet text-ink"
-                  : "border border-hairline text-violet-light hover:bg-plum",
+                  : "border border-hairline text-violet-light hover:bg-card",
               )}
             >
               {tabLabel(t)}
@@ -67,7 +67,7 @@ export function SongLibrary() {
         </div>
         <Link
           href="/favourites"
-          className="inline-flex h-11 items-center gap-2 rounded-pill border border-hairline px-4 text-label text-teal-light transition-colors duration-(--duration-instant) hover:bg-plum md:px-5"
+          className="inline-flex h-(--size-control) items-center gap-2 rounded-pill border border-hairline px-4 text-label text-teal-light transition-colors duration-(--duration-instant) hover:bg-card md:px-5"
         >
           <Heart size={18} strokeWidth={1.5} aria-hidden />
           Favourites
@@ -80,7 +80,7 @@ export function SongLibrary() {
         ) : query.isError ? (
           <SongsNotLoaded line="We couldn't load the songs." onRetry={() => void query.refetch()} />
         ) : songs.length === 0 ? (
-          <div className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-dusk p-6">
+          <div className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-frame p-6">
             <p className="text-body text-ink-muted">
               {tab === "all" ? "Songs appear here as soon as they're published." : `No ${tab} songs yet.`}
             </p>
@@ -88,7 +88,7 @@ export function SongLibrary() {
               <button
                 type="button"
                 onClick={() => choose("all")}
-                className="inline-flex h-11 items-center rounded-pill bg-violet px-6 text-label text-ink"
+                className="inline-flex h-(--size-control) items-center rounded-pill bg-violet px-6 text-label text-ink"
               >
                 Show all levels
               </button>
@@ -103,7 +103,7 @@ export function SongLibrary() {
                   type="button"
                   onClick={() => void query.fetchNextPage()}
                   disabled={query.isFetchingNextPage}
-                  className="inline-flex h-11 items-center rounded-pill border border-hairline px-6 text-label text-violet-light hover:bg-plum disabled:opacity-40"
+                  className="inline-flex h-(--size-control) items-center rounded-pill border border-hairline px-6 text-label text-violet-light hover:bg-card disabled:opacity-40"
                 >
                   Show more songs
                 </button>

@@ -42,9 +42,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
   const hasTranslations = song.lines.some((line) => line.translation && !line.instrumental);
 
   const texts = useMemo(() => song.lines.map((line) => line.text), [song.lines]);
-  const translations = useMemo(() => song.lines.map((line) => line.translation ?? ""), [song.lines]);
   const textWidths = useTextWidths(texts, "--font-display", 600);
-  const translationWidths = useTextWidths(translations, "--font-body", 400);
 
   // Translations off: a tap on a line's words shows that line's translation until the song
   // has moved on from it (DESIGN.md → Lyric line). `reached` waits for the jump to land first.
@@ -134,7 +132,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
             <LineView
               key={line.index}
               line={line}
-              widths={{ text: textWidths[i], translation: translationWidths[i] }}
+              width={textWidths[i]}
               state={stateOf(i)}
               looped={state.loopLine === i}
               showTranslation={showTranslations || revealed?.line === i}
@@ -167,13 +165,13 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
             {state.failed && (
               <div
                 role="alert"
-                className="pointer-events-auto flex items-center gap-4 rounded-md border border-hairline bg-plum py-2 pr-2 pl-4 text-label text-ink shadow-overlay"
+                className="pointer-events-auto flex items-center gap-4 rounded-md border border-hairline bg-card py-2 pr-2 pl-4 text-label text-ink shadow-overlay"
               >
                 We couldn&apos;t play this song.
                 <button
                   type="button"
                   onClick={player.retry}
-                  className="inline-flex h-11 shrink-0 items-center rounded-pill bg-violet px-6 text-label text-ink"
+                  className="inline-flex h-(--size-control) shrink-0 items-center rounded-pill bg-violet px-6 text-label text-ink"
                 >
                   Try again
                 </button>
@@ -188,7 +186,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
                   exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
-                  className="pointer-events-auto rounded-pill bg-plum px-6 py-3 text-label text-ink shadow-overlay"
+                  className="pointer-events-auto rounded-pill bg-card px-6 py-3 text-label text-ink shadow-overlay"
                 >
                   Back to the song
                 </motion.button>

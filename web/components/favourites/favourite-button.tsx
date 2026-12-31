@@ -36,12 +36,12 @@ export function FavouriteButton({ song, onCover, className }: { song: SongSummar
       // who is here, and what they have, isn't known yet: a click could do the opposite
       disabled={account === undefined || Boolean(account && !favourites)}
       onClick={onClick}
-      className={cn("group/heart inline-flex size-11 shrink-0 items-center justify-center rounded-pill", className)}
+      className={cn("group/heart inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill", className)}
     >
       <span
         className={cn(
           "inline-flex size-9 items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",
-          onCover ? "bg-night/80" : "group-hover/heart:bg-plum",
+          onCover ? "bg-page/80" : "group-hover/heart:bg-card",
           isFavourite ? "text-teal-light" : "text-ink group-hover/heart:text-teal-light",
         )}
       >

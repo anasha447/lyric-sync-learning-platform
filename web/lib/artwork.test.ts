@@ -9,9 +9,9 @@ describe("artworkFor", () => {
     for (const [from, to] of ARTWORK_PAIRS) expect(from).not.toBe(to);
   });
 
-  it("leaves pink to sound and plum to the cards", () => {
-    expect(ARTWORK_PAIRS.flat()).not.toContain("karaoke");
-    expect(ARTWORK_PAIRS.flat()).not.toContain("plum");
+  it("leaves amber to sound and the dark surface to the cards", () => {
+    expect(ARTWORK_PAIRS.flat()).not.toContain("sound");
+    expect(ARTWORK_PAIRS.flat()).not.toContain("card");
   });
 
   it("is the same every time for the same song", () => {

@@ -21,7 +21,7 @@ export function SongCover({
   const art = artworkFor(slug);
   return (
     <div
-      className={cn("aspect-square overflow-hidden bg-night", className)}
+      className={cn("aspect-square overflow-hidden bg-page", className)}
       {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Cover of ${title}` })}
     >
       <GeneratedArt art={art} />

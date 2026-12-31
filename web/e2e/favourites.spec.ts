@@ -43,7 +43,7 @@ test("a learner keeps a song, finds it in Favourites and takes it out", async ({
   await expect(heart(page, thoughts.title)).toHaveAttribute("aria-pressed", "true");
   await expect(heart(page, tree.title)).toHaveAttribute("aria-pressed", "false");
   const box = (await heart(page, tree.title).boundingBox())!;
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(testInfo.project.name === "phone" ? 44 : 36);
 
   await heart(page, tree.title).click();
   await expect(heart(page, tree.title)).toHaveAttribute("aria-pressed", "true");

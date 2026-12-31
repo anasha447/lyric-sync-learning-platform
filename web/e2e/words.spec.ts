@@ -66,10 +66,10 @@ test("looking up a word pauses the song and shows what it means", async ({ page 
 test("either half of a split verb shows the whole verb and highlights both", async ({ page }) => {
   await lookUp(page, "an");
   await expect(card(page, "anrufen")).toContainText("rufe … an");
-  const plum = "rgb(65, 20, 103)";
-  await expect(word(page, "rufe")).toHaveCSS("background-color", plum);
-  await expect(word(page, "an")).toHaveCSS("background-color", plum);
-  await expect(word(page, "dich")).not.toHaveCSS("background-color", plum);
+  const highlight = "rgb(33, 23, 53)";
+  await expect(word(page, "rufe")).toHaveCSS("background-color", highlight);
+  await expect(word(page, "an")).toHaveCSS("background-color", highlight);
+  await expect(word(page, "dich")).not.toHaveCSS("background-color", highlight);
 });
 
 test("the card shows a noun's plural and a verb's tenses", async ({ page }) => {
@@ -138,7 +138,7 @@ test("PC: the card stays on screen at its word, and a press elsewhere closes it"
     expect(gap).toBeGreaterThanOrEqual(7);
     expect(gap).toBeLessThan(10);
     expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(900 - 88);
+    expect(box.y + box.height).toBeLessThanOrEqual(900 - 76);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }

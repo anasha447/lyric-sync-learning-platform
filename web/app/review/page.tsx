@@ -19,7 +19,7 @@ export default function ReviewPage() {
         </p>
         <ul className="mt-6 grid grid-cols-4 gap-2 text-center text-label text-ink-muted">
           {["Again", "Hard", "Good", "Easy"].map((grade) => (
-            <li key={grade} className="rounded-md bg-dusk py-3">
+            <li key={grade} className="rounded-md bg-frame py-3">
               {grade}
             </li>
           ))}

@@ -129,7 +129,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}           # empty: no Google login
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM: ${MAIL_FROM:-lyricsync <onboarding@resend.dev>}
+      MAIL_FROM: ${MAIL_FROM:-Deutify <onboarding@resend.dev>}
       MAIL_TO_LOG: "true"           # local only: without a key, mails and their links are in the log
       COOKIES_SECURE: "false"       # local only: http://localhost has no HTTPS
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs

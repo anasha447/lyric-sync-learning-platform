@@ -4,19 +4,19 @@ import { BookOpen, Heart, House, Layers, Library, User, type LucideIcon } from "
 export type NavItem = { href: string; label: string; icon: LucideIcon; also?: string };
 export type NavGroup = { label?: string; items: (NavItem & { color: string })[] };
 
-/** Sidebar on tablet and desktop (DESIGN.md → Navigation). No pink: that colour means sound. */
+/** Sidebar on tablet and desktop (DESIGN.md → Navigation). No amber: that colour means sound. */
 export const sidebarGroups: NavGroup[] = [
   {
     items: [
       { href: "/", label: "Home", icon: House, color: "text-violet-light" },
-      { href: "/library", label: "Library", icon: Library, color: "text-amber" },
+      { href: "/library", label: "Library", icon: Library, color: "text-violet-light" },
       { href: "/favourites", label: "Favourites", icon: Heart, color: "text-teal-light" },
     ],
   },
   {
     label: "Learn",
     items: [
-      { href: "/review", label: "Review", icon: Layers, color: "text-teal-light" },
+      { href: "/review", label: "Review", icon: Layers, color: "text-violet-light" },
       { href: "/vocabulary", label: "Vocabulary", icon: BookOpen, color: "text-violet-light" },
     ],
   },

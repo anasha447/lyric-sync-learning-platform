@@ -1,4 +1,4 @@
-# lyricsync
+# Deutify
 
 English speakers learn German by listening to songs with synced, tappable lyrics and by reviewing the words they save along the way.
 
@@ -129,6 +129,13 @@ _Avoid_: Word tap (a tap on a phone plays from the line), definition
 
 **Guest lookup limit**:
 The number of word lookups a guest gets each day before they're asked to sign up.
+
+**Song player**:
+The bar on the song page that plays the song and holds the controls for learning with it: speed, loop line, translation.
+_Avoid_: Player bar
+
+**Mini player**:
+The small bar on every other page that keeps the loaded song playing and leads back to it.
 
 **Listen**:
 One time a song was really played: 30 seconds of it, or half of a song shorter than a minute.

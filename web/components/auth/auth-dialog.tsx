@@ -73,7 +73,7 @@ function Dialog({ step, go, close }: { step: AuthStep; go: (step: AuthStep) => v
         initial={{ opacity: 0 }}
         animate={{ opacity: 1, transition: { duration: duration.standard, ease: ease.out } }}
         exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
-        className="absolute inset-0 bg-night/60 backdrop-blur-[8px]"
+        className="absolute inset-0 bg-page/60 backdrop-blur-[8px]"
       />
       <motion.div
         ref={ref}
@@ -85,13 +85,13 @@ function Dialog({ step, go, close }: { step: AuthStep; go: (step: AuthStep) => v
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0, transition: springSoft }}
         exit={{ opacity: 0, y: wide ? 0 : 24, transition: { duration: duration.exit, ease: ease.in } }}
-        className="relative max-h-[calc(100dvh-24px)] w-full overflow-y-auto overscroll-contain rounded-t-xl border border-hairline bg-dusk px-6 pt-8 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay outline-none md:max-h-full md:max-w-(--width-dialog) md:rounded-xl md:p-8"
+        className="relative max-h-[calc(100dvh-24px)] w-full overflow-y-auto overscroll-contain rounded-t-xl border border-hairline bg-frame px-6 pt-8 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay outline-none md:max-h-full md:max-w-(--width-dialog) md:rounded-xl md:p-8"
       >
         <button
           type="button"
           onClick={close}
           aria-label="Close"
-          className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
+          className="absolute top-3 right-3 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted hover:text-ink"
         >
           <X size={20} strokeWidth={1.5} aria-hidden />
         </button>

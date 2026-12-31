@@ -40,7 +40,7 @@ export function GenderLegend() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-11 items-center gap-2 rounded-pill px-3 text-label transition-colors duration-(--duration-instant) hover:bg-plum/50"
+        className="inline-flex h-(--size-control) items-center gap-2 rounded-pill px-3 text-label transition-colors duration-(--duration-instant) hover:bg-card/50"
       >
         {Object.values(GENDERS).map(({ article, color }) => (
           <span key={article} lang="de" className={color}>
@@ -54,7 +54,7 @@ export function GenderLegend() {
       {open && (
         <div
           id={panelId}
-          className="absolute top-full right-0 z-10 mt-1 w-60 rounded-lg border border-hairline bg-plum p-4 text-left shadow-overlay"
+          className="absolute top-full right-0 z-10 mt-1 w-60 rounded-lg border border-hairline bg-card p-4 text-left shadow-overlay"
         >
           <p className="text-label text-ink">Nouns show their gender by colour:</p>
           <ul className="mt-2 flex flex-col gap-1 text-body text-ink">

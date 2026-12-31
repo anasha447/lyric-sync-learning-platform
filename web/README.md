@@ -1,6 +1,6 @@
 # web
 
-The lyricsync web app: Next.js API on [vinext](https://github.com/cloudflare/vinext), running on Cloudflare Workers ([ADR-0012](../docs/adr/0012-web-on-cloudflare-workers.md)). Design rules and tokens come from [DESIGN.md](../DESIGN.md); `app/theme.css` mirrors its tokens and a test keeps the two in sync.
+The Deutify web app: Next.js API on [vinext](https://github.com/cloudflare/vinext), running on Cloudflare Workers ([ADR-0012](../docs/adr/0012-web-on-cloudflare-workers.md)). Design rules and tokens come from [DESIGN.md](../DESIGN.md); `app/theme.css` mirrors its tokens and a test keeps the two in sync.
 
 Needs Node 22.23 or newer.
 

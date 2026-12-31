@@ -31,7 +31,7 @@ export function AccountPanel() {
         <p className="text-label break-words text-ink-muted">{account.email}</p>
       </div>
       {!account.emailVerified && (
-        <div className="flex flex-col gap-4 rounded-md border border-hairline-strong bg-night p-4">
+        <div className="flex flex-col gap-4 rounded-md border border-hairline-strong bg-page p-4">
           <p role="status" className="text-body text-ink">
             {mailSent ? `A new mail is on its way to ${account.email}.` : "Confirm your email with the button in our mail. You need it if you forget your password."}
           </p>

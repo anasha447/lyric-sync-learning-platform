@@ -16,7 +16,7 @@ const line: Line = {
 const renderLine = (props: Partial<Parameters<typeof LineView>[0]>) =>
   render(
     <ol>
-      <LineView line={line} widths={{ text: 12, translation: 12 }} state="upcoming" showTranslation {...props} />
+      <LineView line={line} width={12} state="upcoming" showTranslation {...props} />
     </ol>,
   );
 
@@ -86,9 +86,9 @@ describe("LineView", () => {
 
   it("both halves of a split verb are highlighted when either is looked up", () => {
     renderLine({ line: { ...line, tokens: words }, lookedUpId: "Tore" });
-    expect(screen.getByRole("button", { name: "vor" })).toHaveClass("bg-plum");
-    expect(screen.getByRole("button", { name: "Tore" })).toHaveClass("bg-plum");
-    expect(screen.getByRole("button", { name: "Am" })).not.toHaveClass("bg-plum");
+    expect(screen.getByRole("button", { name: "vor" })).toHaveClass("bg-card");
+    expect(screen.getByRole("button", { name: "Tore" })).toHaveClass("bg-card");
+    expect(screen.getByRole("button", { name: "Am" })).not.toHaveClass("bg-card");
   });
 
   it("an instrumental line shows a note, not text", () => {
