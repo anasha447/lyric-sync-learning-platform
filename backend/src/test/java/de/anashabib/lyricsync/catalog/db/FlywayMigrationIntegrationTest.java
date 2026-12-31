@@ -34,7 +34,7 @@ class FlywayMigrationIntegrationTest {
             WHERE schemaname = 'public'
             """, String.class);
 
-        assertThat(catalogTables).containsExactlyInAnyOrder("language", "artist", "song", "song_line", "token");
+        assertThat(catalogTables).containsExactlyInAnyOrder("language", "artist", "song", "song_line", "token", "word_correction");
         assertThat(publicTables).containsOnly("flyway_schema_history");
     }
 
