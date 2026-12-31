@@ -1,9 +1,11 @@
 package de.anashabib.lyricsync.identity.adapter.in.web.error;
 
 import de.anashabib.lyricsync.identity.adapter.in.web.AuthCookies;
+import de.anashabib.lyricsync.identity.application.port.in.exception.AccessTokenOverException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.DeletionNotConfirmedException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.EmailTakenException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.LinkNotValidException;
+import de.anashabib.lyricsync.identity.application.port.in.exception.NotAdminException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.NotSignedInException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.FormRejectedException;
 import de.anashabib.lyricsync.identity.application.port.in.exception.FormRejectedException.Problem;
@@ -88,6 +90,17 @@ class AuthExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> notSignedIn(NotSignedInException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).headers(cookies.none())
                 .body(problem(HttpStatus.UNAUTHORIZED, "Not signed in", "Please log in."));
+    }
+
+    /** Keeps the cookies: the refresh token may still be good. */
+    @ExceptionHandler
+    ProblemDetail accessTokenOver(AccessTokenOverException ex) {
+        return problem(HttpStatus.UNAUTHORIZED, "Not signed in", "Please sign in first.");
+    }
+
+    @ExceptionHandler
+    ProblemDetail notAdmin(NotAdminException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Not allowed", "Your account may not do this.");
     }
 
     /** No free connection, a query that took too long, or no database. All of them pass. */
