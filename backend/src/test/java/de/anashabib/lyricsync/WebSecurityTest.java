@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync;
 
+import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckLyricsUseCase;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
@@ -85,6 +86,7 @@ class WebSecurityTest {
     @MockitoBean ReviewsUseCase reviews;
     @MockitoBean WeekUseCase week;
     @MockitoBean ProgressUseCase progress;
+    @MockitoBean FavouritesUseCase favourites;
 
     @Test
     void songsNeedNoLoginAndStayCacheable() throws Exception {
