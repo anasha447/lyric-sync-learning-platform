@@ -24,7 +24,25 @@ http:
       entryPoints: [web]
       middlewares: [per-visitor-uploads]
       service: backend
+    listens:
+      rule: Path(`/api/listens`)
+      priority: 1000
+      entryPoints: [web]
+      middlewares: [per-visitor-listens, small-message]
+      service: backend
   middlewares:
+    # one listen takes at least half a minute, so even a whole class behind one school address needs no more
+    per-visitor-listens:
+      rateLimit:
+        average: 60
+        period: 1m
+        burst: 30
+        sourceCriterion:
+          ipStrategy: {depth: 1, ipv6Subnet: 64}   # as below
+    # guests can send it, so nobody may fill the memory with it; the longest real one has about 14 KB
+    small-message:
+      buffering:
+        maxRequestBodyBytes: 20000
     # an upload costs far more than a page
     per-visitor-uploads:
       rateLimit:

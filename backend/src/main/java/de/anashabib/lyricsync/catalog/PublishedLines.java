@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Lines of songs in the library, and the words in them. Part of the catalog module's public API. */
@@ -22,6 +23,16 @@ public interface PublishedLines {
 
     /** Every word of a song that has a dictionary entry, in order; nothing if learners can't see the song. */
     List<SongWord> wordsOf(UUID songId);
+
+    /** Those of the given tokens that are words of this song, if learners can see it. */
+    Map<UUID, SungWord> wordsIn(UUID songId, Collection<UUID> tokenIds);
+
+    /** Those of the given ids that are lines of this song, if learners can see it. */
+    Set<UUID> linesIn(UUID songId, Collection<UUID> lineIds);
+
+    /** @param text the base form; for a word without an entry, what the song says */
+    record SungWord(UUID entryId, String text) {
+    }
 
     /** @param entryId the word's dictionary entry, or null if the dictionary doesn't have it */
     record WordPlace(UUID songId, UUID lineId, UUID entryId) {

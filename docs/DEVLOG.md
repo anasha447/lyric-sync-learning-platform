@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — STAT-1: Count listens, lookups and line replays
+
+- `POST /api/listens` takes the numbers of one listen, also from guests; the player sends them with FE-6.6
+- A new module and schema `statistics` with totals per day: no account, guest id, IP address or exact time
+- Lookups count per base form, so gehst and ging are both gehen; words without a meaning count too
+- The database adds up, and rows are written in one order, so messages at the same moment all count without a deadlock
+- Its own limits in production: 60 messages a minute per visitor, 20 KB each
+
+**Branch:** `feature/STAT-1-count-listens`
+
+---
+
 ## 2026-12-31 — BE-6.6: Choose the fitting meanings automatically
 
 - The meaning found in the line's English translation comes first; without a match the dictionary's order stays

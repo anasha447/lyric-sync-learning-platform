@@ -11,9 +11,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** A plain read without any rules, so there is no use case in between. */
@@ -97,6 +99,42 @@ class PublishedLinesAdapter implements PublishedLines {
                 ORDER BY l.line_index, t.token_index
                 """, (row, number) -> new SongWord(row.getObject("dictionary_entry_id", UUID.class),
                 row.getObject("line_id", UUID.class), row.getString("part_of_speech")), songId);
+    }
+
+    @Override
+    public Map<UUID, SungWord> wordsIn(UUID songId, Collection<UUID> tokenIds) {
+        Map<UUID, SungWord> words = new HashMap<>();
+        jdbc.query("""
+                SELECT t.id, t.dictionary_entry_id,
+                       CASE WHEN t.dictionary_entry_id IS NULL THEN t.surface ELSE coalesce(t.separable_lemma, t.lemma) END AS text
+                FROM catalog.token t
+                JOIN catalog.song_line l ON l.id = t.line_id
+                JOIN catalog.song s ON s.id = l.song_id
+                WHERE t.id = ANY (?) AND s.id = ? AND s.status = 'PUBLISHED'
+                """, statement -> {
+                    setIds(statement, tokenIds);
+                    statement.setObject(2, songId);
+                },
+                row -> {
+                    words.put(row.getObject("id", UUID.class), new SungWord(row.getObject("dictionary_entry_id", UUID.class), row.getString("text")));
+                });
+        return words;
+    }
+
+    @Override
+    public Set<UUID> linesIn(UUID songId, Collection<UUID> lineIds) {
+        Set<UUID> lines = new HashSet<>();
+        jdbc.query("""
+                SELECT l.id FROM catalog.song_line l JOIN catalog.song s ON s.id = l.song_id
+                WHERE l.id = ANY (?) AND s.id = ? AND s.status = 'PUBLISHED'
+                """, statement -> {
+                    setIds(statement, lineIds);
+                    statement.setObject(2, songId);
+                },
+                row -> {
+                    lines.add(row.getObject("id", UUID.class));
+                });
+        return lines;
     }
 
     private Map<UUID, Map<UUID, List<String>>> chosenMeanings(Collection<UUID> lineIds) {

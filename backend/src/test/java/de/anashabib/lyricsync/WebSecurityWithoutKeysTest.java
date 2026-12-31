@@ -11,6 +11,7 @@ import de.anashabib.lyricsync.learning.application.port.in.ProgressUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.WeekUseCase;
+import de.anashabib.lyricsync.statistics.application.port.in.CountListenUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -44,6 +45,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean EditSongUseCase edit;
     @MockitoBean CheckWordsUseCase words;
+    @MockitoBean CountListenUseCase listens;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;

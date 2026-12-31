@@ -61,7 +61,7 @@ flowchart TB
 | App | Owns | Talks to |
 |---|---|---|
 | `web` | All UI, guest data in the browser; runs on Cloudflare Workers ([ADR-0012](adr/0012-web-on-cloudflare-workers.md)) | backend and identity through the same origin (`/api/*`) |
-| `backend` | catalog, dictionary and learning modules | Postgres, RabbitMQ, R2, DeepL |
+| `backend` | catalog, dictionary, learning and statistics modules | Postgres, RabbitMQ, R2, DeepL |
 | `identity-service` | Accounts, passwords, tokens, verification mails | Postgres, RabbitMQ, Resend |
 | `nlp-service` | Tokens, lemmas, morphology, separable verbs | RabbitMQ (stateless); `/analyze` over HTTP only for tests, without a public route |
 
@@ -74,9 +74,11 @@ flowchart LR
         catalog[catalog<br/>songs, lines, tokens,<br/>ingestion, publishing]
         dictionary[dictionary<br/>entries, forms]
         learning[learning<br/>learner, saved words,<br/>sightings, review cards, days]
+        statistics[statistics<br/>listens, lookups and<br/>replays per day]
     end
     catalog -->|links tokens via API| dictionary
     learning -->|reads lines via API| catalog
+    statistics -->|asks which words and lines are real| catalog
     learning -->|reads entries via API| dictionary
 ```
 
