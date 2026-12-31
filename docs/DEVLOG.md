@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — BE-6.5: An AI as second opinion
+
+- When a song is analysed, an AI on Cloudflare names the case of every group the rules proved, without seeing our answer. It decides nothing (ADR-0016)
+- "Confirm all" leaves out what the AI sees differently, and by default also what it wasn't asked about
+- Asked once: a repeated line and a new analysis cost nothing. No key, the free limit or an outage only leave the opinion empty
+- Reasons are one short line now: *durch + Akkusativ*, *verstehen + Akkusativ*. The verb's base form comes from the dictionary, because the analysis invents some (*malst* became *malsen*)
+- Correction: *ohne die Nacht, die mich hält* was counted as a mistake of the rules, but they were right. One known wrong case is left, and the AI noticed it
+
+**Branch:** `feature/BE-6.5-ai-second-opinion`
+
+---
+
 ## 2026-12-31 — BE-6.5: Second AI test, and how cases will look
 
 - 91 words in difficult lines: the AI got 81 right, 82 with a better question. It noticed one of the two wrong cases our rules still give, so it stays in the plan as a second opinion (PROJECT_SPEC 7.10)

@@ -199,7 +199,7 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 - The learner picks Akkusativ, Dativ or both. A small "Akk" or "Dat" then stands after each group of words in that case (*durch diese Straßen*). No box, no line and no background; the nouns keep their gender colours. A verb is never marked, because it has no case.
 - The reason is in the word card, opened as always (click, or press and hold on a phone). Every word of the group shows the same two short lines: *Akkusativ: durch diese Straßen* and *durch + Akkusativ*. The "Akk" itself isn't a button.
 - A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown. An AI gives the admin a second opinion (section 7.10).
-- Explanations are short texts written once per rule, not generated.
+- Explanations are one short line each, written once per rule and not generated: *durch + Akkusativ*, *auf dem = Dativ*, *gehören + Dativ*.
 - Measured on 229 words whose answers were fixed before the rules were written: 153 found (67 %), none wrong. The rules and their limits are in `nlp-service/README.md`.
 
 ---
@@ -283,9 +283,9 @@ POST /api/admin/songs (multipart)
 | `GET /api/admin/statistics/words?period=` | backend | ADMIN; the 20 most looked-up words, and the 20 that still have no meaning, with their songs. `TODAY`, `LAST_30_DAYS` or `TOTAL` |
 | `GET /api/admin/statistics/songs/{id}/lines?period=` | backend | ADMIN; the 20 most replayed lines of a song, with text and translation |
 | `PATCH /api/admin/tokens/{id}` | backend | ADMIN; `{ entryId, meanings, wholeSong }`, or `withoutEntry` for a name or a sound. Up to three meanings of the entry, in the order to show; they belong to the word in this line. Kept when the song is analysed again |
-| `GET /api/admin/songs/{id}/cases` | backend | ADMIN; proven Akkusativ and Dativ by line, with the rule, the reason and the decision; `open` counts those without one |
+| `GET /api/admin/songs/{id}/cases` | backend | ADMIN; proven Akkusativ and Dativ by line, with the rule, the reason, the AI's `secondOpinion` (`AKKUSATIV`, `DATIV`, `OTHER`, `UNSURE` or empty: no answer) and the decision; `open` counts those without one |
 | `PUT /api/admin/cases/{id}/decision` | backend | ADMIN; `{ decision }`: `AKKUSATIV`, `DATIV` or `NONE` (show nothing). Kept when the song is analysed again |
-| `POST /api/admin/songs/{id}/cases/confirm` | backend | ADMIN; confirms all that nobody has decided about |
+| `POST /api/admin/songs/{id}/cases/confirm` | backend | ADMIN; confirms all open ones where the AI agrees with the rule. With `?unchecked=true` also those without an answer from the AI, never those where it disagrees |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level and no unmatched words |
 
 The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress` and `/api/vocab` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
@@ -370,8 +370,8 @@ The admin sees which songs work and which words and lines are hard. We count son
 - A word without a meaning leaves the list when an admin has linked it or marked it as a name. A song that is offline stays in the list if it was listened to.
 - Not used: Google Analytics or any other outside service.
 
-### 7.10 Checking lyrics and cases with an AI (planned)
-A language model on Cloudflare Workers AI reads every new song. It only suggests; the admin decides. Lyrics are BE-6.7, cases are part of BE-6.5. Both are built only if a test with known answers shows that they help.
+### 7.10 Checking lyrics and cases with an AI
+A language model on Cloudflare Workers AI reads every new song. It only suggests; the admin decides. Lyrics are BE-6.7, cases are part of BE-6.5. The cases are built ([ADR-0016](adr/0016-ai-second-opinion.md)); the lyrics follow only if a test with known answers shows that it helps.
 
 | Step | Who | What |
 |---|---|---|
@@ -380,7 +380,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 | 3. Decision | admin | accepts or ignores, several at once. Without suggestions the song continues by itself |
 | 4. Analysis, dictionary, translation | nlp-service, backend, DeepL | as today, but only now, so a corrected line is translated once |
 | 5. Grammar rules | nlp-service | prove Akkusativ or Dativ; it has the sentence tree they need (built) |
-| 6. Second opinion on the cases | AI | doesn't see our answer |
+| 6. Second opinion on the cases | AI | only about what the rules proved, and it doesn't see our answer (built) |
 | 7. Review and publishing | admin | words without a meaning, translations, cases |
 
 - **Two questions, not one,** because a wrong word also leads to a wrong case.
@@ -397,7 +397,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 
 **Second test, difficult lines** (same day and model, 91 words in 86 of our own lines, mostly without commas):
 - 81 right, 9 wrong, once "not sure". With one more sentence in the question (a line can hold two sentences, a person spoken to is Nominativ) 82 were right and 8 wrong.
-- It noticed one of the two wrong cases our rules still give (*Ich wache auf die Vögel singen*) and missed the other (*ohne die Nacht, die mich hält*). Of 15 wrong cases that an earlier, looser version of the rules gave in these lines, it noticed 12.
+- It noticed the one wrong case our rules still give (*Ich wache auf die Vögel singen*). Of 14 wrong cases that an earlier, looser version of the rules gave in these lines, it noticed 12.
 - Its own mistakes are nearly all persons spoken to (*Ich brauche dich, Baby*): 7 of the 8.
 - So it is worth having as a second opinion, and it can't replace the rules or the admin. The numbers are small.
 
@@ -412,7 +412,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - `song_line` (id, song_id, line_index, raw_text, start_ms, end_ms > start_ms, is_instrumental, contextual_translation, cultural_note)
 - Every rule the domain enforces is also a database constraint, so a bug or a manual SQL fix can't store a song the code would refuse.
 - `token` (id, line_id, token_index, surface, lemma, part_of_speech, morph (jsonb; holds this occurrence's gender), char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)
-- `case_group` (id, line_id, char_start, char_end, surface, word_case, rule, decided_by): words in a proven case, written again with every analysis
+- `case_group` (id, line_id, char_start, char_end, surface, word_case, rule, decided_by, second_opinion): words in a proven case, written again with every analysis
 - `case_decision` (line_id, char_start, surface, decision): what the admin decided. Learners see only groups with one that isn't NONE
 
 **dictionary**
@@ -452,7 +452,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - **Performance:** layered caching from the browser to the backend (section 7.7); returning to a song downloads nothing.
 - **Accessibility:** keyboard-navigable player and tokens, visible focus, WCAG AA contrast, never colour alone.
 - **Security:** BCrypt, httpOnly cookies, ADMIN checked in the service (and routed only via Traefik), input validation, upload size and type limits, rate limits in three layers: Cloudflare, Traefik per visitor, the app per account.
-- **Reliability:** time limits on every outside call, circuit breakers for DeepL and R2, one server with no open web ports ([plan](RELIABILITY_PLAN.md), [ADR-0013](adr/0013-cloudflare-tunnel.md)).
+- **Reliability:** time limits on every outside call, circuit breakers for DeepL, R2 and Workers AI, one server with no open web ports ([plan](RELIABILITY_PLAN.md), [ADR-0013](adr/0013-cloudflare-tunnel.md)).
 - **Privacy:** only essential cookies; no tracking of people, only totals per song, word and line (section 7.9); account deletion and export. After a deletion the backend remembers only the account's id for 30 days, so that a login token that is still valid can't bring the learner back. Encrypted backups keep deleted data for up to 14 days.
 - **README:** architecture diagram, one-command local run, live demo link, demo GIF.
 

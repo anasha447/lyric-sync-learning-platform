@@ -29,7 +29,7 @@ flowchart LR
     app -->|telemetry| grafana
 ```
 
-Learners never cause a call to DeepL or kaikki.org; those run only during ingestion or import ([ADR-0010](adr/0010-no-external-calls-at-runtime.md)).
+Learners never cause a call to DeepL or kaikki.org; those, and the AI on Cloudflare ([ADR-0016](adr/0016-ai-second-opinion.md)), run only during ingestion or import ([ADR-0010](adr/0010-no-external-calls-at-runtime.md)).
 
 ## 2. Apps
 
@@ -61,7 +61,7 @@ flowchart TB
 | App | Owns | Talks to |
 |---|---|---|
 | `web` | All UI, guest data in the browser; runs on Cloudflare Workers ([ADR-0012](adr/0012-web-on-cloudflare-workers.md)) | backend and identity through the same origin (`/api/*`) |
-| `backend` | catalog, dictionary, learning and statistics modules | Postgres, RabbitMQ, R2, DeepL |
+| `backend` | catalog, dictionary, learning and statistics modules | Postgres, RabbitMQ, R2, DeepL, Workers AI |
 | `identity-service` | Accounts, passwords, tokens, verification mails | Postgres, RabbitMQ, Resend |
 | `nlp-service` | Tokens, lemmas, morphology, separable verbs | RabbitMQ (stateless); `/analyze` over HTTP only for tests, without a public route |
 
@@ -97,7 +97,7 @@ Every module has the same internal shape:
 │   └── usecase/
 ├── adapter/
 │   ├── in/            web (with dto/ and error/), message listeners, jobs
-│   └── out/           persistence (with entity/, mapper/, repository/ …), R2, DeepL
+│   └── out/           persistence (with entity/, mapper/, repository/ …), R2, DeepL, Workers AI
 └── config/            wiring
 ```
 
@@ -137,6 +137,7 @@ sequenceDiagram
         MQ->>C: tokens, cases
         C->>DL: translate lines without a translation (once)
         Note over C,DL: outside the transaction, saved on their own; without DeepL the song goes on untranslated
+        Note over C: the AI is asked about proven cases; without it the song goes on
         C->>D: link tokens (forms → lemma + POS)
         C->>C: READY_FOR_REVIEW or FAILED
     end
