@@ -13,8 +13,8 @@ export function TabBar() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 flex h-(--height-tab-bar) border-t border-hairline bg-dusk/82 pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] md:hidden"
     >
-      {tabItems.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
+      {tabItems.map(({ href, label, icon: Icon, also }) => {
+        const active = isActive(pathname, href) || (also !== undefined && isActive(pathname, also));
         return (
           <Link
             key={href}

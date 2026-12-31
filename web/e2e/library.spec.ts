@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const summary = (slug: string, title: string, level: string) => ({ slug, title, artist: "Someone Famous", level, durationMs: 180_000 });
+const summary = (slug: string, title: string, level: string) => ({ id: slug, slug, title, artist: "Someone Famous", level, durationMs: 180_000 });
 const songs = [
   summary("am-brunnen", "Am Brunnen vor dem Tore", "A2"),
   summary("die-gedanken", "Die Gedanken sind frei", "B1"),

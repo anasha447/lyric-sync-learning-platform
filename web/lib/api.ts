@@ -20,7 +20,7 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** Sends JSON; for answers without a body the result is undefined. */
-export async function sendJson<T = void>(method: "POST" | "PATCH", path: string, body: unknown = {}): Promise<T> {
+export async function sendJson<T = void>(method: "POST" | "PATCH" | "PUT" | "DELETE", path: string, body: unknown = {}): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: { Accept: "application/json", "Content-Type": "application/json" },
