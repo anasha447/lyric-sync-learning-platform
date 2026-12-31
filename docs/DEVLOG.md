@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-31 — BE-6.5: Akkusativ and Dativ with proof (rules)
+
+- The nlp-service reports a case only if its model and a fixed grammar rule agree, together with the rule and the word that settles it
+- 229 words with answers fixed before the rules were written: 153 found (67 %), none wrong. 78 lines without commas, where a subject looks like an object, are not marked wrongly; three kinds of mistakes are left to the admin (`nlp-service/README.md`)
+- The swap check (a name in the object's place) removed 5 of the object rule's last 6 mistakes in such lines, but also 7 of its 13 right answers in the 229 words. The other rules read the case from a word's form, so a swap adds nothing there
+- The admin confirms, changes or hides each case, or confirms all open ones; decisions survive a new analysis
+- `GET /api/songs/{slug}` shows learners only confirmed cases, with a short reason
+- Still to do: the test of an AI as second opinion
+
+**Branch:** `feature/BE-6.5-prove-cases`
+
+---
+
 ## 2026-12-31 — BE-6.4: Data export and account deletion
 
 - `GET /api/me/export`: one JSON file with the account, settings, finished songs, saved words and reviews. The backend gets the account's part from the identity-service with the learner's own token; without an answer there is no file
