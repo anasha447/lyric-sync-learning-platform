@@ -264,6 +264,7 @@ POST /api/admin/songs (multipart)
 | `POST`, `DELETE /api/reviews/{id}/answer` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
 | `GET /api/progress` | backend | `levels`: completed and published songs of A1 to B2, and `completedSongs` (ids). Only songs that are published now; never part of the cached song answers |
+| `POST /api/listens` | backend | Guests too: `{ songId, listened, finished, lookups: [{ tokenId, times }], replays: [{ lineId, times }] }`, one message per listen. Words and lines of other songs are left out |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
 | `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
 | `POST /api/admin/songs` | backend | ADMIN |
@@ -341,7 +342,9 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 - **Signing keys:** two can be valid at once, so a key can be replaced without signing anyone out.
 - **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
 
-### 7.9 Statistics (planned)
+### 7.9 Statistics
+Counting is built (STAT-1). The numbers for the admin are STAT-2, the player reports with FE-6.6.
+
 The admin sees which songs work and which words and lines are hard. We count songs, words and lines, never what one person does.
 
 | Number | Counted when |
@@ -352,8 +355,8 @@ The admin sees which songs work and which words and lines are hard. We count son
 | **Line replays** per line | A learner plays a line again, by tapping it, with the loop or with "Replay line" |
 
 - **The browser reports them,** because most song requests are answered by a cache and never reach the backend. It collects the numbers of one listen and sends them in one small message.
-- **Stored as totals per day.** No account, no guest id, no IP address and no exact time. So the numbers are listens, not people.
-- **Never exact.** Anyone can send such a message, so each message has upper limits, and the rate limits (REL-6) apply. No decision about a person or money may depend on these numbers.
+- **Stored as totals per day** of the calendar in Berlin. No account, no guest id, no IP address and no exact time. So the numbers are listens, not people.
+- **Never exact.** Anyone can send such a message, so each message has upper limits (one listen, 100 words and 100 lines, each at most 20 times), and its address has a rate limit of its own. No decision about a person or money may depend on these numbers.
 - **The player never waits for it.** If a message is lost, the learner doesn't notice.
 - **Only the admin** can read them, on a page of the admin area: today, the last 30 days and the total.
 - Not used: Google Analytics or any other outside service.
@@ -382,6 +385,11 @@ The admin sees which songs work and which words and lines are hard. We count son
 - `review_log` (card_id, day, known, known_before, due_before, reviewed_at) — one answer per card and day
 - `song_completion` (learner_id, song_id, completed_at)
 - `song_day` (learner_id, day): a day on which the learner finished a song
+
+**statistics** (totals, nothing about a person)
+- `song_listens` (day, song_id, listens, full_listens)
+- `word_lookups` (day, song_id, entry_id (empty: no meaning), word, times)
+- `line_replays` (day, song_id, line_id, times)
 
 **identity**
 - `account` (id, email, password_hash (empty for Google-only accounts), google_id (Google's permanent id, unique, optional), role, email_verified_at, created_at)

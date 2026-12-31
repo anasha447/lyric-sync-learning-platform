@@ -15,6 +15,7 @@ class ModularityTest {
         assertThat(modules.getModuleByName("catalog")).isPresent();
         assertThat(modules.getModuleByName("dictionary")).isPresent();
         assertThat(modules.getModuleByName("learning")).isPresent();
+        assertThat(modules.getModuleByName("statistics")).isPresent();
     }
 
     @Test

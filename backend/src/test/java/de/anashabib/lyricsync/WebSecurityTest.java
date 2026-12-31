@@ -14,6 +14,7 @@ import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.WeekUseCase;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
+import de.anashabib.lyricsync.statistics.application.port.in.CountListenUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -70,6 +71,7 @@ class WebSecurityTest {
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean EditSongUseCase edit;
     @MockitoBean CheckWordsUseCase words;
+    @MockitoBean CountListenUseCase listens;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;
@@ -91,6 +93,20 @@ class WebSecurityTest {
         when(browse.listPublished(any(), anyInt())).thenReturn(new SongPage(List.of(), 0, 0, 0));
 
         mockMvc.perform(get("/api/songs").with(with(expired()))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aListenIsCountedForGuestsButOnlyFromOurSite() throws Exception {
+        String json = "{\"songId\": \"" + UUID.randomUUID() + "\", \"listened\": true}";
+        when(listens.count(any())).thenReturn(true);
+
+        mockMvc.perform(post("/api/listens").contentType("application/json").content(json).header("Origin", "https://evil.example"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(listens);
+        mockMvc.perform(post("/api/listens").contentType("application/json").content(json).header("Origin", TestLogin.OUR_SITE))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/listens").contentType("application/json").content(json).with(with(expired())))
+                .andExpect(status().isNoContent());
     }
 
     static Stream<HttpMethod> methods() {

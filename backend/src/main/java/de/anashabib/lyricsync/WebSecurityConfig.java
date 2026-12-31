@@ -59,6 +59,7 @@ class WebSecurityConfig {
                 .authorizeHttpRequests(ask -> ask
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll() // the answer to a request that was already checked
                         .requestMatchers(HttpMethod.GET, "/api/songs", "/api/songs/*", "/media/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/listens").permitAll()
                         // Traefik doesn't pass these on from the internet, and production has no API docs
                         .requestMatchers(HttpMethod.GET, "/actuator/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
@@ -108,10 +109,10 @@ class WebSecurityConfig {
         return decoder;
     }
 
-    /** Only where a login is needed: an old cookie must not turn the public songs into a 401. */
+    /** Only where a login is needed: an old cookie must not turn the public songs into a 401, and a listen is counted without looking who it was. */
     private static String tokenOf(HttpServletRequest request) {
         String path = request.getRequestURI();
-        if (request.getCookies() == null || path.equals("/api/songs") || path.startsWith("/api/songs/") || !path.startsWith("/api/")) {
+        if (request.getCookies() == null || path.equals("/api/songs") || path.startsWith("/api/songs/") || path.equals("/api/listens") || !path.startsWith("/api/")) {
             return null;
         }
         for (Cookie cookie : request.getCookies()) {

@@ -40,14 +40,20 @@ awk '$1 == 0 || $1 != $2 {bad = 1} {sum += $1} END {print "all limits together:"
 ok "every container has a memory limit, and 2 GB stay free on a server with 8 GB"
 
 # 400 requests at once from one address in the network "edge"; prints how many were refused.
-#   burst <address> <X-Forwarded-For, where N counts up>
+#   burst <address> <X-Forwarded-For, where N counts up> [path] [more options for wget]
 burst() {
-  docker run --rm --network "${project}_edge" --ip "$1" -e FORWARDED="$2" --entrypoint sh traefik:v3.7.17 -c '
-    seq 400 | xargs -P 20 -I N sh -c "wget -S -qO /dev/null --header \"X-Forwarded-For: $FORWARDED\" http://traefik/api/limit-test 2>&1 | grep -q \" 429 \" && echo refused" | wc -l'
+  docker run --rm --network "${project}_edge" --ip "$1" -e FORWARDED="$2" -e TARGET="${3:-/api/limit-test}" -e MORE="${4:-}" --entrypoint sh traefik:v3.7.17 -c '
+    seq 400 | xargs -P 20 -I N sh -c "wget -S -qO /dev/null $MORE --header \"X-Forwarded-For: $FORWARDED\" http://traefik$TARGET 2>&1 | grep -q \" 429 \" && echo refused" | wc -l'
 }
 tunnel=$edge.2
 limited() { [ "$1" -gt 100 ] || fail "$2 (refused: $1 of 400)"; }
 limited "$(burst $tunnel 203.0.113.7)" "one visitor isn't limited"
+listens=$(burst $tunnel 203.0.113.9 /api/listens --post-data=x)
+[ "$listens" -gt 300 ] || fail "counting listens has no limit of its own (refused: $listens of 400)"
+docker run --rm --network "${project}_edge" --ip $tunnel --entrypoint sh traefik:v3.7.17 -c '
+  head -c 30000 /dev/zero | tr "\0" x > /tmp/big
+  wget -S -qO /dev/null --post-file=/tmp/big --header "X-Forwarded-For: 203.0.113.10" http://traefik/api/listens 2>&1 | grep -q " 413 "' ||
+  fail "a huge message about a listen isn't refused"
 other=$(docker run --rm --network "${project}_edge" --ip $tunnel --entrypoint sh traefik:v3.7.17 -c \
   'wget -S -qO /dev/null --header "X-Forwarded-For: 203.0.113.8" http://traefik/api/songs 2>&1 | grep -c " 200 "' || true)
 [ "$other" = 1 ] || fail "another visitor pays for the first one"
