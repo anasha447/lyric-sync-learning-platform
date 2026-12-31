@@ -395,7 +395,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - Two words got the wrong one of the two cases (*zwischen Himmel und Erde*); for the other six it said Nominativ.
 - Without "thinking": 4 to 7 seconds and about 26 neurons per 30 lines. With it: no answer within 12,000 tokens, at 335 neurons.
 
-**Second test, difficult lines** (same day and model, 91 words in 88 of our own lines, mostly without commas):
+**Second test, difficult lines** (same day and model, 91 words in 86 of our own lines, mostly without commas):
 - 81 right, 9 wrong, once "not sure". With one more sentence in the question (a line can hold two sentences, a person spoken to is Nominativ) 82 were right and 8 wrong.
 - It noticed one of the two wrong cases our rules still give (*Ich wache auf die Vögel singen*) and missed the other (*ohne die Nacht, die mich hält*). Of 15 wrong cases that an earlier, looser version of the rules gave in these lines, it noticed 12.
 - Its own mistakes are nearly all persons spoken to (*Ich brauche dich, Baby*): 7 of the 8.
