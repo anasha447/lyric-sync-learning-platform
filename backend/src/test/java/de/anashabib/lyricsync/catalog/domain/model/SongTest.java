@@ -119,7 +119,7 @@ class SongTest {
             Song published = TestSongs.draft()
                     .submitForAnalysis(TestSongs.RUN)
                     .analysisSucceeded()
-                    .publish(NOW);
+                    .publish(NOW, List.of());
 
             assertThat(published.status()).isEqualTo(SongStatus.PUBLISHED);
             assertThat(published.publishedAt()).isEqualTo(NOW);
@@ -141,7 +141,7 @@ class SongTest {
         void aSongIsAnalysedAgainUntilItIsPublished() {
             assertThat(readyForReview().submitForAnalysis(TestSongs.RUN).status()).isEqualTo(SongStatus.PROCESSING);
 
-            Song published = readyForReview().publish(NOW);
+            Song published = readyForReview().publish(NOW, List.of());
             assertThatIllegalStateException().isThrownBy(() -> published.submitForAnalysis(TestSongs.RUN));
         }
 
@@ -166,7 +166,7 @@ class SongTest {
 
         @Test
         void unpublishingTakesTheSongBackToReview() {
-            Song unpublished = readyForReview().publish(NOW).unpublish();
+            Song unpublished = readyForReview().publish(NOW, List.of()).unpublish();
 
             assertThat(unpublished.status()).isEqualTo(SongStatus.READY_FOR_REVIEW);
             assertThat(unpublished.publishedAt()).isNull();
@@ -177,14 +177,21 @@ class SongTest {
             Song noLevel = withoutLevel(readyForReview());
 
             assertThatIllegalStateException()
-                    .isThrownBy(() -> noLevel.publish(NOW))
+                    .isThrownBy(() -> noLevel.publish(NOW, List.of()))
                     .withMessageContaining("level");
+        }
+
+        @Test
+        void publishingNeedsAMeaningForEveryWord() {
+            assertThatIllegalStateException()
+                    .isThrownBy(() -> readyForReview().publish(NOW, List.of("a", "b", "c", "d", "e", "f", "g")))
+                    .withMessageEndingWith(": a, b, c, d, e and 2 more");
         }
 
         @Test
         void aDraftCannotBePublishedBeforeItWasAnalysed() {
             assertThatIllegalStateException()
-                    .isThrownBy(() -> TestSongs.draft().publish(NOW))
+                    .isThrownBy(() -> TestSongs.draft().publish(NOW, List.of()))
                     .withMessageContaining("DRAFT");
         }
 

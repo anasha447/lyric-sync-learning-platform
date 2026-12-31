@@ -56,6 +56,19 @@ async function analysed(id, headers) {
   throw new Error("The test song wasn't analysed within a minute; is the nlp service running?");
 }
 
+/** This stack has no dictionary, and a song is only published once an admin has looked at such words. */
+async function markWordsWithoutMeaning(id, headers) {
+  const { lines } = await (await fetch(`${API}/api/admin/songs/${id}/tokens?status=UNMATCHED`, { headers })).json();
+  for (const { id: word } of lines.flatMap((line) => line.words)) {
+    const marked = await fetch(`${API}/api/admin/tokens/${word}`, {
+      method: "PATCH",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ withoutEntry: true }),
+    });
+    if (!marked.ok) throw new Error(`Marking a word failed: ${marked.status} ${await marked.text()}`);
+  }
+}
+
 let slug = sql(`SELECT slug FROM catalog.song WHERE title = '${TITLE}' AND status = 'PUBLISHED' LIMIT 1`);
 
 if (!slug) {
@@ -83,6 +96,7 @@ async function seed(headers) {
   if (response.status !== 201) throw new Error(`Ingesting the test song failed: ${response.status} ${await response.text()}`);
   const song = await response.json();
   await analysed(song.id, headers);
+  await markWordsWithoutMeaning(song.id, headers);
 
   const published = await fetch(`${API}/api/admin/songs/${song.id}/publish`, { method: "POST", headers });
   if (!published.ok) throw new Error(`Publishing the test song failed: ${published.status} ${await published.text()}`);

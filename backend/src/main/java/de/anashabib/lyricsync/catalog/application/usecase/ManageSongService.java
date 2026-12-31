@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.catalog.SongUnpublished;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
+import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.AnalysisRun;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -25,6 +27,7 @@ public class ManageSongService implements ManageSongUseCase {
 
     private final SongRepositoryPort songs;
     private final ArtistRepositoryPort artists;
+    private final TokenRepositoryPort tokens;
     private final ApplicationEventPublisher events;
 
     @Override
@@ -38,6 +41,11 @@ public class ManageSongService implements ManageSongUseCase {
     }
 
     @Override
+    public List<String> wordsWithoutMeaning(Song song) {
+        return tokens.unmatchedWords(song.id());
+    }
+
+    @Override
     @Transactional
     public Optional<Song> analyze(UUID id) {
         return change(id, song -> song.submitForAnalysis(AnalysisRun.startingAt(Instant.now())), AnalysisRequest::of);
@@ -46,7 +54,7 @@ public class ManageSongService implements ManageSongUseCase {
     @Override
     @Transactional
     public Optional<Song> publish(UUID id) {
-        return change(id, song -> song.publish(Instant.now()), song -> new SongPublished(song.id(), song.slug().value()));
+        return change(id, song -> song.publish(Instant.now(), tokens.unmatchedWords(id)), song -> new SongPublished(song.id(), song.slug().value()));
     }
 
     @Override

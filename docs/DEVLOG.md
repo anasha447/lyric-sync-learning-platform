@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — BE-6.3: Check words and their meanings
+
+- The admin sees every word of a song; words without a meaning are named in the song, for a warning after the upload
+- A word can be linked to another entry, here or in the whole song, or marked as a word that needs no meaning
+- Up to three of the entry's meanings can be chosen for a word in its line; saved words and review cards show them too
+- Decisions are kept apart from the tokens, by line and position, because every analysis writes the tokens again
+- A song with undecided words can't be published
+
+**Branch:** `feature/BE-6.3-check-words`
+
+---
+
 ## 2026-12-31 — BE-6.2: Admin song list, covers and corrections
 
 - `GET /api/admin/songs` lists every song with its status, failure reason, level and unmatched words

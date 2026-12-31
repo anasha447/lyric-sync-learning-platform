@@ -1,9 +1,12 @@
 package de.anashabib.lyricsync.catalog.adapter.out.dictionary;
 
+import de.anashabib.lyricsync.catalog.application.port.in.dto.EntryChoice;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
 import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
+import de.anashabib.lyricsync.dictionary.DictionarySearch;
+import de.anashabib.lyricsync.dictionary.DictionarySearch.FoundEntry;
 import de.anashabib.lyricsync.dictionary.LinkedWord;
 import de.anashabib.lyricsync.dictionary.WordLinker;
 import de.anashabib.lyricsync.dictionary.WordMeanings;
@@ -32,6 +35,7 @@ class DictionaryAdapter implements DictionaryPort {
 
     private final WordLinker dictionary;
     private final WordMeanings meanings;
+    private final DictionarySearch search;
 
     @Override
     public SongAnalysis link(SongAnalysis analysis) {
@@ -50,6 +54,20 @@ class DictionaryAdapter implements DictionaryPort {
         meanings.of(entryIds).forEach((id, word) -> entries.put(id, new Entry(word.partOfSpeech(), word.meanings(),
                 new KeyForms(word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect()))));
         return entries;
+    }
+
+    @Override
+    public List<EntryChoice> search(String spelling) {
+        return search.find(spelling).stream().map(DictionaryAdapter::choice).toList();
+    }
+
+    @Override
+    public Optional<EntryChoice> entry(UUID id, String spelling) {
+        return search.entry(id, spelling).map(DictionaryAdapter::choice);
+    }
+
+    private static EntryChoice choice(FoundEntry entry) {
+        return new EntryChoice(entry.id(), entry.lemma(), entry.partOfSpeech(), entry.gender(), entry.meanings());
     }
 
     private static List<Token> linkLine(List<Token> tokens, List<Optional<LinkedWord>> links) {

@@ -10,6 +10,8 @@ import java.util.UUID;
  * What the admin API returns for a song. A separate shape from the domain record, so the
  * domain can change without breaking clients, and values read the way requests write them
  * ({@code "written_permission"}, not {@code "WRITTEN_PERMISSION"}).
+ *
+ * @param wordsWithoutMeaning what the admin is warned about; filled once the analysis is done
  */
 public record SongResponse(
         UUID id,
@@ -28,6 +30,7 @@ public record SongResponse(
         String coverUrl,
         String coverNote,
         Long version,
+        List<String> wordsWithoutMeaning,
         List<Line> lines
 ) {
     public record Line(UUID id, int index, String text, int startMs, int endMs, boolean instrumental, String translation) {
@@ -37,7 +40,7 @@ public record SongResponse(
         }
     }
 
-    public static SongResponse from(Song song, String artist, String mediaBaseUrl) {
+    public static SongResponse from(Song song, String artist, List<String> wordsWithoutMeaning, String mediaBaseUrl) {
         return new SongResponse(
                 song.id(), song.slug().value(), song.title(), artist, song.languageCode(),
                 song.cefrLevel() == null ? null : song.cefrLevel().name(), song.durationMs(),
@@ -45,6 +48,6 @@ public record SongResponse(
                 mediaBaseUrl + "/" + song.audioKey().value(),
                 song.cover() == null ? null : mediaBaseUrl + "/" + song.cover().key().value(),
                 song.cover() == null ? null : song.cover().note(),
-                song.version(), song.lines().stream().map(Line::from).toList());
+                song.version(), wordsWithoutMeaning, song.lines().stream().map(Line::from).toList());
     }
 }

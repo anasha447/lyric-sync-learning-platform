@@ -22,7 +22,7 @@ class AdminSongAnswers {
     }
 
     SongResponse of(Song song) {
-        return SongResponse.from(song, songs.artistOf(song), mediaBaseUrl);
+        return SongResponse.from(song, songs.artistOf(song), songs.wordsWithoutMeaning(song), mediaBaseUrl);
     }
 
     /** The rules in Song decide what is allowed now; a refusal is a 409 with the reason. */

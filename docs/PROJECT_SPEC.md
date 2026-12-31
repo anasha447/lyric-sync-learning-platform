@@ -128,7 +128,8 @@ Nav badge "12 due" → /review
   → Submit → PROCESSING   (DRAFT until the analysis pipeline exists, BE-4.4)
   → pipeline (section 7.4): parse → NLP → dictionary linking → line translation
   → READY_FOR_REVIEW (or FAILED with the reason)
-  → /admin/songs/{id}/tokens: fix unmatched tokens, edit line translations
+  → a warning if words have no meaning, with their list
+  → /admin/songs/{id}/tokens: those words highlighted; link them or mark them as names, correct wrong links, choose the meanings that fit the line, edit line translations
   → Publish → PUBLISHED (visible in the library)
 ```
 
@@ -267,15 +268,16 @@ POST /api/admin/songs (multipart)
 | `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
 | `POST /api/admin/songs` | backend | ADMIN |
 | `GET /api/admin/songs?page=` | backend | ADMIN; every song, newest first, with status, failure reason, level and the number of unmatched words |
-| `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED; lines with their ids and translations |
+| `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED; `wordsWithoutMeaning`, to warn the admin after an upload; lines with their ids and translations |
 | `PATCH /api/admin/songs/{id}` | backend | ADMIN; title, artist, level, license and note; a missing field stays. The slug never changes |
 | `PUT /api/admin/songs/{id}/lyrics` | backend | ADMIN; a new `.lrc` file or text for a DRAFT, FAILED or READY_FOR_REVIEW song, which is then analysed again, 202. A line whose text stays keeps its translation |
 | `PATCH /api/admin/songs/{id}/lines/{lineId}` | backend | ADMIN; the line's translation. Kept when the song is analysed again |
 | `PUT`, `DELETE /api/admin/songs/{id}/cover` | backend | ADMIN; JPEG, PNG or WebP up to 2 MB, with an optional note |
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
-| `GET /api/admin/songs/{id}/tokens?status=UNMATCHED` | backend | ADMIN |
-| `PATCH /api/admin/tokens/{id}` | backend | ADMIN; fix the entry of a word |
-| `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level, and from BE-6.3 no unmatched tokens |
+| `GET /api/admin/songs/{id}/tokens?status=` | backend | ADMIN; every word of the song by line, with status, entry and shown meanings. `UNMATCHED` words need a decision |
+| `GET /api/admin/dictionary?word=` | backend | ADMIN; the entries a spelling can belong to, with all their meanings |
+| `PATCH /api/admin/tokens/{id}` | backend | ADMIN; `{ entryId, meanings, wholeSong }`, or `withoutEntry` for a name or a sound. Up to three meanings of the entry, in the order to show; they belong to the word in this line. Kept when the song is analysed again |
+| `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level and no unmatched words |
 
 The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress` and `/api/vocab` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
 
@@ -442,7 +444,7 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **Reliability** (done) | Caching, rate limits, circuit breakers, publishing, the fixes from the code review and the production setup ([plan](RELIABILITY_PLAN.md)) |
 | **5 · Accounts** (done) | identity-service, Google login, learner profile, guest merge, the login popup |
 | **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), reviews (BE-5.5), daily goal and the last 7 days (BE-5.8) |
-| **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5) |
+| **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), better meanings by themselves (BE-6.6), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5) |
 | **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
 | **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap (LRN-2) |
 | **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
