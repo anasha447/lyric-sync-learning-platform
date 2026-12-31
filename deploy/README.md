@@ -82,7 +82,7 @@ docker compose exec backup restore
 docker compose up -d --wait
 ```
 
-What was learned since the last backup, at most one day, is lost.
+What was learned since the last backup, at most one day, is lost. Accounts that were deleted since then are back: look for `was deleted by its owner` in the logs of the identity-service, if they still exist, and delete those accounts again.
 
 ## Memory
 

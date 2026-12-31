@@ -92,6 +92,17 @@ ok "a new account gets its learner, and the admin area opens only for an admin"
 new_learners() { sql "SELECT count(*) FROM learning.learner JOIN identity.account ON id = account_id"; }
 for _ in $(seq 20); do [ "$(new_learners)" = 1 ] && break; sleep 1; done
 [ "$(new_learners)" = 1 ] || fail "the new account has no learner"
+# somebody else signs up, takes their data along and deletes the account; wget can't send a DELETE
+[ "$(account signup https://lyricsync.test carl@example.com) $(signed_in /api/me/export)" = "201 200" ] || fail "a learner can't take their data along"
+goodbye="{\"password\": \"$learner_password\"}"
+deleted=$(printf 'DELETE /api/auth/account HTTP/1.1\r\nHost: localhost\r\nOrigin: https://lyricsync.test\r\nCookie: %s\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s' \
+  "$(grep -oi 'refresh_token=[^;]*' "$work/account")" "${#goodbye}" "$goodbye" | dc exec -T traefik nc -w 10 localhost 80 | awk '/HTTP\//{print $2; exit}')
+[ "$deleted" = 204 ] || fail "deleting an account answers '$deleted'"
+learners() { sql "SELECT count(*) FROM learning.learner"; }
+for _ in $(seq 20); do [ "$(learners)" = 1 ] && break; sleep 1; done
+[ "$(learners) $(signed_in /api/me/learner)" = "1 401" ] || fail "the learner outlives the account"
+ok "a learner can take their data along, and a deleted account takes the learner with it"
+[ "$(account login https://lyricsync.test anna@example.com)" = 200 ] || fail "deleting one account hurts another"
 as() { dc exec -T -e PGPASSWORD="$(grep "^$2=" "$work/env" | cut -d= -f2)" postgres psql -h localhost -U "$1" -d lyricsync -tAc "$3" 2>&1 || true; }
 [[ "$(as lyricsync_app APP_DB_PASSWORD "SELECT email FROM identity.account")" == *"permission denied"* ]] || fail "the backend can read the accounts"
 [[ "$(as lyricsync_identity IDENTITY_DB_PASSWORD "SELECT title FROM catalog.song")" == *"permission denied"* ]] || fail "the login service can read the songs"

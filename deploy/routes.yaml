@@ -13,7 +13,7 @@ http:
       middlewares: [per-visitor]
       service: identity
     passwords:
-      rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`) || PathPrefix(`/api/auth/password/`) || PathPrefix(`/api/auth/verify-email`) || Path(`/api/auth/google/link`)
+      rule: Path(`/api/auth/login`) || Path(`/api/auth/signup`) || PathPrefix(`/api/auth/password/`) || PathPrefix(`/api/auth/verify-email`) || Path(`/api/auth/google/link`) || (Method(`DELETE`) && Path(`/api/auth/account`))
       priority: 1000
       entryPoints: [web]
       middlewares: [per-visitor-passwords]
