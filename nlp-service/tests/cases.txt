@@ -1,0 +1,124 @@
+# Lines with the case of every noun, pronoun and article, for tests/test_cases.py.
+# {A …} Akkusativ, {D …} Dativ, {N …} Nominativ, {G …} Genitiv. Prepositions stay outside; "im" and "zum" too.
+# The answers were fixed before the first rule was written. Don't tune rules to these lines.
+# Written for this test in the style of pop songs; the last part is from folk songs and poems without copyright.
+
+{N Ich} lauf durch {A diese leeren Straßen}
+{N Ich} tanze mit {D dir} bis {N der Morgen} kommt
+Komm mit {D mir} ans {A Meer}
+{N Du} fehlst {D mir} {A jeden Tag} {A ein bisschen} mehr
+{N Ich} hab {A dich} im {D Regen} gesehen
+Für {A dich} geh {N ich} durch {A das Feuer}
+{N Wir} sitzen auf {D dem Dach} und zählen {A Sterne}
+{N Wir} klettern auf {A das Dach} und schreien
+{N Dein Name} steht an {D der Wand}
+{N Ich} schreib {A deinen Namen} an {A die Wand}
+{N Diese Stadt} gehört {D uns}
+{N Die Nacht} gehört nur {D dir} und {D mir}
+{N Das Leben} gibt {D uns} noch {A eine Chance}
+Gib {D mir} {A deine Hand}
+{N Ich} halte {A deine Hand}
+{N Meine Hand} sucht {A deine Hand}
+{N Die Zeit} heilt {A alle Wunden}
+{N Der Wind} trägt {A meine Lieder} zu {D dir}
+Ohne {A dich} ist {N die Welt} so leer
+Seit {D diesem Sommer} bin {N ich} frei
+Nach {D dem Regen} kommt {N die Sonne}
+{N Ich} warte auf {A den Zug}
+{N Wir} warten auf {A ein Zeichen}
+{N Ich} denke an {A die alten Zeiten}
+{N Ich} träum von {D den alten Zeiten}
+{N Ich} spiele mit {D den Kindern} im {D Hof}
+{N Der Mond} scheint auf {A die Häuser}
+Hinter {D den Häusern} liegt {N das Meer}
+{N Wir} fahren in {A den Süden}
+Tief in {D den Wäldern} singt {N ein Vogel}
+{N Du} bist {N der Grund} für {A mein Lachen}
+{N Du} bist {N die Sonne} in {D meinem Leben}
+{N Ich} bin nur {N ein Junge} mit {D einem Traum}
+{N Das} wird {N ein guter Tag}
+{N Ich} bleibe {N dein Freund}
+{N Ich} bin zu müde, um zu tanzen
+{N Wir} brauchen {A nichts}, um glücklich zu sein
+{N Wir} drehen {A uns} im {D Kreis}
+{N Ich} wünsch {D mir} {A einen Engel}
+{N Die Straße} führt {A uns} nach {D Hause}
+{N Wir} sehen {A uns} im {D Traum}
+{N Keiner} hilft {D uns}, wenn {N wir} fallen
+{N Ich} glaub {D dir} {A kein Wort}
+{N Ich} danke {D dir} für {A alles}
+Hör {D mir} zu, {N ich} erzähl {D dir} {A eine Geschichte}
+{N Sie} folgt {D dem Licht}
+{N Er} folgt {D ihr} durch {A die ganze Stadt}
+{N Ich} vertraue {D meinem Herzen}
+{N Das Kind} sieht {A die Mutter}
+{N Die Sonne} küsst {A das Meer}
+{A Den Himmel} seh {N ich} nur mit {D dir}
+{A Diesen Tag} vergess {N ich} nie
+{A Die Wahrheit} kennt nur {N der Wind}
+{A Das} hab {N ich} {D dir} nie gesagt
+{N Ich} fühl {A mich} wie {N ein König}
+{N Du} strahlst wie {N die Sterne}
+{N Ich} bin stärker als {N der Sturm}
+Lass {A die Musik} laut sein
+Lass {A uns} gehen
+Mach {A das Licht} aus
+Ruf {A mich} an, wenn {N du} {A mich} brauchst
+{N Der Klang} {G deiner Stimme} bleibt bei {D mir}
+Im {D Herzen} {G der Stadt} brennt {N ein Licht}
+Wegen {G des Regens} bleib {N ich} hier
+Zwischen {D den Zeilen} steht {N dein Name}
+Zwischen {D Himmel} und {D Erde}
+{N Ein Lied} für {A meine Freunde}
+{N Meine Freunde} stehen hinter {D mir}
+Stell {A dich} hinter {A mich}
+Über {D der Stadt} liegt {N der Schnee}
+{N Ein Flugzeug} fliegt über {A die Stadt}
+Unter {D einer Brücke} schlafen {N die Tauben}
+Vor {D der Tür} steht {N ein alter Koffer}
+{N Ich} leg {A meinen Kopf} auf {A deine Schulter}
+{N Mein Kopf} liegt auf {D deiner Schulter}
+{N Ich} geh am {D Abend} allein zum {D Fluss}
+Vom {D Fenster} aus seh {N ich} {A die Lichter}
+Zur {D Ruhe} komm {N ich} nie
+{N Wir} tanzen {A die ganze Nacht}
+{A Eine Nacht} noch, dann ist {N alles} vorbei
+{N Das Lied} gefällt {D den Leuten}
+{N Es} gibt {A keinen Weg} zurück
+{N Es} gibt {A Tage}, da will {N ich} nur schlafen
+{N Kein Mensch} kennt {A meinen Namen}
+{N Ihr} habt {A mich} nie verstanden
+{N Ich} zeig {D euch} {A die Welt}
+{N Alte Freunde}, {N neue Lieder}
+{N Ein Herz} aus {D Gold}
+Bei {D Nacht} sind {N alle Katzen} grau
+Gegen {A den Strom} schwimm {N ich} gern
+Um {A die Ecke} wohnt {N das Glück}
+{N Das Glück} liegt auf {D der Straße}
+Außer {D dir} hab {N ich} {A keinen}
+Aus {D deinen Augen} fällt {N eine Träne}
+{N Die Träume} {G meiner Kindheit} sind {N Schiffe} auf {D dem Meer}
+
+# Folk songs and poems
+Am {D Brunnen} vor {D dem Tore}, da steht {N ein Lindenbaum}
+{N Ich} träumt in {D seinem Schatten} so {A manchen süßen Traum}
+{N Ich} schnitt in {A seine Rinde} so {A manches liebe Wort}
+{N Ich} musst auch heute wandern vorbei in {D tiefer Nacht}
+{N Die kalten Winde} bliesen {D mir} grad ins {A Angesicht}
+{N Der Hut} flog {D mir} vom {D Kopfe}
+{N Der Mond} ist aufgegangen
+{N Die goldnen Sternlein} prangen am {D Himmel} hell und klar
+{N Der Wald} steht schwarz und schweiget
+{N Ich} weiß nicht, {A was} soll {N es} bedeuten
+{N Ein Märchen} aus {D alten Zeiten}
+{N Die Luft} ist kühl und {N es} dunkelt
+{N Die schönste Jungfrau} sitzet dort oben wunderbar
+{N Sie} kämmt {A ihr goldenes Haar}
+Hoch auf {D dem gelben Wagen} sitz {N ich} beim {D Schwager} vorn
+{N Es} war, als hätt {N der Himmel} {A die Erde} still geküsst
+{N Die Luft} ging durch {A die Felder}
+Und {N meine Seele} spannte weit {A ihre Flügel} aus
+Flog durch {A die stillen Lande}
+Leise zieht durch {A mein Gemüt} {N liebliches Geläute}
+Muss {N i} denn zum {D Städtele} hinaus
+{N Kein Feuer}, {N keine Kohle} kann brennen so heiß
