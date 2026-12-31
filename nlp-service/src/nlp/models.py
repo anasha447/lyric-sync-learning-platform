@@ -1,5 +1,6 @@
 """The service's contract, in the project's terms (GLOSSARY.md: Line, Token, Lemma)."""
 
+from enum import StrEnum
 from typing import Annotated
 from uuid import UUID
 
@@ -43,9 +44,36 @@ class Token(CamelModel):
     separable_lemma: str | None = None
 
 
+class Case(StrEnum):
+    AKKUSATIV = "AKKUSATIV"
+    DATIV = "DATIV"
+
+
+class CaseRule(StrEnum):
+    """What proves a case."""
+
+    FORM = "FORM"  # mich, dem
+    PREPOSITION = "PREPOSITION"  # durch, mit
+    JOINED_PREPOSITION = "JOINED_PREPOSITION"  # im, ins
+    TWO_WAY_PREPOSITION = "TWO_WAY_PREPOSITION"  # in die Stadt, in der Stadt
+    VERB = "VERB"  # gehören
+    OBJECT = "OBJECT"  # ich kenne die Stadt: "ich" is the subject, so the other one is the object
+
+
+class CaseGroup(CamelModel):
+    """Neighbouring words in a proven case, with their preposition: durch diese Straßen."""
+
+    case: Case
+    rule: CaseRule
+    first_token: int
+    last_token: int
+    decided_by: int  # the token that settles it: durch, dem, gehört
+
+
 class AnalyzedLine(CamelModel):
     index: int
     tokens: list[Token]
+    cases: list[CaseGroup] = []
 
 
 class AnalyzeResponse(CamelModel):
