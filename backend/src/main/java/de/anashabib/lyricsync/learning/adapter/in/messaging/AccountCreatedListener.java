@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.learning.adapter.in.messaging;
 
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.exception.AccountDeletedException;
 import de.anashabib.lyricsync.learning.config.LearningMessagingConfig;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -23,6 +24,10 @@ class AccountCreatedListener {
 
     @RabbitListener(queues = LearningMessagingConfig.ACCOUNT_CREATED)
     void created(AccountCreated message) {
-        learners.create(message.accountId());
+        try {
+            learners.create(message.accountId());
+        } catch (AccountDeletedException e) {
+            // it was deleted before this news arrived, so there is nothing left to do
+        }
     }
 }

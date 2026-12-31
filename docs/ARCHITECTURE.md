@@ -208,9 +208,9 @@ The dictionary import is its own process, so it can't reach the backend's memory
 - Google login ends in the same two cookies. Google is connected to an existing account only after its password ([ADR-0014](adr/0014-google-login-and-linking.md)).
 - A login lasts until 25 days pass without a visit. Using an old refresh token again ends that login, except in the first 30 seconds, because two tabs may renew at the same moment.
 - identity-service has its own schema and database user in the same PostgreSQL. Neither service can read the other's tables.
-- It creates the queue for `account.created` itself: RabbitMQ drops a message that no queue wants, and the backend may start later.
+- It creates the queues for `account.created` and `account.deleted` itself: RabbitMQ drops a message that no queue wants, and the backend may start later.
 - The backend validates tokens against identity's JWKS endpoint, checks the `ADMIN` role for admin routes, and never sees passwords. It keeps the public keys for a few minutes. If it can't get them, requests that need a login get a 503; songs stay open.
-- `AccountCreated` creates the learner. The browser can be faster than that message, so the first request of a new account creates the learner too. `AccountDeleted` removes all learner data ([ADR-0009](adr/0009-account-and-learner.md)).
+- `AccountCreated` creates the learner. The browser can be faster than that message, so the first request of a new account creates the learner too. `AccountDeleted` removes all learner data ([ADR-0009](adr/0009-account-and-learner.md)). An access token outlives its account by up to 15 minutes, and messages can arrive in the wrong order, so the id stays in `learning.deleted_account` for 30 days: no request and no message creates that learner again.
 
 ## 8. Deployment
 

@@ -1,0 +1,24 @@
+package de.anashabib.lyricsync.learning.application.port.out.dto;
+
+import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Answer;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** Everything a learner did, with ids only: names and titles belong to other modules. */
+public record StoredActivity(List<FinishedSong> finishedSongs, List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews) {
+
+    public record FinishedSong(UUID songId, Instant firstTime) {
+    }
+
+    public record Word(UUID id, UUID entryId, Instant savedAt, List<Heard> heardIn) {
+    }
+
+    public record Heard(UUID songId, UUID lineId, Instant savedAt) {
+    }
+
+    public record Review(UUID entryId, int knownInARow, LocalDate nextOn, UUID songId, Instant createdAt, Instant removedAt, List<Answer> answers) {
+    }
+}

@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-31 — BE-6.4: Data export and account deletion
+
+- `GET /api/me/export`: one JSON file with the account, settings, finished songs, saved words and reviews. The backend gets the account's part from the identity-service with the learner's own token; without an answer there is no file
+- `DELETE /api/auth/account`: with the password, or after a Google login in the last 10 minutes; wrong passwords are slowed down like at the login
+- `AccountDeleted` through the outbox and RabbitMQ; the backend deletes the learner with everything
+- The deleted id is kept for 30 days, so that a token that is still valid, or a late message, can't bring the learner back
+- A test fails when a new learner table isn't in the export
+- Planned: an AI check of the lyrics (BE-6.7) and a second opinion on cases (BE-6.5)
+
+**Branch:** `feature/BE-6.4-export-and-deletion`
+
+---
+
 ## 2026-12-31 — STAT-2: Statistics for the admin
 
 - Listens per song: today, the last 30 days and in total, sortable, with the share that reached the end; a song without a listen shows 0

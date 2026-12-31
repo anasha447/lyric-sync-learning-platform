@@ -34,7 +34,7 @@ class LoginStoreAdapter implements LoginStore {
     public Optional<Found> findAndLock(String refreshToken) {
         // both rows: a second tab waits here, and then sees what the first one has changed
         return jdbc.sql("""
-                        SELECT l.id, l.account_id, l.keep_signed_in, l.expires_at, t.replaced_at
+                        SELECT l.id, l.account_id, l.keep_signed_in, l.created_at, l.expires_at, t.replaced_at
                         FROM identity.refresh_token t JOIN identity.login l ON l.id = t.login_id
                         WHERE t.token_hash = ? FOR UPDATE
                         """)
@@ -43,7 +43,7 @@ class LoginStoreAdapter implements LoginStore {
                     Timestamp replacedAt = row.getTimestamp("replaced_at");
                     return new Found(
                             new Login(row.getObject("id", UUID.class), row.getObject("account_id", UUID.class),
-                                    row.getBoolean("keep_signed_in"), row.getTimestamp("expires_at").toInstant()),
+                                    row.getBoolean("keep_signed_in"), row.getTimestamp("created_at").toInstant(), row.getTimestamp("expires_at").toInstant()),
                             replacedAt == null ? null : replacedAt.toInstant());
                 })
                 .optional();

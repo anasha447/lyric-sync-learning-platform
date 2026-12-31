@@ -7,7 +7,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Every song, also those learners can't see, so only for the admin area. Part of the catalog module's public API. */
+/**
+ * Every song, also those learners can't see. So only for the admin area, and for what learners have heard themselves.
+ * Part of the catalog module's public API.
+ */
 public interface AllSongs {
 
     List<Title> titles();
