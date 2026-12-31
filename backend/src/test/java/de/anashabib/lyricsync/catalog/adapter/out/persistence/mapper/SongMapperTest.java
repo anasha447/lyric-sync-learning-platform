@@ -30,7 +30,7 @@ class SongMapperTest {
     @Test
     void roundTripsLifecycleFields() {
         Song published = TestSongs.draft().submitForAnalysis(TestSongs.RUN).analysisSucceeded()
-                .publish(Instant.parse("2026-11-22T10:00:00Z"));
+                .publish(Instant.parse("2026-11-22T10:00:00Z"), List.of());
 
         Song result = mapper.toDomain(mapper.toEntity(published));
 

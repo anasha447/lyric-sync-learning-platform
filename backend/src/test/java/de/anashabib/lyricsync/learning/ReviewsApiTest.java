@@ -107,6 +107,18 @@ class ReviewsApiTest {
     }
 
     @Test
+    void aMeaningChosenForTheLineIsOnTheCardAndInTheVocabulary() throws Exception {
+        jdbc.update("UPDATE catalog.token SET meanings = ARRAY['fits here'] WHERE id = ?", lost);
+        save(anna, lost);
+        save(anna, tokenOf("w7"));
+
+        due(anna).andExpect(jsonPath("$.cards[?(@.lemma == 'lost')].meanings[*]").value("fits here"))
+                .andExpect(jsonPath("$.cards[?(@.lemma == 'w7')].meanings[*]").value("meaning"));
+        mockMvc.perform(get("/api/vocab").with(as(anna, "MEMBER")))
+                .andExpect(jsonPath("$[?(@.lemma == 'lost')].meanings[*]").value("fits here"));
+    }
+
+    @Test
     void oneSavedWordGetsFourMore() throws Exception {
         save(anna, lost);
         finish(anna, song);

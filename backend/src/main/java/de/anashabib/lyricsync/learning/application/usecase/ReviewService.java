@@ -86,7 +86,8 @@ class ReviewService implements ReviewsUseCase {
         Clip clip = clips.get(card.lineFrom(card.lineIds().stream().filter(clips::containsKey).toList()));
         List<Place> places = clip.words().stream().filter(place -> place.entryId().equals(card.entryId()))
                 .map(place -> new Place(place.start(), place.end())).toList();
-        return new Card(card.id(), word.lemma(), word.partOfSpeech(), word.gender(), word.meanings(),
+        return new Card(card.id(), word.lemma(), word.partOfSpeech(), word.gender(),
+                clip.line().meaningsOf(card.entryId(), word.meanings()),
                 word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect(),
                 card.saved(), card.progress().daysIfKnown(),
                 new Line(clip.line().songSlug(), clip.line().songTitle(), clip.line().text(), clip.line().translation(),

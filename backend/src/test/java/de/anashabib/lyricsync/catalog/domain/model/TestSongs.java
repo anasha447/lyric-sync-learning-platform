@@ -35,7 +35,7 @@ public final class TestSongs {
 
     /** A song the library shows: analysed and published. */
     public static Song published(UUID artistId, String title, CefrLevel level) {
-        return readyForReview(artistId, title, level).publish(Instant.parse("2026-11-22T10:00:00Z"));
+        return readyForReview(artistId, title, level).publish(Instant.parse("2026-11-22T10:00:00Z"), List.of());
     }
 
     public static Song readyForReview(UUID artistId, String title, CefrLevel level) {

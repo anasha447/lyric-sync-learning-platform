@@ -3,6 +3,7 @@ package de.anashabib.lyricsync;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.CheckWordsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
@@ -68,6 +69,7 @@ class WebSecurityTest {
     @MockitoBean IngestSongUseCase ingest;
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean EditSongUseCase edit;
+    @MockitoBean CheckWordsUseCase words;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;

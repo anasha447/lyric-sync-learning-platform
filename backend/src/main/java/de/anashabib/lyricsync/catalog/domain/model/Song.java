@@ -99,11 +99,16 @@ public record Song(
         return run != null && run.id().equals(runId);
     }
 
-    /** Sprint 6 adds the second rule from the spec: no unmatched tokens. */
-    public Song publish(Instant now) {
+    /** @param wordsWithoutMeaning words that an admin still has to link, or mark as words without a meaning */
+    public Song publish(Instant now, List<String> wordsWithoutMeaning) {
         requireStatus(SongStatus.READY_FOR_REVIEW);
         if (cefrLevel == null) {
             throw new IllegalStateException("Set a level before publishing");
+        }
+        if (!wordsWithoutMeaning.isEmpty()) {
+            throw new IllegalStateException("Check the words without a meaning before publishing: "
+                    + String.join(", ", wordsWithoutMeaning.subList(0, Math.min(5, wordsWithoutMeaning.size())))
+                    + (wordsWithoutMeaning.size() > 5 ? " and " + (wordsWithoutMeaning.size() - 5) + " more" : ""));
         }
         return withStatus(SongStatus.PUBLISHED, null, null, now);
     }

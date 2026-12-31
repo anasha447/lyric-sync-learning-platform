@@ -42,6 +42,7 @@ class PublishedLinesAdapter implements PublishedLines {
 
     @Override
     public Map<UUID, Line> of(Collection<UUID> lineIds) {
+        Map<UUID, Map<UUID, List<String>>> chosen = chosenMeanings(lineIds);
         Map<UUID, Line> lines = new HashMap<>();
         jdbc.query("""
                 SELECT l.id, s.slug, s.title, l.raw_text, l.contextual_translation
@@ -51,7 +52,7 @@ class PublishedLinesAdapter implements PublishedLines {
                 """,
                 statement -> setIds(statement, lineIds),
                 row -> {
-                    lines.put(row.getObject("id", UUID.class), line(row));
+                    lines.put(row.getObject("id", UUID.class), line(row, chosen));
                 });
         return lines;
     }
@@ -69,6 +70,7 @@ class PublishedLinesAdapter implements PublishedLines {
                     words.computeIfAbsent(row.getObject("line_id", UUID.class), line -> new ArrayList<>())
                             .add(new MarkedWord(row.getObject("dictionary_entry_id", UUID.class), row.getInt("char_start"), row.getInt("char_end")));
                 });
+        Map<UUID, Map<UUID, List<String>>> chosen = chosenMeanings(lineIds);
         Map<UUID, Clip> clips = new HashMap<>();
         jdbc.query("""
                 SELECT l.id, s.slug, s.title, l.raw_text, l.contextual_translation, s.audio_key, l.start_ms, l.end_ms
@@ -78,7 +80,7 @@ class PublishedLinesAdapter implements PublishedLines {
                 """, statement -> setIds(statement, lineIds),
                 row -> {
                     UUID id = row.getObject("id", UUID.class);
-                    clips.put(id, new Clip(line(row), audioBaseUrl + "/" + row.getString("audio_key"),
+                    clips.put(id, new Clip(line(row, chosen), audioBaseUrl + "/" + row.getString("audio_key"),
                             row.getInt("start_ms"), row.getInt("end_ms"), words.getOrDefault(id, List.of())));
                 });
         return clips;
@@ -97,8 +99,24 @@ class PublishedLinesAdapter implements PublishedLines {
                 row.getObject("line_id", UUID.class), row.getString("part_of_speech")), songId);
     }
 
-    private static Line line(ResultSet row) throws SQLException {
-        return new Line(row.getString("slug"), row.getString("title"), row.getString("raw_text"), row.getString("contextual_translation"));
+    private Map<UUID, Map<UUID, List<String>>> chosenMeanings(Collection<UUID> lineIds) {
+        Map<UUID, Map<UUID, List<String>>> chosen = new HashMap<>();
+        jdbc.query("""
+                SELECT line_id, dictionary_entry_id, meanings
+                FROM catalog.token
+                WHERE line_id = ANY (?) AND meanings IS NOT NULL
+                ORDER BY line_id, token_index
+                """, statement -> setIds(statement, lineIds),
+                row -> {
+                    chosen.computeIfAbsent(row.getObject("line_id", UUID.class), line -> new HashMap<>())
+                            .putIfAbsent(row.getObject("dictionary_entry_id", UUID.class), List.of((String[]) row.getArray("meanings").getArray()));
+                });
+        return chosen;
+    }
+
+    private static Line line(ResultSet row, Map<UUID, Map<UUID, List<String>>> chosen) throws SQLException {
+        return new Line(row.getString("slug"), row.getString("title"), row.getString("raw_text"), row.getString("contextual_translation"),
+                chosen.getOrDefault(row.getObject("id", UUID.class), Map.of()));
     }
 
     private static void setIds(PreparedStatement statement, Collection<UUID> ids) throws SQLException {

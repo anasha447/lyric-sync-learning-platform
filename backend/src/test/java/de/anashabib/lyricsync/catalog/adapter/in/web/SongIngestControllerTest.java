@@ -88,7 +88,7 @@ class SongIngestControllerTest {
     @Test
     void publishesAndUnpublishesASong() throws Exception {
         Song ready = TestSongs.saved(TestSongs.readyForReview(UUID.randomUUID(), "Hänschen klein", CefrLevel.A1));
-        when(manageSong.publish(ready.id())).thenReturn(Optional.of(ready.publish(Instant.now())));
+        when(manageSong.publish(ready.id())).thenReturn(Optional.of(ready.publish(Instant.now(), List.of())));
         when(manageSong.unpublish(ready.id())).thenReturn(Optional.of(ready));
 
         mockMvc.perform(post("/api/admin/songs/" + ready.id() + "/publish"))

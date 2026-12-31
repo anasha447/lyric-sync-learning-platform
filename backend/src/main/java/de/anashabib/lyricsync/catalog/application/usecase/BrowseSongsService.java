@@ -73,6 +73,7 @@ public class BrowseSongsService implements BrowseSongsUseCase {
     private static PublishedToken published(StoredToken word, Map<UUID, Entry> entries) {
         UUID entryId = word.token().dictionaryEntryId();
         Entry entry = entryId == null ? UNMATCHED : entries.getOrDefault(entryId, UNMATCHED);
-        return new PublishedToken(word.id(), word.partnerId(), word.token(), entry.partOfSpeech(), entry.meanings(), entry.forms());
+        return new PublishedToken(word.id(), word.partnerId(), word.token(), entry.partOfSpeech(),
+                word.meaningsOr(entry.meanings()), entry.forms());
     }
 }

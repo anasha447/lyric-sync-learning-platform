@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -84,10 +85,11 @@ class SavedWordsService implements SavedWordsUseCase {
     }
 
     private static SavedWordDetails details(SavedWord saved, Word word, Map<UUID, Line> visible) {
-        HeardIn heardIn = saved.lineIds().stream().map(visible::get).filter(Objects::nonNull).findFirst()
-                .map(line -> new HeardIn(line.songSlug(), line.songTitle(), line.text(), line.translation()))
+        Optional<Line> heard = saved.lineIds().stream().map(visible::get).filter(Objects::nonNull).findFirst();
+        HeardIn heardIn = heard.map(line -> new HeardIn(line.songSlug(), line.songTitle(), line.text(), line.translation()))
                 .orElse(null);
-        return new SavedWordDetails(saved.id(), word.lemma(), word.partOfSpeech(), word.gender(), word.meanings(),
+        return new SavedWordDetails(saved.id(), word.lemma(), word.partOfSpeech(), word.gender(),
+                heard.map(line -> line.meaningsOf(saved.entryId(), word.meanings())).orElse(word.meanings()),
                 word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect(),
                 saved.lineIds().size(), saved.savedAt(), heardIn);
     }

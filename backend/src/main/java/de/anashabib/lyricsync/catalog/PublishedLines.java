@@ -25,8 +25,16 @@ public interface PublishedLines {
     record WordPlace(UUID songId, UUID lineId, UUID entryId) {
     }
 
-    /** @param translation null if there is none */
-    record Line(String songSlug, String songTitle, String text, String translation) {
+    /**
+     * @param translation null if there is none
+     * @param meanings    by dictionary entry, what an admin chose for the words of this line. Every other word means what the
+     *                    dictionary says first
+     */
+    record Line(String songSlug, String songTitle, String text, String translation, Map<UUID, List<String>> meanings) {
+
+        public List<String> meaningsOf(UUID entryId, List<String> fromDictionary) {
+            return meanings.getOrDefault(entryId, fromDictionary);
+        }
     }
 
     record Clip(Line line, String audioUrl, int startMs, int endMs, List<MarkedWord> words) {
