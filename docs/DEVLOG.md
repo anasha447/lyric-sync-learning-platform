@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-31 — BE-6.7: An AI marks misheard lyrics
+
+- After an upload, the AI reads the whole song and marks places that may be misheard. The song waits as a DRAFT until the admin has decided; without marks it goes on by itself
+- One decision per mark: take a suggestion, type the words or the whole line, or ignore it. All corrections go into the lyrics together, with one analysis and before the translation
+- Test on one song with known mistakes: 9 of 11 found, 4 with the right words. It can't hear, so nothing is accepted automatically
+- Asking for similar sounding words, with a fixed JSON form, was better than the first question. Three other models weren't better and cost more (PROJECT_SPEC 7.10)
+
+**Branch:** `feature/BE-6.7-lyrics-check`
+
+---
+
 ## 2026-12-31 — BE-6.5: An AI as second opinion
 
 - When a song is analysed, an AI on Cloudflare names the case of every group the rules proved, without seeing our answer. It decides nothing (ADR-0016)

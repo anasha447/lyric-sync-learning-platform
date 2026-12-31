@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog;
 
+import org.springframework.test.web.servlet.ResultActions;
 import de.anashabib.lyricsync.TestLogin;
 import de.anashabib.lyricsync.TestcontainersConfiguration;
 import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
@@ -39,6 +40,7 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -154,6 +156,42 @@ class IngestionPipelineTest {
                 .andExpect(jsonPath("$.lines[0].groups[0].text").value("rufe"))
                 .andExpect(jsonPath("$.lines[0].groups[0].decidedBy").value("anrufen"))
                 .andExpect(jsonPath("$.lines[0].groups[0].secondOpinion").value("AKKUSATIV"));
+    }
+
+    @Test
+    void aSongWithMarkedLyricsWaitsForTheAdmin() throws Exception {
+        deepl.marksInLyrics("""
+                [{"line": 1, "wrong": "rufe", "reason": "why", "suggestions": ["rufen"]}]""");
+        UUID song = upload("Verhört");
+        await().atMost(PATIENCE).untilAsserted(() -> lyricsCheck(song).andExpect(jsonPath("$.state").value("DONE")));
+        String check = lyricsCheck(song).andExpect(jsonPath("$.open").value(1)).andReturn().getResponse().getContentAsString();
+        assertThat(statusOf(song)).isEqualTo("DRAFT");
+        assertThat(rabbit.receive(TO_NLP, 500)).as("not sent yet").isNull();
+        assertThat(deepl.translateRequests()).isZero();
+
+        mockMvc.perform(put("/api/admin/lyrics-marks/" + json.readTree(check).at("/marks/0/id").asString() + "/decision")
+                .contentType("application/json").content("{\"decision\": \"ACCEPTED\", \"correction\": \"rief\"}")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/admin/songs/" + song + "/analyze")).andExpect(status().isAccepted());
+
+        assertThat(receive(song).at("/lines/0/text").asString()).isEqualTo("Ich rief dich an");
+    }
+
+    @Test
+    void withoutTheAiTheAdminRepeatsTheCheckOrGoesOn() throws Exception {
+        deepl.lyricsCheckFails();
+        UUID song = upload("Ohne KI");
+        await().atMost(PATIENCE).untilAsserted(() -> lyricsCheck(song).andExpect(jsonPath("$.state").value("UNAVAILABLE")));
+        assertThat(statusOf(song)).isEqualTo("DRAFT");
+
+        deepl.reset();
+        mockMvc.perform(post("/api/admin/songs/" + song + "/lyrics-check")).andExpect(status().isAccepted());
+
+        receive(song); // nothing marked, so it went on by itself
+        assertThat(statusOf(song)).isEqualTo("PROCESSING");
+    }
+
+    private ResultActions lyricsCheck(UUID song) throws Exception {
+        return mockMvc.perform(get("/api/admin/songs/" + song + "/lyrics-check"));
     }
 
     @Test
@@ -326,7 +364,7 @@ class IngestionPipelineTest {
                         .param("licenseNote", "Public domain, Wikisource")
                         .param("durationMs", "60000"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PROCESSING"))
+                .andExpect(jsonPath("$.status").value("DRAFT")) // until the AI has read the lyrics
                 .andReturn().getResponse().getContentAsString();
         return UUID.fromString(json.readTree(body).get("id").asString());
     }

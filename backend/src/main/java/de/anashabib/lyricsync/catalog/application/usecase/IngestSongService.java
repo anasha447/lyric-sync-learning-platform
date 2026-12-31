@@ -35,6 +35,7 @@ public class IngestSongService implements IngestSongUseCase {
     private final SongRepositoryPort songRepositoryPort;
     private final TransactionOperations transaction; // a TransactionTemplate in the running app
     private final ApplicationEventPublisher events;
+    private final LyricsCheckService lyricsCheck;
 
     @Override
     public IngestResult ingest(IngestSongCommand command) {
@@ -65,8 +66,13 @@ public class IngestSongService implements IngestSongUseCase {
                 Song song = Song.draft(
                         uniqueSlugFor(command.title()), command.title().strip(), artistId, level,
                         command.durationMs(), licenseType, command.licenseNote().strip(), audioKey,
-                        lines).submitForAnalysis(AnalysisRun.startingAt(Instant.now()));
-                Song stored = songRepositoryPort.save(song);
+                        lines);
+                if (lyricsCheck.isSetUp()) { // the analysis starts when the lyrics are checked
+                    Song draft = songRepositoryPort.save(song);
+                    lyricsCheck.startFor(draft);
+                    return draft;
+                }
+                Song stored = songRepositoryPort.save(song.submitForAnalysis(AnalysisRun.startingAt(Instant.now())));
                 // stored in the outbox by this same transaction: no song without its message, and no message without its song
                 events.publishEvent(AnalysisRequest.of(stored));
                 return stored;

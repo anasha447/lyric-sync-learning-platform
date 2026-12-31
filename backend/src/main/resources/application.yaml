@@ -93,7 +93,7 @@ app:
       zone-id: ${CLOUDFLARE_ZONE_ID:}
       purge-token: ${CLOUDFLARE_PURGE_TOKEN:}      # may only do "Cache Purge", for this zone
   ai:
-    cloudflare: # a second opinion on Akkusativ and Dativ; both empty: the admin decides without one
+    cloudflare: # checks lyrics, and gives a second opinion on Akkusativ and Dativ; both empty: neither
       base-url: https://api.cloudflare.com
       account-id: ${CLOUDFLARE_ACCOUNT_ID:}
       token: ${CLOUDFLARE_AI_TOKEN:}               # may only do "Workers AI"

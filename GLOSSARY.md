@@ -37,6 +37,13 @@ Where a song is in its lifecycle: Draft, Processing, Ready for review, Published
 **Draft**:
 A song that is stored but not yet sent for analysis.
 
+**Lyrics check**:
+An AI's reading of a song's lyrics, before the song is analysed.
+
+**Mark**:
+A place in the lyrics that may be misheard. It stays open until the admin accepts a correction or ignores it.
+_Avoid_: Error, suggestion (a suggestion is one possible correction of a mark)
+
 **Ready for review**:
 A song whose analysis finished and which waits for an admin to resolve unmatched tokens.
 

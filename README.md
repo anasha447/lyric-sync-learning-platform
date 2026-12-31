@@ -126,9 +126,9 @@ In [Swagger](http://localhost/swagger-ui.html), all under `/api/admin/songs`:
 
 Put a [DeepL API Free](https://www.deepl.com/pro-api) key into `.env` as `DEEPL_API_KEY` and restart the backend. Without a key, songs are analysed but get no English lines; `POST /api/admin/songs/{id}/analyze` adds them later, until the song is published.
 
-**Second opinion on Akkusativ and Dativ (optional)**
+**AI check of the lyrics and of Akkusativ and Dativ (optional)**
 
-Put your Cloudflare account id and an API token that may only do "Workers AI" into `.env` as `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`, and restart the backend. The free plan is enough. Without them, the admin checks the cases without an AI.
+Put your Cloudflare account id and an API token that may only do "Workers AI" into `.env` as `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN`, and restart the backend. The free plan is enough. With them, a new song waits as a DRAFT while the AI reads its lyrics; if it marks something, decide about it and call `POST /api/admin/songs/{id}/analyze`. Without them, songs are analysed right away.
 
 ## Credits
 

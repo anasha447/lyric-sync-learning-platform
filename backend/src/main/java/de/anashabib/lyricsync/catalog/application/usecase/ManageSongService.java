@@ -29,6 +29,7 @@ public class ManageSongService implements ManageSongUseCase {
     private final ArtistRepositoryPort artists;
     private final TokenRepositoryPort tokens;
     private final ApplicationEventPublisher events;
+    private final LyricsCheckService lyricsCheck;
 
     @Override
     public Optional<Song> find(UUID id) {
@@ -48,13 +49,18 @@ public class ManageSongService implements ManageSongUseCase {
     @Override
     @Transactional
     public Optional<Song> analyze(UUID id) {
-        return change(id, song -> song.submitForAnalysis(AnalysisRun.startingAt(Instant.now())), AnalysisRequest::of);
+        return change(id, song -> lyricsCheck.corrected(song.submitForAnalysis(AnalysisRun.startingAt(Instant.now()))), AnalysisRequest::of);
     }
 
     @Override
     @Transactional
     public Optional<Song> publish(UUID id) {
-        return change(id, song -> song.publish(Instant.now(), tokens.unmatchedWords(id)), song -> new SongPublished(song.id(), song.slug().value()));
+        return change(id, song -> {
+            if (lyricsCheck.hasWaitingCorrections(song)) {
+                throw new IllegalStateException("Analyse the song again: accepted corrections aren't in the lyrics yet");
+            }
+            return song.publish(Instant.now(), tokens.unmatchedWords(id));
+        }, song -> new SongPublished(song.id(), song.slug().value()));
     }
 
     @Override

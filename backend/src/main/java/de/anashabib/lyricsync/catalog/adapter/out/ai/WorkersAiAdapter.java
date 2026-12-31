@@ -2,28 +2,18 @@ package de.anashabib.lyricsync.catalog.adapter.out.ai;
 
 import de.anashabib.lyricsync.catalog.application.port.out.SecondOpinionPort;
 import de.anashabib.lyricsync.catalog.domain.model.enums.SecondOpinion;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
-import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * A language model on Cloudflare Workers AI. On the free plan calls fail when the day's share is used up; they
- * never cost money. The question is the one we measured (PROJECT_SPEC 7.10): change it only with a new measurement.
- */
+/** The question is asked without our answer, so the AI can't only repeat it. */
 @Slf4j
 @RequiredArgsConstructor
 class WorkersAiAdapter implements SecondOpinionPort {
@@ -46,11 +36,7 @@ class WorkersAiAdapter implements SecondOpinionPort {
             Song lines often leave out commas, so one line can hold two sentences. Find every verb and its own subject first. A person who is only spoken to is N.
             Answer only with one JSON object that has every number as a key and one of "N", "A", "D", "G", "?" as its value.""";
 
-    private final RestClient cloudflare;
-    private final String accountId;
-    private final String model;
-    private final CircuitBreaker breaker;
-    private final JsonMapper json = new JsonMapper();
+    private final WorkersAiClient ai;
 
     @Override
     public List<List<SecondOpinion>> ask(List<Line> lines) {
@@ -97,46 +83,20 @@ class WorkersAiAdapter implements SecondOpinionPort {
     }
 
     private Map<Integer, SecondOpinion> send(List<String> lines) {
-        // no "thinking": it used 13 times as much and ran into the limit before it answered
-        var request = new Request(List.of(new Message("system", TASK), new Message("user", String.join("\n", lines))),
-                0, 2000, Map.of("enable_thinking", false));
-        Map<Integer, SecondOpinion> answers = read(call(request));
-        return answers.isEmpty() ? read(call(request)) : answers; // unreadable: once more, then it stays open
+        String text = String.join("\n", lines);
+        Map<Integer, SecondOpinion> answers = read(text);
+        return answers.isEmpty() ? read(text) : answers; // unreadable: once more, then it stays open
     }
 
-    private JsonNode call(Request request) {
-        return breaker.executeSupplier(() -> cloudflare.post().uri("/client/v4/accounts/" + accountId + "/ai/run/" + model)
-                .contentType(MediaType.APPLICATION_JSON).body(request).retrieve().body(JsonNode.class));
-    }
-
-    /** The model may wrap its JSON in other text. What isn't a number with a known letter is left out. */
-    private Map<Integer, SecondOpinion> read(JsonNode response) {
-        String text = response == null ? "" : response.at("/result/choices/0/message/content").asString("");
+    /** What isn't a number with a known letter is left out. */
+    private Map<Integer, SecondOpinion> read(String text) {
         Map<Integer, SecondOpinion> answers = new HashMap<>();
-        try {
-            JsonNode object = json.readTree(text.substring(Math.max(text.indexOf('{'), 0), text.lastIndexOf('}') + 1));
-            object.properties().forEach(entry -> {
-                SecondOpinion opinion = LETTERS.get(entry.getValue().asString(""));
-                if (opinion != null && entry.getKey().matches("\\d{1,5}")) {
-                    answers.put(Integer.valueOf(entry.getKey()), opinion);
-                }
-            });
-        } catch (JacksonException | IndexOutOfBoundsException e) {
-            log.warn("The AI's answer about cases isn't readable");
-        }
+        ai.ask(TASK, text, 2000, null).ifPresent(object -> object.properties().forEach(entry -> {
+            SecondOpinion opinion = LETTERS.get(entry.getValue().asString(""));
+            if (opinion != null && entry.getKey().matches("\\d{1,5}")) {
+                answers.put(Integer.valueOf(entry.getKey()), opinion);
+            }
+        }));
         return answers;
-    }
-
-    static boolean isOutage(Throwable problem) {
-        return problem instanceof RestClientResponseException answer
-                ? answer.getStatusCode().is5xxServerError() || answer.getStatusCode().value() == 429
-                : problem instanceof RestClientException;
-    }
-
-    private record Request(List<Message> messages, int temperature, @JsonProperty("max_completion_tokens") int maxTokens,
-                           @JsonProperty("chat_template_kwargs") Map<String, Boolean> template) {
-    }
-
-    private record Message(String role, String content) {
     }
 }
