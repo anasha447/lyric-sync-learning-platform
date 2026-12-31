@@ -57,16 +57,22 @@ class LearnerStoreAdapter implements LearnerStore {
     }
 
     @Override
-    public void addCompletions(UUID accountId, Collection<UUID> songIds, Instant now) {
-        jdbc.sql("""
+    public Set<UUID> addCompletions(UUID accountId, Collection<UUID> songIds, Instant now) {
+        return jdbc.sql("""
                         INSERT INTO learning.song_completion (learner_id, song_id, completed_at)
                         SELECT :learner, song_id, :now FROM unnest(CAST(:songs AS uuid[])) AS song_id
                         ON CONFLICT (learner_id, song_id) DO NOTHING
+                        RETURNING song_id
                         """)
                 .param("learner", accountId)
                 .param("now", Timestamp.from(now))
                 .param("songs", songIds.stream().map(UUID::toString).toArray(String[]::new))
-                .update();
+                .query(UUID.class).set();
+    }
+
+    @Override
+    public Set<UUID> completedSongs(UUID accountId) {
+        return jdbc.sql("SELECT song_id FROM learning.song_completion WHERE learner_id = ?").param(accountId).query(UUID.class).set();
     }
 
     private static JdbcClient.StatementSpec values(JdbcClient.StatementSpec statement, Learner learner) {

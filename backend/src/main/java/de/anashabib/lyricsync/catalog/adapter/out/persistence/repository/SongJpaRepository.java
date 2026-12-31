@@ -24,6 +24,12 @@ public interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
     @Query("select s.id from SongEntity s where s.id in :ids and s.status = :status")
     Set<UUID> findIdsAmong(@Param("ids") Collection<UUID> ids, @Param("status") SongStatus status);
 
+    @Query("select s.id, s.cefrLevel from SongEntity s where s.id in :ids and s.status = :status")
+    List<Object[]> findLevelsAmong(@Param("ids") Collection<UUID> ids, @Param("status") SongStatus status);
+
+    @Query("select s.cefrLevel, count(s) from SongEntity s where s.status = :status group by s.cefrLevel")
+    List<Object[]> countPerLevel(@Param("status") SongStatus status);
+
     @Query("select s.id from SongEntity s where s.analysisStartedAt < :limit order by s.analysisStartedAt")
     List<UUID> findAnalysisStartedBefore(@Param("limit") Instant limit);
 
