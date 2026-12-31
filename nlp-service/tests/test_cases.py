@@ -84,7 +84,7 @@ def test_positions_count_words_not_punctuation(german):
 
 
 def test_no_wrong_case_in_lines_the_rules_were_not_written_for(german):
-    """First run: 163 of 229 words and none wrong; the stricter object rule against run-on lines cost 10 of them."""
+    """First run: 163 of 229 words, none wrong. The stricter object rule for run-on lines cost 10 of them."""
     source = (Path(__file__).parent / "cases.txt").read_text(encoding="utf-8").splitlines()
     marked = [line for line in source if line and not line.startswith("#")]
     known = found = 0
