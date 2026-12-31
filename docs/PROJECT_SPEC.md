@@ -155,7 +155,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 | `/vocabulary` | Saved words (search, delete) |
 | `/settings` | Display name, level, learning reasons, timezone, playback defaults, gender colours, export, delete account |
 | `/impressum`, `/datenschutz` | Legal pages |
-| `/admin/songs`, `/admin/songs/new`, `/admin/songs/[id]/tokens` | Admin |
+| `/admin/songs`, `/admin/songs/new`, `/admin/songs/[id]/tokens`, `/admin/learners` | Admin |
 
 ### 6.3 Key components
 - `LyricsPlayer`: owns the single `<audio>` element; play/pause, seek, loop, speed.
@@ -255,6 +255,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/auth/password/forgot`, `/password/reset`, `/password/change` | identity | Forgot password by mail; change it while signed in |
 | `GET /api/auth/account` | identity | What it stores about the account, without password and tokens. The backend asks for it with the learner's own token |
 | `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
+| `GET /api/auth/accounts?email=&page=`, `/totals`, `/{id}` | identity | ADMIN; the accounts, newest first, 20 a page, with whether the email is confirmed and `signsInWith`. The backend asks with the admin's own token. The role is read from the database, so a former admin is out at once |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
@@ -269,8 +270,11 @@ POST /api/admin/songs (multipart)
 | `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
 | `GET /api/progress` | backend | `levels`: completed and published songs of A1 to B2, and `completedSongs` (ids). Only songs that are published now; never part of the cached song answers |
 | `POST /api/listens` | backend | Guests too: `{ songId, listened, finished, lookups: [{ tokenId, times }], replays: [{ lineId, times }] }`, one message per listen. Words and lines of other songs are left out |
-| `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
+| `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`. Counts once for the progress; how often it was finished is counted too |
 | `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
+| `GET /api/admin/learners?email=&page=` | backend | ADMIN; everybody with an account, newest first, 20 a page: email, display name, level, join date. `email` finds a part of the address |
+| `GET /api/admin/learners/{id}` | backend | ADMIN; one learner: account, level, reasons, last active day, how many saved words and favourites, and the finished songs with how many times |
+| `GET /api/admin/learners/totals` | backend | ADMIN; how many there are, how many are new this month, and how many chose each level and reason |
 | `POST /api/admin/songs` | backend | ADMIN |
 | `GET /api/admin/songs?page=` | backend | ADMIN; every song, newest first, with status, failure reason, level, the number of unmatched words, the state of the lyrics check and the number of open marks |
 | `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED; `wordsWithoutMeaning`, to warn the admin after an upload; lines with their ids and translations |
@@ -358,7 +362,7 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 ### 7.9 Statistics
 Counting (STAT-1) and the numbers for the admin (STAT-2) are built. The player reports with FE-6.6, the page is FE-6.7.
 
-The admin sees which songs work and which words and lines are hard. We count songs, words and lines, never what one person does.
+The admin sees which songs work and which words and lines are hard. These statistics count songs, words and lines, never what one person does. The only exception is apart from them: how often a signed-in learner finished a song (section 7.11).
 
 | Number | Counted when |
 |---|---|
@@ -419,6 +423,16 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - **Other models, same song and question** (Workers Free): `gpt-oss-120b` marked the same 9 lines with 4 right words (*färbt*, *vergess' ich*, *bleib*, *geh*), but 6 false alarms, 62 seconds and 232 neurons. `qwen3.8-27b` marked 8, with 1 right word, 2 false alarms and 229 neurons. `mistral-small-3.1-24b` broke the answer's form. Gemma 4: 9 lines, 4 right words, 2 false alarms, 31 neurons. So we stay with Gemma 4. `glm-5.3`, `deepseek-v4.1-flash` and `inkling-2-small` need the paid plan and weren't tested.
 - One song only, and the questions were improved on that same song, so the numbers are a rough guide.
 
+### 7.11 The admin's list of learners
+Built (BE-6.8); the page is FE-6.8. The admin sees who learns here: a list, and the details of one learner after a click. Only for looking.
+
+- **Two services know half each:** the identity-service the email, the backend the name, level and progress. The backend asks for a whole page of accounts, then reads the names of all of them in one query.
+- **No N+1:** the list costs one question to the identity-service and one query, for 1 learner as for 20. A test compares the queries.
+- **Search by email only.** Searching by name would need the names in the identity-service or the emails in the backend.
+- **How many times** a song was finished is counted since BE-6.8. Songs that were stopped halfway aren't recorded for a person.
+- **Never shown:** passwords, Google's id, single review answers.
+- The number of times is in the learner's own export and is deleted with the account.
+
 ---
 
 ## 8. Data model
@@ -446,7 +460,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - `sighting` (saved_word_id, line_id, song_id, created_at) — one per word and line. No token: a new analysis gives tokens new ids, and the words to highlight are the tokens of the line with the same entry
 - `review_card` (id, learner_id, dictionary_entry_id, known_in_a_row, due_on (empty = learned), song_id and line_id (only for picked words), created_at, removed_at) — unique (learner_id, dictionary_entry_id)
 - `review_log` (card_id, day, known, known_before, due_before, reviewed_at) — one answer per card and day
-- `song_completion` (learner_id, song_id, completed_at)
+- `song_completion` (learner_id, song_id, completed_at, times)
 - `song_day` (learner_id, day): a day on which the learner finished a song
 
 **statistics** (totals, nothing about a person)
@@ -474,7 +488,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - **Accessibility:** keyboard-navigable player and tokens, visible focus, WCAG AA contrast, never colour alone.
 - **Security:** BCrypt, httpOnly cookies, ADMIN checked in the service (and routed only via Traefik), input validation, upload size and type limits, rate limits in three layers: Cloudflare, Traefik per visitor, the app per account.
 - **Reliability:** time limits on every outside call, circuit breakers for DeepL, R2 and Workers AI, one server with no open web ports ([plan](RELIABILITY_PLAN.md), [ADR-0013](adr/0013-cloudflare-tunnel.md)).
-- **Privacy:** only essential cookies; no tracking of people, only totals per song, word and line (section 7.9); account deletion and export. After a deletion the backend remembers only the account's id for 30 days, so that a login token that is still valid can't bring the learner back. Encrypted backups keep deleted data for up to 14 days.
+- **Privacy:** only essential cookies; no tracking of people, only totals per song, word and line (section 7.9) and how often a signed-in learner finished a song; the admin can see the list of learners, which the privacy page must say (section 7.11); account deletion and export. After a deletion the backend remembers only the account's id for 30 days, so that a login token that is still valid can't bring the learner back. Encrypted backups keep deleted data for up to 14 days.
 - **README:** architecture diagram, one-command local run, live demo link, demo GIF.
 
 ---
