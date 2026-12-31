@@ -259,7 +259,9 @@ POST /api/admin/songs (multipart)
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
-| `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews. 503 if the identity-service doesn't answer: never half a file |
+| `GET /api/favourites` | backend | The learner's favourite songs, newest first, with the same fields as the library's list. A song that is offline is left out until it returns |
+| `PUT`, `DELETE /api/favourites/{songId}` | backend | Adds or removes a song, 204, also the second time. 404 for adding a song outside the library |
+| `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews, favourites. 503 if the identity-service doesn't answer: never half a file |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
 | `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
 | `GET /api/reviews/due?limit=20` | backend | `due` (how many wait today) and `cards`: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it |
@@ -291,7 +293,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/admin/songs/{id}/cases/confirm` | backend | ADMIN; confirms all open ones where the AI agrees with the rule. With `?unchecked=true` also those without an answer from the AI, never those where it disagrees |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level and no unmatched words |
 
-The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress` and `/api/vocab` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
+The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress`, `/api/vocab`, `/api/reviews` and `/api/favourites` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
 
 Errors are `application/problem+json` (RFC 9457) with the same shape everywhere: 400 for missing or malformed fields, 413 for uploads over 20 MB, 422 when the content breaks a rule (for example a bad `.lrc` line), 500 for anything unexpected, which is logged and never exposes internals. Where it helps, `errors` lists each problem as `{ "field" | "line", "message" }`.
 
@@ -439,6 +441,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 
 **learning**
 - `learner` (account_id, display_name (optional, ≤ 30), cefr_level (empty until chosen), learning_reasons (set of MOVING, WORK, STUDIES, CULTURE), timezone, playback_speed, gender_colours, hints_seen (set, e.g. `press-and-hold`), created_at, guest_imported_at)
+- `favourite` (learner_id, song_id, added_at)
 - `saved_word` (id, learner_id, dictionary_entry_id, created_at) — unique (learner_id, dictionary_entry_id)
 - `sighting` (saved_word_id, line_id, song_id, created_at) — one per word and line. No token: a new analysis gives tokens new ids, and the words to highlight are the tokens of the line with the same entry
 - `review_card` (id, learner_id, dictionary_entry_id, known_in_a_row, due_on (empty = learned), song_id and line_id (only for picked words), created_at, removed_at) — unique (learner_id, dictionary_entry_id)

@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -95,6 +96,7 @@ class OwnDataApiTest {
                 .andExpect(jsonPath("$.savedWords[0].word").value("Baum"))
                 .andExpect(jsonPath("$.savedWords[0].heardIn[0].title").value("Der Lindenbaum"))
                 .andExpect(jsonPath("$.reviews[0].word").value("Baum"))
+                .andExpect(jsonPath("$.favourites[0].title").value("Der Lindenbaum"))
                 .andExpect(jsonPath("$.reviews[0].answers[0].known").value(true));
     }
 
@@ -102,7 +104,7 @@ class OwnDataApiTest {
     void everyTableAboutALearnerIsInTheFile() {
         // a new table has to be added to the export (StoredActivityReaderAdapter), and then here
         assertThat(jdbc.queryForList("SELECT tablename FROM pg_tables WHERE schemaname = 'learning'", String.class))
-                .containsExactlyInAnyOrder("learner", "song_completion", "song_day", "saved_word", "sighting", "review_card", "review_log",
+                .containsExactlyInAnyOrder("learner", "song_completion", "song_day", "saved_word", "sighting", "review_card", "review_log", "favourite",
                         "deleted_account"); // about nobody who is still here
     }
 
@@ -123,7 +125,7 @@ class OwnDataApiTest {
         rabbit.convertAndSend("lyricsync", "account.deleted", Map.of("accountId", anna)); // exactly what the identity-service sends
         waitUntil(() -> rows("learner WHERE account_id = ?", anna) == 0);
 
-        for (String table : new String[]{"song_completion", "song_day", "saved_word", "review_card"}) {
+        for (String table : new String[]{"song_completion", "song_day", "saved_word", "review_card", "favourite"}) {
             assertThat(rows(table + " WHERE learner_id = ?", anna)).as(table).isZero();
         }
         // the token is still valid for some minutes
@@ -168,6 +170,7 @@ class OwnDataApiTest {
         send(post("/api/progress/songs/" + song + "/complete"), null).andExpect(status().isNoContent());
         UUID card = jdbc.queryForObject("SELECT id FROM learning.review_card WHERE learner_id = ?", UUID.class, anna);
         send(post("/api/reviews/" + card + "/answer"), "{\"known\": true}").andExpect(status().isOk());
+        send(put("/api/favourites/" + song), null).andExpect(status().isNoContent());
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String json) throws Exception {

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.application.usecase;
 
+import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Favourite;
 import de.anashabib.lyricsync.catalog.AllSongs;
 import de.anashabib.lyricsync.dictionary.WordMeanings;
 import de.anashabib.lyricsync.learning.application.port.in.ExportUseCase;
@@ -52,7 +53,8 @@ class ExportService implements ExportUseCase {
                 stored.savedWords().stream().map(word -> new Word(name(words, word.entryId()), word.savedAt(), word.heardIn().stream()
                         .map(heard -> new Heard(heard.songId(), titles.get(heard.songId()), heard.lineId(), heard.savedAt())).toList())).toList(),
                 stored.reviews().stream().map(card -> new Review(name(words, card.entryId()), card.knownInARow(), card.nextOn(),
-                        card.songId() == null ? null : titles.get(card.songId()), card.createdAt(), card.removedAt(), card.answers())).toList());
+                        card.songId() == null ? null : titles.get(card.songId()), card.createdAt(), card.removedAt(), card.answers())).toList(),
+                stored.favourites().stream().map(song -> new Favourite(song.songId(), titles.get(song.songId()), song.addedAt())).toList());
     }
 
     private static String name(Map<UUID, WordMeanings.Word> words, UUID entryId) {

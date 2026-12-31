@@ -1,6 +1,7 @@
-import { BookOpen, House, Layers, Library, User, type LucideIcon } from "lucide-react";
+import { BookOpen, Heart, House, Layers, Library, User, type LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+/** @property also another page that belongs to this one, where there is no link of its own */
+export type NavItem = { href: string; label: string; icon: LucideIcon; also?: string };
 export type NavGroup = { label?: string; items: (NavItem & { color: string })[] };
 
 /** Sidebar on tablet and desktop (DESIGN.md → Navigation). No pink: that colour means sound. */
@@ -9,6 +10,7 @@ export const sidebarGroups: NavGroup[] = [
     items: [
       { href: "/", label: "Home", icon: House, color: "text-violet-light" },
       { href: "/library", label: "Library", icon: Library, color: "text-amber" },
+      { href: "/favourites", label: "Favourites", icon: Heart, color: "text-teal-light" },
     ],
   },
   {
@@ -23,7 +25,7 @@ export const sidebarGroups: NavGroup[] = [
 /** Bottom tab bar on phones: Vocabulary moves into Profile, next to the account block. */
 export const tabItems: NavItem[] = [
   { href: "/", label: "Home", icon: House },
-  { href: "/library", label: "Library", icon: Library },
+  { href: "/library", label: "Library", icon: Library, also: "/favourites" },
   { href: "/review", label: "Review", icon: Layers },
   { href: "/profile", label: "Profile", icon: User },
 ];

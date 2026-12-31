@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { songOfTheDay, songsByLevel } from "./home";
 import type { SongSummary } from "./songs";
 
-const song = (slug: string, level: SongSummary["level"]): SongSummary => ({ slug, title: slug, artist: "x", level, durationMs: 1 });
+const song = (slug: string, level: SongSummary["level"]): SongSummary => ({ id: slug, slug, title: slug, artist: "x", level, durationMs: 1 });
 const songs = [song("a", "A2"), song("b", "B1"), song("c", "A2"), song("d", null)];
 
 describe("songOfTheDay", () => {

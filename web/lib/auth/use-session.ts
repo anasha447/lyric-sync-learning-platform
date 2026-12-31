@@ -9,7 +9,8 @@ export type Account = { email: string; emailVerified: boolean; role: "LEARNER" |
 export type Learner = { displayName: string | null; level: string | null; hintsSeen: string[] };
 
 const SESSION = ["session"] as const;
-const LEARNER = ["learner"] as const;
+/** Everything about the learner has a key that starts like this, and goes when somebody signs in or out. */
+export const LEARNER = ["learner"] as const;
 /** The access token lives 15 minutes; a new one comes before that, so nobody notices. */
 const RENEW_MS = 12 * 60_000;
 
@@ -57,7 +58,7 @@ async function loadLearner(): Promise<Learner> {
 export function useLearner(): Learner | undefined {
   const account = useAccount();
   const { data } = useQuery({
-    queryKey: LEARNER,
+    queryKey: [...LEARNER, "profile"],
     enabled: Boolean(account),
     queryFn: async () => {
       const learner = await loadLearner();

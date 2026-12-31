@@ -408,7 +408,15 @@ A `dusk` pill (blurred, see Elevation), 84 px high, 8 px above the tab bar while
 - **Excluded on purpose:** **no artist name**; the artist appears on the song page.
 - **Completed songs:** a small `teal` check on the cover's corner.
 - **Background:** `plum`, 12 px padding, 16 px radius, 1 px `hairline` border.
-- **Behaviour:** the whole card is one link.
+- **Heart:** the favourite button in the cover's top right corner, always visible.
+- **Behaviour:** the whole card is one link, except the heart.
+
+### Favourite button
+A heart (Lucide, 20 px) in a 36 px circle, with a 44 px tap area. On song cards, the song of the day and the song page.
+- **Off:** an outline in `ink`; `teal-light` on hover. **On:** filled `teal-light`, the colour of what is saved. Never pink: that means sound.
+- **On a cover** the circle is `night` at 80 %, so it shows on every picture.
+- It changes at once. If it can't be saved, it changes back and a toast says so.
+- **Guests:** opens the login popup. After that the song is added, with the toast *"Added to your favourites"*.
 
 ### Level badge
 `amber` pill with `night` text (Label): "A1", "A2", "B1", "B2". On covers, it sits on a `night` 70 % backdrop for contrast.
@@ -496,7 +504,7 @@ Bottom of the sidebar or on Profile. In the sidebar a card with a round picture 
 - **Disabled:** 40 % opacity.
 
 ### Toasts
-Bottom-centre, above the player. `plum`, 12 px radius, an icon plus one line. Enter with `spring-soft`, leave after 3 s with a fade. Never for errors that need action.
+Bottom-centre, above the player. `plum`, 12 px radius, an icon plus one line. Enter with `spring-soft`, leave after 3 s with a fade. Never for errors that need action; "We couldn't save that. Try again." is fine when the control has already gone back.
 - **Hint** (a variant): the same look, shown for 7 s (no countdown), dismissed early by a tap. Each hint is shown until the person has dismissed it or done what it teaches, then never again: a guest's browser remembers it, and a learner's account does, on every device.
 - **The press-and-hold hint** (touch devices): *"Press and hold a word to see what it means."*, when a song opens.
 
@@ -506,6 +514,8 @@ Shapes of the real content (cover squares, two text lines) in `plum` at 60 % wit
 ### Empty and error states
 One calm line plus one action, centred, with a soft generated-art graphic.
 - **Vocabulary empty:** *"Look up a word in any song to save it."* → **Browse songs**
+- **Favourites empty:** *"Press the heart on a song to keep it here."* → **Browse songs**
+- **Favourites for a guest:** *"Sign up to keep the songs you like in one place."* → **Sign up**
 - **Review and Vocabulary before anything is saved:** an example of what will be there, clearly marked "Example", with the empty state's line and action.
 - **Vocabulary for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
@@ -521,6 +531,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 
 - **Onboarding** (3 steps): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready, Anas"* and fades into Home. Answers live in the browser until sign-up.
 - **Home**, **Library** (level tabs plus the grid, filter by completed), **Song**: as in Layout.
+- **Favourites:** the learner's songs, the newest first, in the library's grid. On PCs a link in the sidebar; on phones it opens from the Library, whose tab stays marked.
 - **Review:**
   - one card at a time (`plum`); the front shows the German word and its line, with a button that plays only this line. **Back** and **Next** beside it move without answering
   - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade

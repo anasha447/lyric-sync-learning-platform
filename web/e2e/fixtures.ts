@@ -20,6 +20,7 @@ export function silentWav(seconds: number, sampleRate = 8_000): Buffer {
 }
 
 export const testSong = {
+  id: "10000000-0000-0000-0000-000000000001",
   slug: "test-song",
   title: "Das Testlied",
   artist: "Test Artist",
@@ -60,6 +61,7 @@ const noun = (gender: string, more = {}) => ({ pos: "NOUN", gender, ...more });
 /** The test song with words: every gender, a comma, and a split verb. */
 export const wordsSong = {
   ...testSong,
+  id: "10000000-0000-0000-0000-000000000002",
   slug: "words-song",
   lines: [
     { index: 0, text: well, startMs: 0, endMs: 1_500, instrumental: false, translation: "By the well, before the gate",

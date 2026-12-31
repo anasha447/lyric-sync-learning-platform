@@ -43,6 +43,7 @@ export type Line = {
 };
 
 export type PublicSong = {
+  id: string;
   slug: string;
   title: string;
   artist: string;
@@ -58,6 +59,7 @@ export const LEVELS: readonly Level[] = ["A1", "A2", "B1", "B2"];
 
 /** One song in the library, as GET /api/songs lists it. */
 export type SongSummary = {
+  id: string;
   slug: string;
   title: string;
   artist: string;

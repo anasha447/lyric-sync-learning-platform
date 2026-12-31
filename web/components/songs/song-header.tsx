@@ -2,6 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { LevelBadge } from "@/components/level-badge";
 import type { PublicSong } from "@/lib/songs";
 import { cn } from "@/lib/utils";
@@ -32,7 +33,10 @@ export function SongHeader({ song, started }: { song: PublicSong; started: boole
         >
           <ArrowLeft size={24} strokeWidth={1.5} aria-hidden />
         </Link>
-        {hasGenders && <GenderLegend />}
+        <div className="flex items-center gap-1">
+          <FavouriteButton song={song} />
+          {hasGenders && <GenderLegend />}
+        </div>
       </div>
 
       <header
@@ -62,11 +66,10 @@ export function SongHeader({ song, started }: { song: PublicSong; started: boole
             <LevelBadge level={song.level} />
           </div>
         </div>
-        {hasGenders && (
-          <div className="hidden md:block">
-            <GenderLegend />
-          </div>
-        )}
+        <div className="hidden items-center gap-2 md:flex">
+          <FavouriteButton song={song} />
+          {hasGenders && <GenderLegend />}
+        </div>
       </header>
     </>
   );

@@ -5,6 +5,7 @@ import { ArrowRight, Play } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { AmbientGlow } from "@/components/songs/ambient-glow";
 import { SongCard, SongCardSkeleton, SongFacts } from "@/components/songs/song-card";
 import { SongCover } from "@/components/songs/song-cover";
@@ -121,10 +122,13 @@ function TodayCard({ song }: { song: SongSummary }) {
         </h2>
         <SongFacts song={song} />
         <p className="max-w-[45ch] text-body text-ink-muted">Each line lights up as it&apos;s sung. Look up any word to see what it means.</p>
-        <Link href={`/songs/${song.slug}`} prefetch={false} className={primary}>
-          <Play size={18} strokeWidth={1.5} fill="currentColor" aria-hidden />
-          Open the song
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href={`/songs/${song.slug}`} prefetch={false} className={primary}>
+            <Play size={18} strokeWidth={1.5} fill="currentColor" aria-hidden />
+            Open the song
+          </Link>
+          <FavouriteButton song={song} />
+        </div>
       </div>
     </section>
   );

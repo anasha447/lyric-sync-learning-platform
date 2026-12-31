@@ -29,6 +29,13 @@ public interface SongJpaRepository extends JpaRepository<SongEntity, UUID> {
     @Query("select s.id, s.cefrLevel from SongEntity s where s.id in :ids and s.status = :status")
     List<Object[]> findLevelsAmong(@Param("ids") Collection<UUID> ids, @Param("status") SongStatus status);
 
+    @Query("""
+            select new de.anashabib.lyricsync.catalog.adapter.out.persistence.repository.PublishedSongRow(s.id, s.slug, s.title, a.name, s.cefrLevel, s.durationMs, s.coverKey)
+            from SongEntity s join ArtistEntity a on a.id = s.artistId
+            where s.id in :ids and s.status = :status
+            """)
+    List<PublishedSongRow> findCardsAmong(@Param("ids") Collection<UUID> ids, @Param("status") SongStatus status);
+
     @Query("select s.cefrLevel, count(s) from SongEntity s where s.status = :status group by s.cefrLevel")
     List<Object[]> countPerLevel(@Param("status") SongStatus status);
 

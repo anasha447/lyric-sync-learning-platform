@@ -14,7 +14,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
-**Order from here:** the backend is finished first. Then FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+**Order from here:** the backend is finished first. Then FE-5.13, FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
 
 ---
 
@@ -47,6 +47,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
 | **FE-5.6** Auth and guest merge | A popup over any page to sign up (prefilled with the onboarding name) and log in, **Continue with Google**, verify email, reset password, "Keep me signed in", sign out here or everywhere; guest data (name, hints seen; more once onboarding asks for it) sent once on sign-up, then cleared; the word card reopens after sign-up or log-in. The **sign-up prompt** for guests from the lookup limit; learners have no lookup limit. Account block switches from guest to learner. Review and Vocabulary show an example. | Calm forms, inline errors with icon and sentence | ID-5.1, ID-5.2, ID-5.9, BE-5.3 |
+| **FE-5.13** Favourite songs | A heart on every song card, the song of the day and the song page. Favourites page: sidebar link on PCs, a link in the Library everywhere. Guests log in from the heart, then the song is added. Backend: `/api/favourites`, in the export and deleted with the account. | Light teal, never pink; changes at once | FE-5.6 |
 | **FE-5.7** Review and vocabulary | **Save to review** in the word card, and the sign-up prompt from it; a pending save completes after sign-up or log-in. The player reports a finished song, then *"5 words from this song are ready. Review now?"* Review: cards that turn, Back and Next, the line's audio clip, **Not yet** and **I know it**, Undo, Remove, summary *"Nice work, Anas"*. Vocabulary: saved words list, search, sort, empty state. | One card at a time, gentle card transitions | BE-5.5 |
 | **FE-5.8** Daily goal and week | Today's goal and the last seven days in the account block, Home's **Reviews due** card, the summary every three days. | Steady Numbers rule | BE-5.8 |
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |

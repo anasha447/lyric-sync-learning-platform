@@ -1,0 +1,54 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import { duration, ease, staggerDelay } from "@/lib/motion";
+import type { SongSummary } from "@/lib/songs";
+import { SongCard, SongCardSkeleton } from "./song-card";
+
+/** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px (DESIGN.md → Layout). */
+const grid = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6 xl:grid-cols-5";
+/** A few songs get larger cards, so the page doesn't look empty. */
+const FEW = 3;
+const wideGrid = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6";
+
+export function SongGrid({ songs }: { songs: readonly SongSummary[] }) {
+  const reduceMotion = useReducedMotion() ?? false;
+  return (
+    <ul className={songs.length <= FEW ? wideGrid : grid}>
+      {songs.map((song, i) => (
+        <motion.li
+          key={song.slug}
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: { duration: duration.slow, ease: ease.out, delay: staggerDelay(i % 20) },
+          }}
+        >
+          <SongCard song={song} />
+        </motion.li>
+      ))}
+    </ul>
+  );
+}
+
+export function SongGridSkeleton() {
+  return (
+    <div className={grid}>
+      {Array.from({ length: 8 }, (_, i) => (
+        <SongCardSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
+export function SongsNotLoaded({ line, onRetry }: { line: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-dusk p-6">
+      <p className="text-body text-ink-muted">{line}</p>
+      <button type="button" onClick={onRetry} className="inline-flex h-11 items-center rounded-pill bg-violet px-6 text-label text-ink">
+        Try again
+      </button>
+    </div>
+  );
+}

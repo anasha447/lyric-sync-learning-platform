@@ -15,8 +15,8 @@ describe("isActive", () => {
 });
 
 describe("navigation", () => {
-  it("sidebar: Home, Library, Review, Vocabulary", () => {
-    expect(sidebarGroups.flatMap((group) => group.items.map((i) => i.label))).toEqual(["Home", "Library", "Review", "Vocabulary"]);
+  it("sidebar: Home, Library, Favourites, Review, Vocabulary", () => {
+    expect(sidebarGroups.flatMap((group) => group.items.map((i) => i.label))).toEqual(["Home", "Library", "Favourites", "Review", "Vocabulary"]);
   });
 
   it("phone tab bar: Home, Library, Review, Profile", () => {

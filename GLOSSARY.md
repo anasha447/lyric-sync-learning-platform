@@ -144,6 +144,10 @@ _Avoid_: Cloze, quiz
 **Grammar focus**:
 An optional highlight of the words of a song that stand in one case, Akkusativ or Dativ.
 
+**Favourite**:
+A song a learner marked to find it again. Only published songs are shown.
+_Avoid_: Like, bookmark, saved song (words are saved, songs are favourites)
+
 **Saved word**:
 A dictionary entry a learner chose to review. A learner has at most one saved word per dictionary entry.
 _Avoid_: Vocab item, card, flashcard

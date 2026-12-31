@@ -8,9 +8,13 @@ import java.util.List;
 import java.util.UUID;
 
 /** Everything a learner did, with ids only: names and titles belong to other modules. */
-public record StoredActivity(List<FinishedSong> finishedSongs, List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews) {
+public record StoredActivity(List<FinishedSong> finishedSongs, List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews,
+                             List<Favourite> favourites) {
 
     public record FinishedSong(UUID songId, Instant firstTime) {
+    }
+
+    public record Favourite(UUID songId, Instant addedAt) {
     }
 
     public record Word(UUID id, UUID entryId, Instant savedAt, List<Heard> heardIn) {
