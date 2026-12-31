@@ -54,8 +54,8 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                             .add(new Answer(row.getObject("day", LocalDate.class), row.getBoolean("known"), time(row, "reviewed_at")));
                 });
         return new StoredActivity(
-                jdbc.sql("SELECT song_id, completed_at FROM learning.song_completion WHERE learner_id = ? ORDER BY completed_at, song_id")
-                        .param(accountId).query((row, number) -> new FinishedSong(id(row, "song_id"), time(row, "completed_at"))).list(),
+                jdbc.sql("SELECT song_id, completed_at, times FROM learning.song_completion WHERE learner_id = ? ORDER BY completed_at, song_id")
+                        .param(accountId).query((row, number) -> new FinishedSong(id(row, "song_id"), time(row, "completed_at"), row.getInt("times"))).list(),
                 jdbc.sql("SELECT day FROM learning.song_day WHERE learner_id = ? ORDER BY day").param(accountId).query(LocalDate.class).list(),
                 jdbc.sql("SELECT id, dictionary_entry_id, created_at FROM learning.saved_word WHERE learner_id = ? ORDER BY created_at, id")
                         .param(accountId).query((row, number) -> new Word(id(row, "id"), id(row, "dictionary_entry_id"),

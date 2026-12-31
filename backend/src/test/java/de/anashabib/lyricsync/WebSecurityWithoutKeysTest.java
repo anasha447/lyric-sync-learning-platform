@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync;
 
+import de.anashabib.lyricsync.learning.application.port.in.LearnerListUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckLyricsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
@@ -61,6 +62,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean WeekUseCase week;
     @MockitoBean ProgressUseCase progress;
     @MockitoBean FavouritesUseCase favourites;
+    @MockitoBean LearnerListUseCase learnerList;
 
     @Test
     void nobodyGetsInAndTheAnswerSaysToTryAgain() throws Exception {

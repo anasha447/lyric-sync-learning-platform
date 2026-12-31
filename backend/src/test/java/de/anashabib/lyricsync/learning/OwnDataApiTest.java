@@ -92,6 +92,7 @@ class OwnDataApiTest {
                 .andExpect(jsonPath("$.account.logins[0].keepSignedIn").value(true))
                 .andExpect(jsonPath("$.learner.displayName").value("Anna"))
                 .andExpect(jsonPath("$.finishedSongs[0].title").value("Der Lindenbaum"))
+                .andExpect(jsonPath("$.finishedSongs[0].times").value(1))
                 .andExpect(jsonPath("$.daysWithASong.length()").value(1))
                 .andExpect(jsonPath("$.savedWords[0].word").value("Baum"))
                 .andExpect(jsonPath("$.savedWords[0].heardIn[0].title").value("Der Lindenbaum"))

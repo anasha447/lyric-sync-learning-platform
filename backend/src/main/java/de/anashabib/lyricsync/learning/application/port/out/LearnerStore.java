@@ -26,7 +26,14 @@ public interface LearnerStore {
     void save(Learner learner);
 
     /**
-     * A song that was already completed keeps its first time.
+     * Counts one more time for this song.
+     *
+     * @return true if it is the first time
+     */
+    boolean finishSong(UUID accountId, UUID songId, Instant now);
+
+    /**
+     * From the time as a guest. A song that was already completed keeps its first time and its number of times.
      *
      * @return the songs completed for the first time
      */

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.in.web.error;
 
+import de.anashabib.lyricsync.learning.application.port.out.exception.NotAdminException;
 import de.anashabib.lyricsync.learning.application.port.in.exception.AccountDeletedException;
 import de.anashabib.lyricsync.learning.application.port.out.exception.AccountServiceDownException;
 import lombok.extern.slf4j.Slf4j;
@@ -26,11 +27,18 @@ class AccountExceptionHandler {
     }
 
     @ExceptionHandler
+    ProblemDetail notAdmin(NotAdminException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "Your account may not do this.");
+        problem.setTitle("Not allowed");
+        return problem;
+    }
+
+    @ExceptionHandler
     ResponseEntity<ProblemDetail> identityDown(AccountServiceDownException e) {
-        log.warn("No export: {}", e.getMessage(), e);
+        log.warn("No account data: {}", e.getMessage(), e);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
-                "We can't collect all your data right now. Please try again in a few minutes.");
-        problem.setTitle("Export unavailable");
+                "We can't get the account data right now. Please try again in a few minutes.");
+        problem.setTitle("Account data unavailable");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "60").body(problem);
     }
 }

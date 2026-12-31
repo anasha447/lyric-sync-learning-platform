@@ -65,7 +65,7 @@ class LearnerService implements LearnerUseCase {
         Learner merged = learner.withGuestAnswers(answers, now);
         learners.save(merged);
         var published = songs.among(completedSongs);
-        addCompletions(accountId, published, now);
+        learners.addCompletions(accountId, published, now).forEach(song -> events.publishEvent(new SongCompleted(accountId, song)));
         published.stream().limit(GUEST_SONGS_TO_REVIEW).forEach(song -> reviewCards.finished(merged, song, now));
         return merged;
     }
@@ -77,14 +77,12 @@ class LearnerService implements LearnerUseCase {
         }
         create(accountId);
         Instant now = Instant.now();
-        addCompletions(accountId, Set.of(songId), now);
+        if (learners.finishSong(accountId, songId, now)) {
+            events.publishEvent(new SongCompleted(accountId, songId));
+        }
         Learner learner = learners.getToChange(accountId);
         activity.addSongDay(accountId, learner.dayOf(now)); // every time, also for a song they know already
         reviewCards.finished(learner, songId, now);
         return true;
-    }
-
-    private void addCompletions(UUID accountId, Collection<UUID> songIds, Instant now) {
-        learners.addCompletions(accountId, songIds, now).forEach(song -> events.publishEvent(new SongCompleted(accountId, song)));
     }
 }

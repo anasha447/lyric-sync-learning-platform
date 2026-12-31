@@ -119,7 +119,7 @@ One of the reasons a learner gave for learning German; a learner can have severa
 A visitor learning without an account; their onboarding answers and completions live only in their browser until they sign up.
 
 **Admin**:
-An account allowed to ingest, review and publish songs.
+An account allowed to ingest, review and publish songs, and to see the list of learners.
 
 ## Learning
 

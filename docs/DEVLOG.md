@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-31 — BE-6.8: The admin's list of learners
+
+- A page of 20 learners with email, name and level, search by email, totals, and one learner's details on demand
+- The emails are in the identity-service and the names in the backend: one question and one query for a whole page. A test compares the queries for 1 and 20 learners, so no N+1 can come in
+- Counts how often a learner finished a song; it is in the export and goes with the account
+- The identity-service checks the role in its database, not only in the token
+- Fixed: two first Google sign-ins at the same moment could ask a new user for a password they don't have. CI met it by luck; now a test meets it every time
+
+**Branch:** `feature/BE-6.8-admin-users`
+
+---
+
 ## 2026-12-31 — FE-5.13: Favourite songs
 
 - A heart on song cards, the song of the day and the song page, and a Favourites page with the newest first
