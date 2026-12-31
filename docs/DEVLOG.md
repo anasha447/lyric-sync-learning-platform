@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-31 — STAT-2: Statistics for the admin
+
+- Listens per song: today, the last 30 days and in total, sortable, with the share that reached the end; a song without a listen shows 0
+- The most looked-up words, and those that still have no meaning, with the songs they are in
+- The most replayed lines of a song, with their text
+- The catalog offers `AllSongs` for this: titles, lines and unmatched words, also of offline songs
+
+**Branch:** `feature/STAT-2-admin-statistics`
+
+---
+
 ## 2026-12-31 — STAT-1: Count listens, lookups and line replays
 
 - `POST /api/listens` takes the numbers of one listen, also from guests; the player sends them with FE-6.6

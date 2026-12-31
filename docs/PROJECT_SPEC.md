@@ -277,6 +277,9 @@ POST /api/admin/songs (multipart)
 | `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
 | `GET /api/admin/songs/{id}/tokens?status=` | backend | ADMIN; every word of the song by line, with status, entry and shown meanings. `UNMATCHED` words need a decision |
 | `GET /api/admin/dictionary?word=` | backend | ADMIN; the entries a spelling can belong to, with all their meanings |
+| `GET /api/admin/statistics/songs?sort=` | backend | ADMIN; listens today, in the last 30 days and in total, and how many of 100 reached the end. `TODAY`, `LAST_30_DAYS`, `TOTAL`, `FULL_SHARE` or `TITLE` |
+| `GET /api/admin/statistics/words?period=` | backend | ADMIN; the 20 most looked-up words, and the 20 that still have no meaning, with their songs. `TODAY`, `LAST_30_DAYS` or `TOTAL` |
+| `GET /api/admin/statistics/songs/{id}/lines?period=` | backend | ADMIN; the 20 most replayed lines of a song, with text and translation |
 | `PATCH /api/admin/tokens/{id}` | backend | ADMIN; `{ entryId, meanings, wholeSong }`, or `withoutEntry` for a name or a sound. Up to three meanings of the entry, in the order to show; they belong to the word in this line. Kept when the song is analysed again |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level and no unmatched words |
 
@@ -343,7 +346,7 @@ Details and reasons: [ADR-0006](adr/0006-own-identity-service.md), [ADR-0014](ad
 - **Admin:** a normal account gets the ADMIN role through a command on the server. No endpoint can give it.
 
 ### 7.9 Statistics
-Counting is built (STAT-1). The numbers for the admin are STAT-2, the player reports with FE-6.6.
+Counting (STAT-1) and the numbers for the admin (STAT-2) are built. The player reports with FE-6.6, the page is FE-6.7.
 
 The admin sees which songs work and which words and lines are hard. We count songs, words and lines, never what one person does.
 
@@ -359,6 +362,7 @@ The admin sees which songs work and which words and lines are hard. We count son
 - **Never exact.** Anyone can send such a message, so each message has upper limits (one listen, 100 words and 100 lines, each at most 20 times), and its address has a rate limit of its own. No decision about a person or money may depend on these numbers.
 - **The player never waits for it.** If a message is lost, the learner doesn't notice.
 - **Only the admin** can read them, on a page of the admin area: today, the last 30 days and the total.
+- A word without a meaning leaves the list when an admin has linked it or marked it as a name. A song that is offline stays in the list if it was listened to.
 - Not used: Google Analytics or any other outside service.
 
 ---
