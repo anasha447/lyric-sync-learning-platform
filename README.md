@@ -1,6 +1,8 @@
-# lyricsync
+# Deutify
 
 Learn German through music. Lyrics light up line by line as the song plays, every word can be tapped for its meaning, base form and gender, and saved words come back in spaced-repetition reviews that replay the exact line you heard them in.
+
+The code still uses the project's first name, `lyricsync` ([ADR-0017](docs/adr/0017-product-name.md)).
 
 > **Status:** in development. Uploading, word analysis, translations, the synced player and the word card work locally; reliability work and accounts are next. See the [roadmap](docs/PROJECT_SPEC.md#12-roadmap).
 
