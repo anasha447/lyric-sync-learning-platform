@@ -173,9 +173,9 @@ components:
 
 ## Overview
 
-**Creative North Star: "A stage lit for one song"**
+**Creative North Star: "A quiet desk at night, lit for one song"**
 
-The room is dark and quiet; one song is playing, and the light follows the voice. Every screen is a night-time listening room: calm violet darkness, one warm light, and the line being sung is the brightest thing on the page. Colour is spent where the music is (the play button, the flowing timeline, the active line) and nowhere else. Everything else stays calm so the learner can listen.
+Headphones on, a small lamp, one song. The room is dark and calm, and the play button is the lamp: it glows warm when the music starts, and nowhere else is that colour used. The line being sung is the brightest thing on the page. Everything else stays quiet, so the learner can listen.
 
 This is deliberately **not** the usual language-app look. The common recipe for language learning (playful clay shapes, bright blocks, country flags, mascots, confetti) is what we reject; Deutify should feel like a premium music app that happens to teach. Motion is part of the identity: smooth, unhurried, never bouncy, and always tied to sound.
 
@@ -294,10 +294,10 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 **Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop). Up to 3 songs get larger cards (3 columns from tablets on), so the page doesn't look empty.
 
 **Home, top to bottom.**
-1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Learn German with songs"*.
+1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Feel the song. Remember the words."* with *"Learn German with songs"* below it.
 2. **Continue listening**: one wide card with cover, title, progress. It goes on where the learner stopped. Hidden when there is nothing to go on with.
 3. **Song of the day**: one large card with the cover, title (Display), level, length and **Open the song**, with the ambient glow of its cover behind it. The same song for everybody, all day; never the one under Continue listening.
-4. **Reviews due**: a card with the count and **Start** (hidden for guests and when nothing is due).
+4. **Reviews waiting**: a card with *"5 moments are waiting for you"* and **Review now**. It appears when review cards are due, so for a new learner after the first finished songs; hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
 5. **Songs by level**: from easy to hard, up to 5 cards each and **See all**, which opens the Library at that level. Levels without songs are left out. The learner's own level comes first once onboarding asks for it (FE-6.1).
 6. **Recently added**: a horizontal row (FE-6.1).
 
@@ -575,7 +575,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 
 ## Pages
 
-- **Onboarding** (3 questions and a last screen): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready, Anas"* and fades into Home. Answers live in the browser until sign-up.
+- **Onboarding** (3 questions and a last screen): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready"* and fades into Home. Answers live in the browser until sign-up.
 - **Home**, **Library** (level tabs plus the grid, filter by completed), **Song**: as in Layout.
 - **Favourites:** the learner's songs, the newest first, in the library's grid. A link in the sidebar and the menu, and one in the Library.
 - **Review:**
@@ -602,7 +602,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 - **Do** use the motion tokens for every transition and respect `prefers-reduced-motion`.
 - **Do** set times and counters in JetBrains Mono with tabular figures.
 - **Do** keep every finger target at least 44 × 44 px and every interactive element keyboard-reachable with a visible focus ring.
-- **Do** use the display name sparingly: welcome, profile, review summary, sign-up prefill.
+- **Do** use the display name sparingly: the welcome line, the profile and the review summary, nowhere else.
 - **Do** check every screen at 390 px and 1440 px before calling it done.
 
 ### Don't:
