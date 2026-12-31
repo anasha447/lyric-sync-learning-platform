@@ -270,13 +270,16 @@ POST /api/admin/songs (multipart)
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`; twice counts once |
 | `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
 | `POST /api/admin/songs` | backend | ADMIN |
-| `GET /api/admin/songs?page=` | backend | ADMIN; every song, newest first, with status, failure reason, level and the number of unmatched words |
+| `GET /api/admin/songs?page=` | backend | ADMIN; every song, newest first, with status, failure reason, level, the number of unmatched words, the state of the lyrics check and the number of open marks |
 | `GET /api/admin/songs/{id}` | backend | ADMIN; status, and the reason when FAILED; `wordsWithoutMeaning`, to warn the admin after an upload; lines with their ids and translations |
 | `PATCH /api/admin/songs/{id}` | backend | ADMIN; title, artist, level, license and note; a missing field stays. The slug never changes |
 | `PUT /api/admin/songs/{id}/lyrics` | backend | ADMIN; a new `.lrc` file or text for a DRAFT, FAILED or READY_FOR_REVIEW song, which is then analysed again, 202. A line whose text stays keeps its translation |
 | `PATCH /api/admin/songs/{id}/lines/{lineId}` | backend | ADMIN; the line's translation. Kept when the song is analysed again |
 | `PUT`, `DELETE /api/admin/songs/{id}/cover` | backend | ADMIN; JPEG, PNG or WebP up to 2 MB, with an optional note |
-| `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202 |
+| `POST /api/admin/songs/{id}/analyze` | backend | ADMIN; analyses a DRAFT, FAILED or READY_FOR_REVIEW song (again), 202. Corrections accepted in the lyrics check are put into the lyrics first |
+| `GET /api/admin/songs/{id}/lyrics-check` | backend | ADMIN; `state` (`WAITING`, `RUNNING`, `DONE`, `UNAVAILABLE` or empty: never checked), `open`, and the marks with their lines and times, suggestions, reason and decision |
+| `POST /api/admin/songs/{id}/lyrics-check` | backend | ADMIN; checks the lyrics (again), 202. 409 without a key |
+| `PUT /api/admin/lyrics-marks/{id}/decision` | backend | ADMIN; `{ decision, correction, wholeLine }`: `ACCEPTED` with the words that are really sung, or with the whole line, or `IGNORED`. `DELETE` opens the mark again |
 | `GET /api/admin/songs/{id}/tokens?status=` | backend | ADMIN; every word of the song by line, with status, entry and shown meanings. `UNMATCHED` words need a decision |
 | `GET /api/admin/dictionary?word=` | backend | ADMIN; the entries a spelling can belong to, with all their meanings |
 | `GET /api/admin/statistics/songs?sort=` | backend | ADMIN; listens today, in the last 30 days and in total, and how many of 100 reached the end. `TODAY`, `LAST_30_DAYS`, `TOTAL`, `FULL_SHARE` or `TITLE` |
@@ -371,12 +374,12 @@ The admin sees which songs work and which words and lines are hard. We count son
 - Not used: Google Analytics or any other outside service.
 
 ### 7.10 Checking lyrics and cases with an AI
-A language model on Cloudflare Workers AI reads every new song. It only suggests; the admin decides. Lyrics are BE-6.7, cases are part of BE-6.5. The cases are built ([ADR-0016](adr/0016-ai-second-opinion.md)); the lyrics follow only if a test with known answers shows that it helps.
+A language model on Cloudflare Workers AI reads every new song. It only suggests; the admin decides. Lyrics are BE-6.7, cases are part of BE-6.5. Both are built ([ADR-0016](adr/0016-ai-second-opinion.md)); the page for the lyrics comes with FE-6.2.
 
 | Step | Who | What |
 |---|---|---|
 | 1. Upload, check of file and times | backend | as today |
-| 2. Check of the lyrics | AI | wrong words, each with a suggestion and a reason |
+| 2. Check of the lyrics | AI | marks places that may be misheard, each with up to three suggestions and a reason. The song stays a DRAFT meanwhile |
 | 3. Decision | admin | listens to each marked line, then takes one suggestion, types the right words, or ignores it; one decision per mark. Then "Continue" once for the whole song. Without marks the song continues by itself |
 | 4. Analysis, dictionary, translation | nlp-service, backend, DeepL | as today, but only now, so a corrected line is translated once |
 | 5. Grammar rules | nlp-service | prove Akkusativ or Dativ; it has the sentence tree they need (built) |
@@ -386,9 +389,10 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - **Two questions, not one,** because a wrong word also leads to a wrong case.
 - **Our rule decides.** The AI agrees: ready to confirm. It disagrees or is unsure: the admin sees both answers. No rule: learners see nothing.
 - **Every answer is checked:** the line and the word must be in the song, and the form must be complete.
-- **An upload never fails because of it.** Without a key, at the free limit or when the service is down, the admin continues without the check or repeats it later.
+- **An upload never fails because of it.** Without a key, the song is analysed right away. At the free limit or when the service is down, it waits as a DRAFT, and the admin repeats the check or continues without it.
+- **A mark belongs to a text:** a correction changes every line with exactly this text. An ignored mark isn't shown again.
 - Words without a meaning still block publishing. Open suggestions about lyrics only warn.
-- Once per song. Learners never cause a call (ADR-0010).
+- Once per song, or when the admin asks again. Learners never cause a call (ADR-0010).
 
 **First test of the cases** (2026-12-31, `@cf/google/gemma-4-26b-a4b-it`, the 119 lines of `nlp-service/tests/cases.txt`, answers not sent):
 - 221 of the 229 words in Akkusativ or Dativ right (97 %). It agreed with all 97 groups our rules had proven, and was right for 68 of the 76 words they say nothing about.
@@ -426,6 +430,8 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - `token` (id, line_id, token_index, surface, lemma, part_of_speech, morph (jsonb; holds this occurrence's gender), char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)
 - `case_group` (id, line_id, char_start, char_end, surface, word_case, rule, decided_by, second_opinion): words in a proven case, written again with every analysis
 - `case_decision` (line_id, char_start, surface, decision): what the admin decided. Learners see only groups with one that isn't NONE
+- `lyrics_check` (song_id, id, state, started_at): the newest AI check of a song's lyrics
+- `lyrics_mark` (id, song_id, line_text, char_start, wrong, suggestions, reason, decision, correction, whole_line): places to listen to. Accepted ones are removed when they are put into the lyrics
 
 **dictionary**
 - `dictionary_entry` (id, lemma, pos, gender, meanings, plural, present_tense, past_tense, perfect_tense, source = wiktionary | manual | deepl)

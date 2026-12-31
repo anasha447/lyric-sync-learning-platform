@@ -120,6 +120,7 @@ sequenceDiagram
     participant N as nlp-service
     participant D as dictionary
     participant DL as DeepL
+    participant AI as Workers AI
 
     Admin->>C: POST /api/admin/songs (audio, .lrc, metadata)
     C->>C: decode → parse → validate
@@ -127,10 +128,15 @@ sequenceDiagram
         C-->>Admin: 422 with every problem
     else valid
         C->>R2: store audio, named by its SHA-256
-        C->>C: one transaction: artist + song + lines (PROCESSING)
+        C->>C: one transaction: artist + song + lines
         Note over C,R2: if the transaction fails, the audio this upload wrote is deleted again
         C-->>Admin: 201 Created + Location
-        C->>MQ: SongIngested (via outbox)
+        opt with a key for the AI
+            C->>AI: the whole song, once
+            AI-->>C: places that may be misheard
+            Note over Admin,C: marks: the song waits as a DRAFT until the admin has decided and continues
+        end
+        C->>MQ: SongIngested (via outbox), PROCESSING
         MQ->>N: song.ingested
         N->>N: tokenise, lemma, POS, morphology, svp pairs, proven cases
         N->>MQ: song.analyzed
@@ -147,7 +153,7 @@ Audio goes to storage before the database transaction, so no database locks are 
 
 The outbox is Spring Modulith's `events.event_publication` table: `SongIngested` is stored in the same transaction as the song and removed once it is sent. If RabbitMQ is down, the upload still succeeds and the message is sent within about two minutes of its return. The backend declares every queue (`IngestionMessagingConfig`):
 
-Every five minutes, `StuckSongsJob` fails the songs that have waited for more than an hour, for example because the database was down when a failure should have been recorded. Each message carries the run id of its analysis, so a late answer can't change a newer run.
+Every five minutes, `StuckSongsJob` fails the songs that have waited for more than an hour, for example because the database was down when a failure should have been recorded. It also gives up on lyrics checks after ten minutes, for example after a restart. Each message carries the run id of its analysis, so a late answer can't change a newer run.
 
 | Queue | Read by | Holds |
 |---|---|---|
