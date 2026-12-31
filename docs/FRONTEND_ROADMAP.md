@@ -73,7 +73,7 @@ Rules and order: PROJECT_SPEC 6.7; statistics: 7.9.
 |---|---|---|---|
 | **LRN-1** Key forms | The word card shows the plural of a noun, and present, past and perfect of a verb. | Two or three quiet lines, no table | Reliability sprint |
 | **LRN-2** Fill the gap | Optional: type the missing word, with forgiving spelling; pause, skip, replay. | The input sits in the line; errors with icon and sentence | FE-5.6 |
-| **LRN-3** Grammar focus | Optional: highlight Akkusativ or Dativ, with the reason on the word card. | A marker that isn't a gender colour and doesn't rely on colour alone | BE-6.5, FE-6.3 |
+| **LRN-3** Grammar focus | Optional: show Akkusativ, Dativ or both. A small "Akk" or "Dat" after the group; **no box, line or background**. The reason is two short lines in the word card. Verbs are never marked. | Only the small label, in words and not in a gender colour (DESIGN.md, Word card) | BE-6.5, FE-6.3 |
 
 ## After launch
 

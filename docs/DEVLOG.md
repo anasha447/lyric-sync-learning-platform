@@ -1,5 +1,14 @@
 # Development Log
 
+## 2026-12-31 — BE-6.5: Second AI test, and how cases will look
+
+- 91 words in difficult lines: the AI got 81 right, 82 with a better question. It noticed one of the two wrong cases our rules still give, so it stays in the plan as a second opinion (PROJECT_SPEC 7.10)
+- Grammar focus (LRN-3) without a box or line: a small "Akk" or "Dat" after the group, and the reason in the word card
+
+**Branch:** `docs/BE-6.5-word-card-cases`
+
+---
+
 ## 2026-12-31 — BE-6.5: Akkusativ and Dativ with proof (rules)
 
 - The nlp-service reports a case only if its model and a fixed grammar rule agree, together with the rule and the word that settles it

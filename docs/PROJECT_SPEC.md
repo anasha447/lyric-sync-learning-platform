@@ -196,8 +196,8 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 - For learners with an account, a missed word is offered for review.
 
 **Grammar focus** (LRN-3, after the admin pages)
-- The learner picks Akkusativ or Dativ, and the words in that case are highlighted. The word card then also explains why.
-- The whole group is marked (*durch diese Straßen*) with a line and a small "Akk" or "Dat"; the nouns keep their gender colours.
+- The learner picks Akkusativ, Dativ or both. A small "Akk" or "Dat" then stands after each group of words in that case (*durch diese Straßen*). No box, no line and no background; the nouns keep their gender colours. A verb is never marked, because it has no case.
+- The reason is in the word card, opened as always (click, or press and hold on a phone). Every word of the group shows the same two short lines: *Akkusativ: durch diese Straßen* and *durch + Akkusativ*. The "Akk" itself isn't a button.
 - A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown. An AI gives the admin a second opinion (section 7.10).
 - Explanations are short texts written once per rule, not generated.
 - Measured on 229 words whose answers were fixed before the rules were written: 153 found (67 %), none wrong. The rules and their limits are in `nlp-service/README.md`.
@@ -394,7 +394,12 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - 221 of the 229 words in Akkusativ or Dativ right (97 %). It agreed with all 97 groups our rules had proven, and was right for 68 of the 76 words they say nothing about.
 - Two words got the wrong one of the two cases (*zwischen Himmel und Erde*); for the other six it said Nominativ.
 - Without "thinking": 4 to 7 seconds and about 26 neurons per 30 lines. With it: no answer within 12,000 tokens, at 335 neurons.
-- Not tested yet: whether it notices the rules' own mistakes. The rules made none in these lines.
+
+**Second test, difficult lines** (same day and model, 91 words in 88 of our own lines, mostly without commas):
+- 81 right, 9 wrong, once "not sure". With one more sentence in the question (a line can hold two sentences, a person spoken to is Nominativ) 82 were right and 8 wrong.
+- It noticed one of the two wrong cases our rules still give (*Ich wache auf die Vögel singen*) and missed the other (*ohne die Nacht, die mich hält*). Of 15 wrong cases that an earlier, looser version of the rules gave in these lines, it noticed 12.
+- Its own mistakes are nearly all persons spoken to (*Ich brauche dich, Baby*): 7 of the 8.
+- So it is worth having as a second opinion, and it can't replace the rules or the admin. The numbers are small.
 
 ---
 
