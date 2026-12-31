@@ -66,6 +66,9 @@ class IngestionPipelineTest {
     static void translateWithTheFake(DynamicPropertyRegistry registry) {
         registry.add("app.translation.deepl.base-url", deepl::url);
         registry.add("app.translation.deepl.api-key", () -> "test-key:fx");
+        registry.add("app.ai.cloudflare.base-url", deepl::url);
+        registry.add("app.ai.cloudflare.account-id", () -> "acc");
+        registry.add("app.ai.cloudflare.token", () -> "test-token");
     }
 
     @BeforeEach
@@ -149,7 +152,8 @@ class IngestionPipelineTest {
         });
         mockMvc.perform(get("/api/admin/songs/" + song + "/cases")).andExpect(jsonPath("$.open").value(1))
                 .andExpect(jsonPath("$.lines[0].groups[0].text").value("rufe"))
-                .andExpect(jsonPath("$.lines[0].groups[0].decidedBy").value("Ich"));
+                .andExpect(jsonPath("$.lines[0].groups[0].decidedBy").value("anrufen"))
+                .andExpect(jsonPath("$.lines[0].groups[0].secondOpinion").value("AKKUSATIV"));
     }
 
     @Test
@@ -364,7 +368,7 @@ class IngestionPipelineTest {
                      "morph": {"Tense": "Pres"}, "partnerIndex": 2, "separableLemma": "anrufen"},
                     {"index": 2, "text": "an", "start": 14, "end": 16, "lemma": "an", "pos": "ADP", "morph": {},
                      "partnerIndex": 1, "separableLemma": "anrufen"}],
-                   "cases": [{"case": "AKKUSATIV", "rule": "OBJECT", "firstToken": 1, "lastToken": 1, "decidedBy": 0}]},
+                   "cases": [{"case": "AKKUSATIV", "rule": "OBJECT", "firstToken": 1, "lastToken": 1, "decidedBy": 1}]},
                   {"index": 2, "tokens": [
                     {"index": 0, "text": "Haus", "start": 0, "end": 4, "lemma": "Haus", "pos": "NOUN",
                      "morph": {"Gender": "Neut"}, "partnerIndex": null, "separableLemma": null}]}]}

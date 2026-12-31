@@ -6,7 +6,7 @@ import de.anashabib.lyricsync.catalog.domain.model.enums.CaseRule;
 import de.anashabib.lyricsync.catalog.domain.model.enums.GrammarCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.UUID;
 
@@ -18,9 +18,10 @@ class CaseRuleTest {
             new CaseGroup(4, 23, "durch diese Straßen", GrammarCase.AKKUSATIV, CaseRule.PREPOSITION, "durch");
 
     @ParameterizedTest
-    @EnumSource(CaseRule.class)
-    void everyExplanationNamesTheWordAndTheCase(CaseRule rule) {
-        assertThat(rule.explain("dem", GrammarCase.DATIV)).contains("“dem”", "Dativ").doesNotContain("%");
+    @CsvSource({"FORM, dem Licht, dem, dem = Dativ", "PREPOSITION, mit dir, mit, mit + Dativ", "JOINED_PREPOSITION, im Regen, im, im = Dativ",
+            "TWO_WAY_PREPOSITION, auf dem Dach, dem, auf dem = Dativ", "VERB, uns, gehören, gehören + Dativ"})
+    void theReasonIsOneShortLine(CaseRule rule, String words, String decidedBy, String reason) {
+        assertThat(new CaseGroup(0, words.length(), words, GrammarCase.DATIV, rule, decidedBy).explanation()).isEqualTo(reason);
     }
 
     @Test
@@ -32,7 +33,7 @@ class CaseRuleTest {
 
     @Test
     void theRulesReasonIsGoneWhenTheAdminDisagrees() {
-        assertThat(stored(CaseDecision.AKKUSATIV).explanation()).isEqualTo("“durch” always takes Akkusativ.");
+        assertThat(stored(CaseDecision.AKKUSATIV).explanation()).isEqualTo("durch + Akkusativ");
         assertThat(stored(CaseDecision.DATIV).confirmed()).isEqualTo(GrammarCase.DATIV);
         assertThat(stored(CaseDecision.DATIV).explanation()).isNull();
     }

@@ -92,6 +92,12 @@ app:
       base-url: https://api.cloudflare.com
       zone-id: ${CLOUDFLARE_ZONE_ID:}
       purge-token: ${CLOUDFLARE_PURGE_TOKEN:}      # may only do "Cache Purge", for this zone
+  ai:
+    cloudflare: # a second opinion on Akkusativ and Dativ; both empty: the admin decides without one
+      base-url: https://api.cloudflare.com
+      account-id: ${CLOUDFLARE_ACCOUNT_ID:}
+      token: ${CLOUDFLARE_AI_TOKEN:}               # may only do "Workers AI"
+      model: "@cf/google/gemma-4-26b-a4b-it"       # the one we measured
   translation:
     deepl:
       # the free plan's address: a paid key is refused here, so translating can never cost money

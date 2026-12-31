@@ -1,8 +1,11 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.SecondOpinion;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.stream.Collectors;
 
 /** The tokens one run found in a song, and the words with a proven case, by line index. */
 public record SongAnalysis(UUID songId, UUID runId, Map<Integer, List<Token>> tokensByLine, Map<Integer, List<CaseGroup>> casesByLine) {
@@ -16,8 +19,23 @@ public record SongAnalysis(UUID songId, UUID runId, Map<Integer, List<Token>> to
         this(songId, runId, tokensByLine, Map.of());
     }
 
+    /** The dictionary knows base forms better than the analysis, so a verb that decides a case gets its name from there. */
     public SongAnalysis withTokens(Map<Integer, List<Token>> tokens) {
-        return new SongAnalysis(songId, runId, tokens, casesByLine);
+        return new SongAnalysis(songId, runId, tokens, mapCases((line, group) -> !group.rule().decidedByVerb() ? group
+                : tokens.getOrDefault(line, List.of()).stream()
+                        .filter(token -> token.surface().equals(group.decidedBy()) && token.dictionaryEntryId() != null)
+                        .findFirst()
+                        .map(token -> group.decidedBy(token.separableLemma() == null ? token.lemma() : token.separableLemma()))
+                        .orElse(group)));
+    }
+
+    public SongAnalysis withOpinions(BiFunction<Integer, CaseGroup, SecondOpinion> opinions) {
+        return new SongAnalysis(songId, runId, tokensByLine, mapCases((line, group) -> group.with(opinions.apply(line, group))));
+    }
+
+    private Map<Integer, List<CaseGroup>> mapCases(BiFunction<Integer, CaseGroup, CaseGroup> change) {
+        return casesByLine.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                line -> line.getValue().stream().map(group -> change.apply(line.getKey(), group)).toList()));
     }
 
     /**

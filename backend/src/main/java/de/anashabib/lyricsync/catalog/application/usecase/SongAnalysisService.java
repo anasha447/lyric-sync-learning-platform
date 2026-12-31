@@ -28,6 +28,7 @@ public class SongAnalysisService implements RecordAnalysisUseCase {
     private final CaseRepositoryPort cases;
     private final DictionaryPort dictionary;
     private final LineTranslator translator;
+    private final CaseReviewer reviewer;
     private final TransactionOperations transaction;
 
     @Override
@@ -37,15 +38,17 @@ public class SongAnalysisService implements RecordAnalysisUseCase {
         waitingFor(analysis.runId(), analysis.songId()).ifPresent(song -> {
             analysis.requireFits(song);
             translator.translate(song);
+            SongAnalysis reviewed = reviewer.review(song, analysis);
+            transaction.executeWithoutResult(status -> store(reviewed));
         });
-        transaction.executeWithoutResult(status -> store(analysis));
     }
 
     private void store(SongAnalysis analysis) {
         waitingFor(analysis.runId(), analysis.songId()).ifPresent(song -> {
             analysis.requireFits(song);
-            tokens.replace(song, dictionary.link(analysis));
-            cases.replace(song, analysis);
+            SongAnalysis linked = dictionary.link(analysis);
+            tokens.replace(song, linked);
+            cases.replace(song, linked);
             songs.save(song.analysisSucceeded());
             log.info("Song {} analysed", song.slug().value());
         });

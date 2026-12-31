@@ -24,8 +24,12 @@ public interface CaseRepositoryPort {
 
     void decide(UUID caseId, CaseDecision decision);
 
-    /** Accepts what the rules found, wherever nobody has decided yet. */
-    void confirmOpen(UUID songId);
+    /**
+     * Accepts what the rules found, wherever nobody has decided yet and the AI says the same.
+     *
+     * @param unchecked also where the AI gave no answer; never where it says something else
+     */
+    void confirmOpen(UUID songId, boolean unchecked);
 
     /** @param decision null while nobody has decided */
     record StoredCase(UUID id, CaseGroup group, CaseDecision decision) {
@@ -38,7 +42,7 @@ public interface CaseRepositoryPort {
         /** Null if the admin chose another case: then the rule was wrong, and so is its text. */
         public String explanation() {
             boolean changed = decision != null && decision != CaseDecision.of(group.wordCase());
-            return changed ? null : group.rule().explain(group.decidedBy(), group.wordCase());
+            return changed ? null : group.explanation();
         }
     }
 }

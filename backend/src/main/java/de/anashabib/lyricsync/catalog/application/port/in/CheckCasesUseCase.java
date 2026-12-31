@@ -20,9 +20,10 @@ public interface CheckCasesUseCase {
     Optional<SongCases> decide(UUID caseId, CaseDecision decision);
 
     /**
-     * Accepts everything nobody has decided about yet.
+     * Accepts everything nobody has decided about yet and where the AI agrees with the rule.
      *
+     * @param unchecked also what the AI gave no answer about
      * @throws IllegalStateException while the song is being analysed
      */
-    Optional<SongCases> confirmAll(UUID songId);
+    Optional<SongCases> confirmAll(UUID songId, boolean unchecked);
 }
