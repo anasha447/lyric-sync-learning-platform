@@ -196,7 +196,7 @@ The system has two modes:
 
 A quiet violet night, with warm amber for sound and teal for meaning. Violet and amber are the colours of the Deutify logo.
 
-In CSS each surface and accent is a variable named by its job (`--bg-page`, `--bg-frame`, `--bg-card`, `--accent-sound`, …). Components use only these names, never a colour's look ("plum") and never a raw value.
+In CSS each colour is a variable named by its job (`--color-page`, `--color-frame`, `--color-card`, `--color-sound`, …; Tailwind makes `bg-page` and the like from them). A theme changes the variables, nothing else. Components use only these names, never a colour's look ("plum") and never a raw value.
 
 ### Primary
 - **Violet** (`#8A37D2`): fills only: primary buttons (`ink` on it 5.36:1), the selected onboarding card, switches when on. Never text, and never the only sign of a state on `card` (2.87:1).
@@ -477,7 +477,7 @@ The translation sits below each line in `teal-light` (Translation style). A line
 | **PC** | click ▶, the translation, or the line's empty space | click the word |
 | **Keyboard, screen readers** | the line's "Play from: …" button | activate the word's button (Enter/Space) |
 
-- **▶ (PC):** a small play icon in a fixed column at the left edge of the lyrics, so the centred text doesn't move; 44 × 44 px, `ink-muted`, brighter on hover. Shown on hover, on keyboard focus and always on the active line. Never `sound` (the Sound rule). On phones it would crowd the lines, so there it exists only for screen readers.
+- **▶ (PC):** a small play icon in a fixed column at the left edge of the lyrics, so the centred text doesn't move; a round icon button in `ink-muted`, brighter on hover. Shown on hover, on keyboard focus and always on the active line. Never `sound` (the Sound rule). On phones it would crowd the lines, so there it exists only for screen readers.
 - **Line hover (PC):** a faint `card` background behind the line.
 - **Words:** each word is a `<button>`: no visible button styling, a 2 px `violet-light` focus ring and a faint `card` hover background. Separable verb partners highlight together when either is looked up.
 - **Press and hold (phone):** while held, the word gets a faint `card` highlight; moving the finger cancels (so scrolling still works). The phone's own text-selection and copy menu is off on lyrics.

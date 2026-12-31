@@ -52,7 +52,7 @@ test("phone: Back leads to the library, and the title is there once", async ({ p
 test("PC: the header becomes a thin bar when the song starts, and stays readable", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "phones have a small header from the start");
   const cover = page.getByRole("img", { name: /^Cover of/ });
-  expect((await cover.boundingBox())!.width).toBe(280);
+  expect((await cover.boundingBox())!.width).toBe(190);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.getByRole("heading", { level: 1 }).click(); // Space belongs to the page again
   await expect.poll(async () => (await cover.boundingBox())!.width).toBe(40);
@@ -71,7 +71,7 @@ test("with reduced motion, the page doesn't stay 8 px too low", async ({ page })
   await expect.poll(top).toBeCloseTo(32, 0);
 });
 
-test("every line and every translation is on one row, with the same gaps", async ({ page }) => {
+test("lines are on one row on a PC; on a phone a long one takes two, never below 15 px", async ({ page }, testInfo) => {
   const rows = () => page.getByRole("list", { name: "Lyrics" }).getByRole("listitem").evaluateAll((all) => all.map((line) => {
     // how many rows of its own size the text is high
     const rowsOf = (element: HTMLElement) => {
@@ -79,13 +79,16 @@ test("every line and every translation is on one row, with the same gaps", async
       range.selectNodeContents(element);
       return Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(element).fontSize) / 1.3);
     };
-    return [rowsOf(line.querySelector("[data-words]")!), rowsOf(line.querySelector("[lang=en] span")!), Math.round(line.getBoundingClientRect().height)];
+    const words = line.querySelector<HTMLElement>("[data-words]")!;
+    return { rows: rowsOf(words), size: parseFloat(getComputedStyle(words).fontSize), height: Math.round(line.getBoundingClientRect().height) };
   }));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500); // the sizes glide
   const all = await rows();
-  expect(new Set(all.map(([text, translation]) => `${text} ${translation}`))).toEqual(new Set(["1 1"]));
-  const heights = all.map(([, , height]) => height);
+  expect(Math.max(...all.map((line) => line.rows))).toBeLessThanOrEqual(testInfo.project.name === "phone" ? 2 : 1);
+  expect(Math.min(...all.map((line) => line.size))).toBeGreaterThanOrEqual(15);
+  if (testInfo.project.name === "phone") return;
+  const heights = all.map((line) => line.height);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(4);
 });
 

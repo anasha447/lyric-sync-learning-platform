@@ -59,7 +59,7 @@ function Heading({ titleId, title, children }: { titleId: string; title: string;
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="flex items-start gap-3 rounded-md border border-hairline-strong bg-night p-4 text-label text-ink">
+    <p role="alert" className="flex items-start gap-3 rounded-md border border-hairline-strong bg-page p-4 text-label text-ink">
       <CircleAlert size={18} strokeWidth={1.5} aria-hidden className="shrink-0 text-error" />
       {children}
     </p>

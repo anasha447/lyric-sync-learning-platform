@@ -18,7 +18,7 @@ export function SongCard({ song }: { song: SongSummary }) {
       <Link
         href={`/songs/${song.slug}`}
         prefetch={false} // a click asks for the page again anyway, and every page counts (docs/TRAFFIC.md)
-        className="flex h-full flex-col gap-3 rounded-lg border border-hairline bg-plum p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
+        className="flex h-full flex-col gap-3 rounded-lg border border-hairline bg-card p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
       >
         <div className="transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1">
           <div className="relative overflow-hidden rounded-md">
@@ -30,7 +30,7 @@ export function SongCard({ song }: { song: SongSummary }) {
             />
             <span
               aria-hidden
-              className="absolute right-2 bottom-2 flex size-11 items-center justify-center rounded-pill bg-night/80 text-ink opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="absolute right-2 bottom-2 flex size-(--size-icon) items-center justify-center rounded-pill bg-page/80 text-ink opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               <Play size={20} strokeWidth={1.5} fill="currentColor" />
             </span>
@@ -66,7 +66,7 @@ export function SongFacts({ song, className }: { song: Pick<SongSummary, "level"
 
 export function SongCardSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-3 rounded-lg border border-hairline bg-plum p-3">
+    <div aria-hidden className="flex flex-col gap-3 rounded-lg border border-hairline bg-card p-3">
       <div className="skeleton aspect-square rounded-md" />
       <div className="skeleton h-5 w-3/4 rounded-sm" />
       <div className="skeleton h-5 w-10 rounded-pill" />

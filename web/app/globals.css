@@ -1,13 +1,36 @@
 @import "tailwindcss";
 @import "./theme.css";
 
-/* Dark only, and `night` from the very first paint (DESIGN.md → Overview). */
+/* Dark only, and `page` from the very first paint (DESIGN.md → Overview). */
 :root {
   color-scheme: dark;
   /* What the sidebar takes from the page: only the icons, unless it is pinned open. */
   --sidebar-space: var(--width-sidebar-collapsed);
-  background: var(--color-night);
+  background: var(--color-page);
   color: var(--color-ink);
+}
+
+/* Phones: smaller headings and lyrics (DESIGN.md → Typography, fontSizePhone). */
+@media (width < 48rem) {
+  :root {
+    --text-hero: 2.25rem;
+    --text-display: 1.8125rem;
+    --text-headline: 1.3125rem;
+    --text-lyric-active: 1.3125rem;
+    --text-lyric: 1rem;
+  }
+}
+
+/* Fingers need more room than a mouse (DESIGN.md → Layout → Sizes follow the pointer). */
+@media (pointer: coarse), (width < 48rem) {
+  :root {
+    --size-control: 48px;
+    --size-icon: 44px;
+    --size-nav-row: 44px;
+    --size-nav-icon: 20px;
+    --size-play: 48px;
+    --text-field: var(--text-reading); /* iPhones zoom into fields with smaller text */
+  }
 }
 
 @media (width >= 64rem) {
@@ -18,16 +41,16 @@
 
 body {
   margin: 0;
-  background: var(--color-night);
+  background: var(--color-page);
   font-family: var(--font-body);
   font-size: var(--text-body);
   line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
 }
 
-/* 2 px violet focus ring with a 2 px offset, following the element's radius. */
+/* 2 px light violet focus ring with a 2 px offset, following the element's radius. */
 :focus-visible {
-  outline: 2px solid var(--color-violet);
+  outline: 2px solid var(--color-violet-light);
   outline-offset: 2px;
 }
 /* A dialog gets the focus when it opens, so that it is read out. Its controls show the ring. */
@@ -40,11 +63,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Skeletons: plum at 60 % with a soft shimmer every 1.6 s (DESIGN.md → Components → Skeletons). */
+/* Skeletons: card at 60 % with a soft shimmer every 1.6 s (DESIGN.md → Components → Skeletons). */
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: color-mix(in srgb, var(--color-plum) 60%, transparent);
+  background: color-mix(in srgb, var(--color-card) 60%, transparent);
 }
 .skeleton::after {
   content: "";

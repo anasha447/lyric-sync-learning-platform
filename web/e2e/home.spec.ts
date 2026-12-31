@@ -64,7 +64,7 @@ test("without songs Home offers to try again", async ({ page }) => {
 test("every colour of the design exists on the page", async ({ page }) => {
   await page.goto("/");
   const missing = await page.evaluate(() =>
-    ["night", "dusk", "plum", "violet", "violet-light", "karaoke", "amber", "teal", "teal-light", "ink", "ink-muted"].filter(
+    ["page", "frame", "card", "violet", "violet-light", "sound", "teal", "teal-light", "ink", "ink-muted"].filter(
       (name) => !getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`),
     ),
   );

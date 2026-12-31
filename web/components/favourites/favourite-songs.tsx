@@ -38,7 +38,7 @@ export function BackToLibrary() {
     <Link
       href="/library"
       aria-label="Back to the library"
-      className="-ml-2 inline-flex size-11 items-center justify-center rounded-pill text-ink-muted hover:text-ink md:hidden"
+      className="-ml-2 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted hover:text-ink md:hidden"
     >
       <ArrowLeft size={24} strokeWidth={1.5} aria-hidden />
     </Link>

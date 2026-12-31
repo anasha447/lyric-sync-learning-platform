@@ -14,9 +14,9 @@ export function WordButton({ word, highlighted }: { word: Word; highlighted: boo
       data-word={word.id}
       aria-haspopup="dialog"
       className={cn(
-        "cursor-pointer rounded-sm transition-colors duration-(--duration-instant) data-held:bg-plum md:hover:bg-plum/60",
+        "cursor-pointer rounded-sm transition-colors duration-(--duration-instant) data-held:bg-card md:hover:bg-card/60",
         gender && gender.color,
-        highlighted && "bg-plum md:hover:bg-plum",
+        highlighted && "bg-card md:hover:bg-card",
       )}
     >
       {word.text}

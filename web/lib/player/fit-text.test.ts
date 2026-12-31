@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fitOneRow, rowWrap, useTextWidths } from "./fit-text";
+import { lyricRoom, lyricSize, useTextWidths } from "./fit-text";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -22,12 +22,39 @@ describe("useTextWidths", () => {
   });
 });
 
-it("a line gets its token's size, or what fits into the row, but never less than the smallest size", () => {
-  expect(fitOneRow("--text-lyric", 20)).toBe("max(var(--size-lyrics-min), min(var(--text-lyric), (100cqw - 0px) / 20.00))");
-});
+/** What CSS makes of it, for a row of `cqw` px. */
+function pixels(css: string, cqw: number) {
+  const tokens: Record<string, number> = { "--size-lyrics-min": 15, "--text-lyric": 16, "--text-lyric-active": 21 };
+  const js = css
+    .replace(/var\((--[\w-]+)\)/g, (_, name: string) => String(tokens[name]))
+    .replace(/100cqw/g, String(cqw))
+    .replace(/px/g, "")
+    .replace(/\b(min|max)\(/g, "Math.$1(");
+  return new Function(`return ${js}`)() as number;
+}
 
-it("only a line too long for the phone may take two rows", () => {
-  expect(rowWrap(20).split(" ")).toContain("whitespace-nowrap");
-  expect(rowWrap(28).split(" ")).toContain("min-[360px]:whitespace-nowrap");
-  expect(rowWrap(40)).toBe("text-balance");
+describe("lyrics on a row of 340 px", () => {
+  const size = (width: number, token = "--text-lyric-active") => pixels(lyricSize(token, width), 340);
+  const rows = (width: number) => pixels(lyricRoom(width), 340) / (21 * 1.3);
+
+  it("a short line gets its full size on one row", () => {
+    expect(size(12)).toBe(21);
+    expect(rows(12)).toBe(1);
+  });
+
+  it("a longer line gets smaller, so it stays on one row", () => {
+    expect(size(20)).toBe(17);
+    expect(rows(20)).toBe(1);
+  });
+
+  it("a line that would go below 15 px takes two rows at its full size", () => {
+    expect(size(24)).toBe(21);
+    expect(size(24, "--text-lyric")).toBe(16);
+    expect(rows(24)).toBe(2);
+  });
+
+  it("a very long line gets smaller again, so two rows are enough", () => {
+    expect(size(36)).toBeCloseTo(17.5, 1);
+    expect(size(60)).toBe(15);
+  });
 });

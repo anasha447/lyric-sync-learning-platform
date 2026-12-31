@@ -38,7 +38,7 @@ test("keyboard: skip link first, then every nav item is reachable", async ({ pag
     await link.focus();
     await expect(link).toBeFocused();
     const box = await link.boundingBox();
-    expect(box!.height, `${label} tap target`).toBeGreaterThanOrEqual(44);
+    expect(box!.height, `${label} tap target`).toBeGreaterThanOrEqual(testInfo.project.name === "phone" ? 44 : 40);
   }
 });
 
@@ -49,20 +49,20 @@ test("the sidebar opens under the mouse, over the page, and can stay open", asyn
   const heading = page.getByRole("heading", { level: 1 });
   const width = async () => (await sidebar.boundingBox())!.width;
   await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
-  expect(await width()).toBe(72);
+  expect(await width()).toBe(64);
   const x = (await heading.boundingBox())!.x;
 
   await sidebar.getByRole("link", { name: "Review" }).hover();
-  await expect.poll(width).toBe(264);
+  await expect.poll(width).toBe(240);
   expect((await heading.boundingBox())!.x).toBe(x);
   await page.mouse.move(900, 500);
-  await expect.poll(width).toBe(72);
+  await expect.poll(width).toBe(64);
 
   await sidebar.getByRole("link", { name: "Library" }).hover();
   await sidebar.getByRole("button", { name: "Keep the sidebar open" }).click();
   await page.mouse.move(900, 500);
   await page.reload();
-  await expect.poll(width).toBe(264);
+  await expect.poll(width).toBe(240);
   expect((await heading.boundingBox())!.x).toBeGreaterThan(264);
 });
 
@@ -73,7 +73,7 @@ test("the sidebar opens when the mouse was already on it while the page loaded",
   const sidebar = page.getByRole("complementary");
   await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
   await page.mouse.move(36, 250);
-  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(264);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(240);
 });
 
 test("the sidebar opens for the keyboard, and a guest signs up from it", async ({ page }, testInfo) => {
@@ -83,12 +83,12 @@ test("the sidebar opens for the keyboard, and a guest signs up from it", async (
   await expect(sidebar.getByRole("button", { name: /Guest/ })).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
-  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(264);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(240);
   await sidebar.getByRole("button", { name: /Guest/ }).click();
   await expect(page.getByRole("dialog", { name: "Sign up" })).toBeVisible();
 });
 
-test("the page background is night from the first paint", async ({ page }) => {
+test("the page background is page from the first paint", async ({ page }) => {
   await page.goto("/");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe("rgb(18, 8, 31)");

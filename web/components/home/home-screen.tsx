@@ -19,7 +19,7 @@ import { useLastSong } from "@/lib/use-last-song";
 
 const PER_LEVEL = 5;
 const primary =
-  "inline-flex h-11 items-center gap-2 rounded-pill bg-violet px-6 text-label text-ink transition-colors duration-(--duration-instant) hover:bg-violet/90";
+  "inline-flex h-(--size-control) items-center gap-2 rounded-pill bg-violet px-6 text-label text-ink transition-colors duration-(--duration-instant) hover:bg-violet/90";
 
 /** Home (DESIGN.md → Layout → Home). Reviews due and "for your level" follow with accounts and onboarding. */
 export function HomeScreen() {
@@ -37,7 +37,7 @@ export function HomeScreen() {
         {query.isPending ? (
           <TodaySkeleton />
         ) : query.isError ? (
-          <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-dusk p-6">
+          <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-frame p-6">
             <p className="text-body text-ink-muted">We couldn&apos;t load the songs.</p>
             <button type="button" onClick={() => void query.refetch()} className={primary}>
               Try again
@@ -69,7 +69,7 @@ export function HomeScreen() {
                   </h2>
                   <Link
                     href={`/library?level=${level}`}
-                    className="inline-flex h-11 items-center gap-1 rounded-pill px-3 text-label text-violet-light hover:bg-plum"
+                    className="inline-flex h-(--size-control) items-center gap-1 rounded-pill px-3 text-label text-violet-light hover:bg-card"
                   >
                     See all<span className="sr-only"> {level} songs</span>
                     <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
@@ -112,7 +112,7 @@ function TodayCard({ song }: { song: SongSummary }) {
   return (
     <section
       aria-label="Song of the day"
-      className="flex flex-col gap-6 rounded-lg border border-hairline bg-dusk/82 p-4 md:flex-row md:items-center md:gap-8 md:p-6"
+      className="flex flex-col gap-6 rounded-lg border border-hairline bg-frame/82 p-4 md:flex-row md:items-center md:gap-8 md:p-6"
     >
       <SongCover slug={song.slug} title={song.title} className="w-full shrink-0 rounded-lg max-md:aspect-[3/2] md:w-[280px]" />
       <div className="flex min-w-0 flex-col items-start gap-4">
@@ -136,7 +136,7 @@ function TodayCard({ song }: { song: SongSummary }) {
 
 function TodaySkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading the songs" className="flex flex-col gap-6 rounded-lg border border-hairline bg-dusk p-4 md:flex-row md:items-center md:gap-8 md:p-6">
+    <div aria-busy="true" aria-label="Loading the songs" className="flex flex-col gap-6 rounded-lg border border-hairline bg-frame p-4 md:flex-row md:items-center md:gap-8 md:p-6">
       <div className="skeleton aspect-[3/2] w-full shrink-0 rounded-lg md:aspect-square md:w-[280px]" />
       <div className="flex flex-1 flex-col gap-4">
         <div className="skeleton h-12 w-2/3 rounded-md" />
@@ -152,7 +152,7 @@ function ContinueCard({ song }: { song: LastSong }) {
     <Link
       href={`/songs/${song.slug}${CONTINUE_HASH}`}
       prefetch={false}
-      className="group flex items-center gap-4 rounded-lg border border-hairline bg-plum p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
+      className="group flex items-center gap-4 rounded-lg border border-hairline bg-card p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
     >
       <SongCover slug={song.slug} title={song.title} decorative className="w-20 shrink-0 rounded-md" />
       <span className="flex min-w-0 flex-1 flex-col gap-2">
@@ -177,7 +177,7 @@ function ContinueCard({ song }: { song: LastSong }) {
           </span>
         </span>
       </span>
-      <span aria-hidden className="mr-1 hidden size-11 shrink-0 items-center justify-center rounded-pill bg-night/80 text-ink md:flex">
+      <span aria-hidden className="mr-1 hidden size-(--size-icon) shrink-0 items-center justify-center rounded-pill bg-page/80 text-ink md:flex">
         <Play size={20} strokeWidth={1.5} fill="currentColor" />
       </span>
     </Link>

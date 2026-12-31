@@ -18,7 +18,7 @@ export function AccountCard() {
   const { signOut } = useAuth();
   const { openAuth } = useAuthDialog();
   const [failed, setFailed] = useState(false);
-  const card = "m-3 flex shrink-0 items-center rounded-lg transition-colors duration-(--duration-instant) group-data-open/sidebar:bg-plum";
+  const card = "m-2 flex shrink-0 items-center rounded-lg transition-colors duration-(--duration-instant) group-data-open/sidebar:bg-card";
 
   if (account === undefined) return <div aria-hidden className={cn(card, "h-14")} />;
   if (!account) {
@@ -48,7 +48,7 @@ export function AccountCard() {
         onClick={() => signOut(false).then(() => setFailed(false), () => setFailed(true))}
         aria-label="Sign out"
         title="Sign out"
-        className="mr-1 hidden size-11 shrink-0 items-center justify-center rounded-pill text-ink-muted group-data-open/sidebar:inline-flex hover:text-ink"
+        className="mr-1 hidden size-(--size-icon) shrink-0 items-center justify-center rounded-pill text-ink-muted group-data-open/sidebar:inline-flex hover:text-ink"
       >
         <LogOut size={18} strokeWidth={1.5} aria-hidden />
       </button>
@@ -59,7 +59,7 @@ export function AccountCard() {
 function Picture({ children }: { children: ReactNode }) {
   return (
     <span className="inline-flex size-12 shrink-0 items-center justify-center">
-      <span className="inline-flex size-10 items-center justify-center rounded-pill bg-violet text-ink">{children}</span>
+      <span className="inline-flex size-9 items-center justify-center rounded-pill bg-violet text-ink">{children}</span>
     </span>
   );
 }

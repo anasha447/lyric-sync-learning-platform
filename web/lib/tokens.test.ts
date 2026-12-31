@@ -5,6 +5,13 @@ import { describe, expect, it } from "vitest";
 const design = readFileSync(resolve(__dirname, "../../DESIGN.md"), "utf8");
 const theme = readFileSync(resolve(__dirname, "../app/theme.css"), "utf8");
 
+const globals = readFileSync(resolve(__dirname, "../app/globals.css"), "utf8");
+const phones = /@media \(width < 48rem\) \{\s*:root \{([^}]*)\}/.exec(globals)![1];
+
+/** The sizes of each text style in DESIGN.md: [name, on a PC, on a phone if it differs]. */
+const textSizes = [...design.split(/^typography:$/m)[1].split(/^rounded:$/m)[0].replace(/\r/g, "")
+  .matchAll(/^ {2}([\w-]+):\n(?: {4}.*\n)*? {4}fontSize: "([^"]+)"\n(?: {4}fontSizePhone: "([^"]+)")?/gm)].map((m) => m.slice(1, 4));
+
 /** Reads one flat block (e.g. `colors:`) of DESIGN.md's YAML frontmatter. */
 function frontmatterBlock(name: string): Record<string, string> {
   const frontmatter = design.split(/^---$/m)[1];
@@ -38,6 +45,13 @@ describe("theme.css matches DESIGN.md", () => {
 
   it.each(Object.entries(frontmatterBlock("rounded")))("radius %s", (name, value) => {
     expect(themeVar(`radius-${name}`)).toBe(value);
+  });
+
+  it("finds every text style", () => expect(textSizes).toHaveLength(11));
+
+  it.each(textSizes)("text %s", (name, size, phoneSize) => {
+    expect(themeVar(`text-${name}`)).toBe(size);
+    expect(new RegExp(`--text-${name}:\\s*([^;]+);`).exec(phones)?.[1]).toBe(phoneSize);
   });
 
   it("spacing steps are multiples of the 4 px base", () => {

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Vocabulary" };
 
 const WORDS = [
   { word: "das Herz", gender: "neuter", color: "text-gender-das", meaning: "heart" },
-  { word: "die Nacht", gender: "feminine", color: "text-gender-die", meaning: "night" },
+  { word: "die Nacht", gender: "feminine", color: "text-gender-die", meaning: "page" },
   { word: "der Weg", gender: "masculine", color: "text-gender-der", meaning: "way, path" },
 ];
 

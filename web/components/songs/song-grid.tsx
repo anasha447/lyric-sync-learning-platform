@@ -44,9 +44,9 @@ export function SongGridSkeleton() {
 
 export function SongsNotLoaded({ line, onRetry }: { line: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-dusk p-6">
+    <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-frame p-6">
       <p className="text-body text-ink-muted">{line}</p>
-      <button type="button" onClick={onRetry} className="inline-flex h-11 items-center rounded-pill bg-violet px-6 text-label text-ink">
+      <button type="button" onClick={onRetry} className="inline-flex h-(--size-control) items-center rounded-pill bg-violet px-6 text-label text-ink">
         Try again
       </button>
     </div>

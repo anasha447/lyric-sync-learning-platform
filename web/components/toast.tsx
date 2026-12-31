@@ -36,7 +36,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0, transition: springSoft }}
               exit={{ opacity: 0, transition: { duration: duration.exit, ease: ease.in } }}
-              className="flex min-h-11 items-center gap-3 rounded-md border border-hairline bg-plum px-4 py-3 text-label text-ink shadow-overlay"
+              className="flex min-h-11 items-center gap-3 rounded-md border border-hairline bg-card px-4 py-3 text-label text-ink shadow-overlay"
             >
               <toast.icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-teal-light" />
               {toast.text}

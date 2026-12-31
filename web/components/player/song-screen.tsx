@@ -20,7 +20,7 @@ export function SongScreen({ slug }: { slug: string }) {
           type="button"
           onClick={() => void refetch()}
           disabled={isRefetching}
-          className="inline-flex h-11 items-center rounded-pill bg-violet px-6 text-label text-ink disabled:opacity-60"
+          className="inline-flex h-(--size-control) items-center rounded-pill bg-violet px-6 text-label text-ink disabled:opacity-60"
         >
           Try again
         </button>

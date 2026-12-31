@@ -21,7 +21,7 @@ type Props = {
 };
 
 /**
- * Tablet and desktop: the 88 px player bar along the bottom. Phones: the mini player above
+ * Tablet and desktop: the 76 px player bar along the bottom. Phones: the mini player above
  * the tab bar, which expands into a sheet (DESIGN.md → Layout → Song page). Only one is
  * mounted, so there's one timeline drawing and one slider for screen readers.
  */
@@ -30,7 +30,7 @@ export function Player(props: Props) {
   return wide ? <PlayerBar {...props} /> : <MiniPlayer {...props} />;
 }
 
-const blurredDusk = "border-hairline bg-dusk/82 backdrop-blur-[20px]";
+const blurredFrame = "border-hairline bg-frame/82 backdrop-blur-[20px]";
 
 function SongTitle({ song }: { song: PublicSong }) {
   return (
@@ -48,7 +48,7 @@ function PlayerBar({ song, player, state, onSeek, translations }: Props) {
     <section
       aria-label="Player"
       data-covers="bottom"
-      className={`fixed right-0 bottom-0 left-(--sidebar-space) z-30 grid h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 ${blurredDusk}`}
+      className={`fixed right-0 bottom-0 left-(--sidebar-space) z-30 grid h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 ${blurredFrame}`}
     >
       <SongTitle song={song} />
       <div className="flex min-w-0 items-center gap-4">
@@ -78,7 +78,7 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
   return (
     <>
       {/*
-        84 px pill: the title on top (opens the sheet) with Loop and Speed, the 56 px play button on
+        84 px pill: the title on top (opens the sheet) with Loop and Speed, the play button on
         the right, and the wave timeline along the bottom edge (DESIGN.md → Components → Mini player). The strip's
         44 px touch area reaches into the 8 px gap above the tab bar, never into the tab bar,
         and starts right under the top row, so nothing overlaps.
@@ -86,7 +86,7 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
       <section
         aria-label="Player"
         data-covers="bottom"
-        className={`fixed inset-x-2 bottom-[calc(var(--height-tab-bar)+8px)] z-30 h-(--height-mini-player) rounded-pill border ${blurredDusk}`}
+        className={`fixed inset-x-2 bottom-[calc(var(--height-tab-bar)+8px)] z-30 h-(--height-mini-player) rounded-pill border ${blurredFrame}`}
       >
         <button
           ref={openerRef}
@@ -113,7 +113,7 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
           />
         </div>
         <div className="absolute top-1/2 right-2 -translate-y-1/2">
-          <PlayButton playing={state.playing} onToggle={player.toggle} size="mini" />
+          <PlayButton playing={state.playing} onToggle={player.toggle} />
         </div>
       </section>
 
@@ -126,7 +126,7 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: duration.slow, ease: ease.out } }}
               exit={{ opacity: 0, transition: { duration: duration.standard, ease: ease.in } }}
-              className="fixed inset-0 z-40 bg-night/60"
+              className="fixed inset-0 z-40 bg-page/60"
             />
             <motion.div
               role="dialog"
@@ -139,14 +139,14 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
               initial={{ y: "100%" }}
               animate={{ y: 0, transition: { duration: duration.slow, ease: ease.out } }}
               exit={{ y: "100%", transition: { duration: duration.standard, ease: ease.in } }}
-              className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-6 rounded-t-xl border-t border-hairline bg-dusk px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay"
+              className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-6 rounded-t-xl border-t border-hairline bg-frame px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay"
             >
               <button
                 ref={closeRef}
                 type="button"
                 onClick={close}
                 aria-label="Close the player"
-                className="mx-auto inline-flex size-11 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
+                className="mx-auto inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted hover:text-ink"
               >
                 <ChevronDown size={24} strokeWidth={1.5} aria-hidden />
               </button>

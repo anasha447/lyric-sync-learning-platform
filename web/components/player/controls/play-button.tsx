@@ -2,7 +2,6 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { duration, ease, springSoft } from "@/lib/motion";
-import { cn } from "@/lib/utils";
 
 /*
  * Play ↔ pause as one shape (DESIGN.md → Motion → signature 1). Both icons are two
@@ -18,12 +17,9 @@ const SHAPES = {
 export function PlayButton({
   playing,
   onToggle,
-  size = "bar",
 }: {
   playing: boolean;
   onToggle: () => void;
-  /** 64 px in the player bar and sheet, 56 px in the phone mini player. */
-  size?: "bar" | "mini";
 }) {
   const reduceMotion = useReducedMotion() ?? false;
   const shape = playing ? SHAPES.pause : SHAPES.play;
@@ -36,10 +32,7 @@ export function PlayButton({
       onClick={onToggle}
       aria-label={playing ? "Pause" : "Play"}
       whileTap={{ scale: 0.94, transition: { duration: duration.instant, ease: ease.out } }}
-      className={cn(
-        "relative inline-flex shrink-0 items-center justify-center rounded-pill bg-karaoke text-ink",
-        size === "bar" ? "size-16" : "size-14",
-      )}
+      className="relative inline-flex size-(--size-play) shrink-0 items-center justify-center rounded-pill bg-sound text-on-sound"
     >
       {/* fades in and out over duration-standard; the inner layer breathes while playing */}
       <span aria-hidden data-on={playing || undefined} className="play-glow pointer-events-none absolute inset-0 rounded-pill">
@@ -50,8 +43,8 @@ export function PlayButton({
         initial={reduceMotion ? { opacity: 0 } : false}
         animate={{ opacity: 1, transition: { duration: duration.instant } }}
         viewBox="0 0 24 24"
-        width={24}
-        height={24}
+        width={20}
+        height={20}
         aria-hidden
         className="relative"
       >
