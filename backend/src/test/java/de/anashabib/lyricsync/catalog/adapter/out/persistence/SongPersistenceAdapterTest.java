@@ -144,12 +144,12 @@ class SongPersistenceAdapterTest {
     private static Song withLines(Song s, List<SongLine> lines) {
         return new Song(s.id(), s.slug(), s.title(), s.artistId(), s.languageCode(), s.cefrLevel(),
                 s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(), s.audioKey(),
-                s.coverImageUrl(), s.syncGranularity(), lines, s.version(), s.createdAt(), s.publishedAt());
+                s.cover(), s.syncGranularity(), lines, s.version(), s.createdAt(), s.publishedAt());
     }
 
     private static Song withLanguage(Song s, String languageCode) {
         return new Song(s.id(), s.slug(), s.title(), s.artistId(), languageCode, s.cefrLevel(),
                 s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(), s.audioKey(),
-                s.coverImageUrl(), s.syncGranularity(), s.lines(), s.version(), s.createdAt(), s.publishedAt());
+                s.cover(), s.syncGranularity(), s.lines(), s.version(), s.createdAt(), s.publishedAt());
     }
 }

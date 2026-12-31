@@ -80,8 +80,11 @@ public class SongEntity {
     @Column(name = "audio_key", nullable = false)
     private String audioKey;
 
-    @Column(name = "cover_image_url")
-    private String coverImageUrl;
+    @Column(name = "cover_key")
+    private String coverKey;
+
+    @Column(name = "cover_note")
+    private String coverNote;
 
     @Column(name = "sync_granularity", nullable = false)
     private SyncGranularity syncGranularity;

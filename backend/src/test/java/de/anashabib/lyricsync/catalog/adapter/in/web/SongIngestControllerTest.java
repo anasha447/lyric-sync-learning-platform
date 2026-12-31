@@ -3,8 +3,8 @@ package de.anashabib.lyricsync.catalog.adapter.in.web;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.domain.model.*;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import de.anashabib.lyricsync.catalog.domain.validation.ValidationError;
@@ -119,7 +119,7 @@ class SongIngestControllerTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(header().string("Content-Type", "application/problem+json"))
                 .andExpect(jsonPath("$.status").value(422))
-                .andExpect(jsonPath("$.detail").value("The song can't be added: 2 problems"))
+                .andExpect(jsonPath("$.detail").value("The song can't be saved: 2 problems"))
                 .andExpect(jsonPath("$.errors[0].line").value(3))
                 .andExpect(jsonPath("$.errors[0].message").value("Timestamp 5000ms does not strictly follow line 2's 6000ms"))
                 .andExpect(jsonPath("$.errors[1].line").doesNotExist())
@@ -171,25 +171,25 @@ class SongIngestControllerTest {
 
     @Test
     void storageThatIsDownIsA503ThatSaysWhenToTryAgain() throws Exception {
-        when(ingestSongUseCase.ingest(any())).thenThrow(new AudioStorageUnavailableException(
+        when(ingestSongUseCase.ingest(any())).thenThrow(new MediaStorageUnavailableException(
                 "Failed to store audio in R2: audio/secret.mp3", new IOException("connect timed out")));
 
         mockMvc.perform(validUpload())
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(header().string("Retry-After", "60"))
                 .andExpect(header().string("Content-Type", "application/problem+json"))
-                .andExpect(jsonPath("$.title").value("Audio storage unavailable"))
+                .andExpect(jsonPath("$.title").value("Storage unavailable"))
                 .andExpect(content().string(not(containsString("secret"))));
     }
 
     @Test
     void storageFailureIsA500ThatKeepsServerDetailsPrivate() throws Exception {
-        when(ingestSongUseCase.ingest(any())).thenThrow(new AudioStorageException(
+        when(ingestSongUseCase.ingest(any())).thenThrow(new MediaStorageException(
                 "Failed to store audio file: /data/audio/secret", new IOException("No space left on device")));
 
         mockMvc.perform(validUpload())
                 .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.title").value("Audio storage failed"))
+                .andExpect(jsonPath("$.title").value("Storage failed"))
                 .andExpect(content().string(not(containsString("/data/audio"))))
                 .andExpect(content().string(not(containsString("No space left"))));
     }

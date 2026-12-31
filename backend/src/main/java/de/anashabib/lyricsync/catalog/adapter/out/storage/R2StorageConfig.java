@@ -31,15 +31,15 @@ public class R2StorageConfig {
     }
 
     @Bean
-    R2AudioStorageAdapter r2AudioStorageAdapter(S3Client r2Client,
+    R2MediaStorageAdapter r2MediaStorageAdapter(S3Client r2Client,
                                                 @Value("${app.storage.r2.bucket}") String bucket,
                                                 CircuitBreakerRegistry circuitBreakers) {
-        return new R2AudioStorageAdapter(r2Client, bucket, breaker(circuitBreakers), Duration.ofSeconds(5));
+        return new R2MediaStorageAdapter(r2Client, bucket, breaker(circuitBreakers), Duration.ofSeconds(5));
     }
 
     static CircuitBreaker breaker(CircuitBreakerRegistry registry) {
         return registry.circuitBreaker("r2", CircuitBreakerConfig.from(registry.getDefaultConfig())
-                .recordException(R2AudioStorageAdapter::isOutage).build());
+                .recordException(R2MediaStorageAdapter::isOutage).build());
     }
 
     static S3Client s3Client(String endpoint, String accessKeyId, String secretAccessKey) {

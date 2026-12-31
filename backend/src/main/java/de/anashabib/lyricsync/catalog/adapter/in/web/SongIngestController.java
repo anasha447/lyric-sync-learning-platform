@@ -8,27 +8,30 @@ import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestSongCommand;
 import jakarta.validation.Valid;
-import de.anashabib.lyricsync.catalog.domain.model.Song;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.net.URI;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
 
 @RestController
 @RequestMapping("/api/admin/songs")
-@RequiredArgsConstructor
 public class SongIngestController {
 
     private final IngestSongUseCase ingestSongUseCase;
     private final ManageSongUseCase manageSong;
+    private final AdminSongAnswers answers;
+
+    public SongIngestController(IngestSongUseCase ingestSongUseCase, ManageSongUseCase manageSong,
+                                @Value("${app.storage.public-base-url}") String mediaBaseUrl) {
+        this.ingestSongUseCase = ingestSongUseCase;
+        this.manageSong = manageSong;
+        this.answers = new AdminSongAnswers(manageSong, mediaBaseUrl);
+    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> ingest(@Valid @ModelAttribute IngestSongRequest request) throws IOException {
@@ -38,7 +41,7 @@ public class SongIngestController {
             case IngestResult.Success success -> ResponseEntity
                     // relative, so it stays right behind Traefik and, later, HTTPS
                     .created(URI.create("/api/admin/songs/" + success.song().id()))
-                    .body(SongResponse.from(success.song()));
+                    .body(answers.of(success.song()));
             case IngestResult.ValidationFailure failure ->
                     ResponseEntity.of(ApiExceptionHandler.songRejected(failure.errors())).build();
         };
@@ -47,39 +50,26 @@ public class SongIngestController {
     /** Where the song is in its analysis, and why it failed if it did. */
     @GetMapping("/{id}")
     public SongResponse get(@PathVariable UUID id) {
-        return manageSong.find(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
+        return answers.of(id, () -> manageSong.find(id));
     }
 
     /** Sends a song that is not published for analysis (again). The result comes later, so 202. */
     @PostMapping("/{id}/analyze")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public SongResponse analyze(@PathVariable UUID id) {
-        return change(id, manageSong::analyze);
+        return answers.of(id, () -> manageSong.analyze(id));
     }
 
     /** Shows the song in the library. It has to be analysed, and needs a level. */
     @PostMapping("/{id}/publish")
     public SongResponse publish(@PathVariable UUID id) {
-        return change(id, manageSong::publish);
+        return answers.of(id, () -> manageSong.publish(id));
     }
 
     /** Takes the song out of the library. */
     @PostMapping("/{id}/unpublish")
     public SongResponse unpublish(@PathVariable UUID id) {
-        return change(id, manageSong::unpublish);
-    }
-
-    // the rules in Song decide what is allowed now; a refusal is a 409 with the reason
-    private static SongResponse change(UUID id, Function<UUID, Optional<Song>> step) {
-        try {
-            return step.apply(id).map(SongResponse::from).orElseThrow(() -> notFound(id));
-        } catch (IllegalStateException e) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
-        }
-    }
-
-    private static ResponseStatusException notFound(UUID id) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, "No song with id " + id);
+        return answers.of(id, () -> manageSong.unpublish(id));
     }
 
     private IngestSongCommand toCommand(IngestSongRequest request) throws IOException {

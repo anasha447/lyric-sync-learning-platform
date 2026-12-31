@@ -4,9 +4,8 @@ import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestResult;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.IngestSongCommand;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
-import de.anashabib.lyricsync.catalog.application.port.out.AudioStoragePort;
+import de.anashabib.lyricsync.catalog.application.port.out.MediaStoragePort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
-import de.anashabib.lyricsync.catalog.domain.lrc.LrcLine;
 import de.anashabib.lyricsync.catalog.domain.lrc.LrcReader;
 import de.anashabib.lyricsync.catalog.domain.model.*;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
@@ -19,13 +18,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionOperations;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.stream.IntStream;
 
 @Component
 @RequiredArgsConstructor
@@ -33,7 +30,7 @@ public class IngestSongService implements IngestSongUseCase {
 
     private final LrcReader lrcReader;
     private final AudioValidator audioValidator;
-    private final AudioStoragePort audioStoragePort;
+    private final MediaStoragePort mediaStoragePort;
     private final ArtistRepositoryPort artistRepositoryPort;
     private final SongRepositoryPort songRepositoryPort;
     private final TransactionOperations transaction; // a TransactionTemplate in the running app
@@ -46,7 +43,7 @@ public class IngestSongService implements IngestSongUseCase {
         if (command.durationMs() <= 0) {
             errors.add(ValidationError.fileLevel("Duration must be positive"));
         }
-        List<LrcLine> lines = readLyrics(command, errors);
+        List<SongLine> lines = Lyrics.read(lrcReader, command.lrcBytes(), command.lrcText(), command.durationMs(), errors);
 
         LicenseType licenseType = parseLicenseType(command.licenseType(), errors);
         CefrLevel level = parseLevel(command.cefrLevel(), errors);
@@ -61,14 +58,14 @@ public class IngestSongService implements IngestSongUseCase {
         // The file goes first and outside the transaction: no slow I/O while holding database locks.
         // The artist and the song are then saved together, or not at all.
         AudioKey audioKey = AudioKey.ofMp3(command.audioBytes());
-        boolean storedNow = audioStoragePort.store(audioKey, command.audioBytes());
+        boolean storedNow = mediaStoragePort.store(audioKey, command.audioBytes());
         try {
             return new IngestResult.Success(saveOrTryOnceMore(() -> {
                 UUID artistId = resolveArtist(command.artistName()).id();
                 Song song = Song.draft(
                         uniqueSlugFor(command.title()), command.title().strip(), artistId, level,
                         command.durationMs(), licenseType, command.licenseNote().strip(), audioKey,
-                        toSongLines(lines)).submitForAnalysis(AnalysisRun.startingAt(Instant.now()));
+                        lines).submitForAnalysis(AnalysisRun.startingAt(Instant.now()));
                 Song stored = songRepositoryPort.save(song);
                 // stored in the outbox by this same transaction: no song without its message, and no message without its song
                 events.publishEvent(AnalysisRequest.of(stored));
@@ -97,23 +94,10 @@ public class IngestSongService implements IngestSongUseCase {
     // if the clean-up fails too, the original error is still the one worth reporting
     private void deleteAudioQuietly(AudioKey audioKey, RuntimeException original) {
         try {
-            audioStoragePort.delete(audioKey);
+            mediaStoragePort.delete(audioKey);
         } catch (RuntimeException cleanupFailure) {
             original.addSuppressed(cleanupFailure);
         }
-    }
-
-    private List<LrcLine> readLyrics(IngestSongCommand command, List<ValidationError> errors) {
-        if (command.lrcBytes() == null && isBlank(command.lrcText())) {
-            errors.add(ValidationError.fileLevel("Either an .lrc file or pasted .lrc text is required"));
-            return List.of();
-        }
-        Duration duration = Duration.ofMillis(command.durationMs());
-        LrcReader.Result lyrics = command.lrcBytes() != null
-                ? lrcReader.read(command.lrcBytes(), duration)
-                : lrcReader.read(command.lrcText(), duration);
-        errors.addAll(lyrics.errors());
-        return lyrics.lines();
     }
 
     private LicenseType parseLicenseType(String raw, List<ValidationError> errors) {
@@ -152,16 +136,6 @@ public class IngestSongService implements IngestSongUseCase {
             candidate = base.withNumber(number);
         }
         return candidate;
-    }
-
-    private List<SongLine> toSongLines(List<LrcLine> lines) {
-        return IntStream.range(0, lines.size())
-                .mapToObj(i -> {
-                    LrcLine line = lines.get(i);
-                    return new SongLine(null, i, line.text(), line.startMs(), line.endMs(),
-                            line.instrumental(), null, null); // the translation comes with the analysis
-                })
-                .toList();
     }
 
     private void requireText(String value, String message, List<ValidationError> errors) {

@@ -11,15 +11,15 @@ import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class LocalFilesystemAudioStorageAdapterTest {
+class LocalFilesystemMediaStorageAdapterTest {
 
     @TempDir Path tempDir; // JUnit creates and cleans this up automatically per test
 
-    private LocalFilesystemAudioStorageAdapter adapter;
+    private LocalFilesystemMediaStorageAdapter adapter;
 
     @BeforeEach
     void setUp() {
-        adapter = new LocalFilesystemAudioStorageAdapter(tempDir.toString());
+        adapter = new LocalFilesystemMediaStorageAdapter(tempDir.toString());
     }
 
     @Test

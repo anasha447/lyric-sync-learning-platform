@@ -29,7 +29,7 @@ public final class TestSongs {
     public static Song saved(Song s) {
         return new Song(UUID.randomUUID(), s.slug(), s.title(), s.artistId(), s.languageCode(), s.cefrLevel(),
                 s.durationMs(), s.status(), s.failureReason(), s.run(), s.licenseType(), s.licenseNote(), s.audioKey(),
-                s.coverImageUrl(), s.syncGranularity(), s.lines(), 0L, Instant.parse("2026-11-22T10:00:00Z"),
+                s.cover(), s.syncGranularity(), s.lines(), 0L, Instant.parse("2026-11-22T10:00:00Z"),
                 s.publishedAt());
     }
 

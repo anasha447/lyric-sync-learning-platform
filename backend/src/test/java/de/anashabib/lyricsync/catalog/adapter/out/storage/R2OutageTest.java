@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.sun.net.httpserver.HttpServer;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageException;
-import de.anashabib.lyricsync.catalog.application.port.out.exception.AudioStorageUnavailableException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageException;
+import de.anashabib.lyricsync.catalog.application.port.out.exception.MediaStorageUnavailableException;
 import de.anashabib.lyricsync.catalog.config.OutsideServicesConfig;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -32,7 +32,7 @@ class R2OutageTest {
     private volatile int answer; // 0: no answer at all
     private HttpServer r2;
     private CircuitBreaker breaker;
-    private R2AudioStorageAdapter adapter;
+    private R2MediaStorageAdapter adapter;
 
     @BeforeEach
     void start() throws IOException {
@@ -51,8 +51,8 @@ class R2OutageTest {
         adapter = adapter(Duration.ofSeconds(30)); // long: a busy computer must not look like an outage
     }
 
-    private R2AudioStorageAdapter adapter(Duration patience) {
-        return new R2AudioStorageAdapter(
+    private R2MediaStorageAdapter adapter(Duration patience) {
+        return new R2MediaStorageAdapter(
                 R2StorageConfig.s3Client("http://localhost:" + r2.getAddress().getPort(), "key", "secret"),
                 "audio", breaker, patience);
     }
@@ -69,20 +69,20 @@ class R2OutageTest {
 
         // less than the 10 seconds after which the connection would give up by itself
         assertTimeoutPreemptively(Duration.ofSeconds(8), () ->
-                assertThatThrownBy(() -> adapter(Duration.ofMillis(400)).store(KEY, AUDIO)).isInstanceOf(AudioStorageUnavailableException.class));
+                assertThatThrownBy(() -> adapter(Duration.ofMillis(400)).store(KEY, AUDIO)).isInstanceOf(MediaStorageUnavailableException.class));
     }
 
     @Test
     void asksNobodyWhileTheBreakerIsOpenAndTriesAgainLater() {
         answer = 503;
         for (int upload = 0; upload < 5; upload++) {
-            assertThatThrownBy(() -> adapter.store(KEY, AUDIO)).isInstanceOf(AudioStorageUnavailableException.class);
+            assertThatThrownBy(() -> adapter.store(KEY, AUDIO)).isInstanceOf(MediaStorageUnavailableException.class);
         }
         assertThat(breaker.getState()).isEqualTo(CircuitBreaker.State.OPEN);
 
         int before = requests.get();
-        assertThatThrownBy(() -> adapter.store(KEY, AUDIO)).isInstanceOf(AudioStorageUnavailableException.class);
-        assertThatThrownBy(() -> adapter.delete(KEY)).isInstanceOf(AudioStorageUnavailableException.class);
+        assertThatThrownBy(() -> adapter.store(KEY, AUDIO)).isInstanceOf(MediaStorageUnavailableException.class);
+        assertThatThrownBy(() -> adapter.delete(KEY)).isInstanceOf(MediaStorageUnavailableException.class);
         assertThat(requests).hasValue(before);
 
         breaker.transitionToHalfOpenState(); // what the breaker does by itself after a minute
@@ -96,7 +96,7 @@ class R2OutageTest {
         answer = 403;
         for (int upload = 0; upload < 10; upload++) {
             assertThatThrownBy(() -> adapter.store(KEY, AUDIO))
-                    .isInstanceOf(AudioStorageException.class).isNotInstanceOf(AudioStorageUnavailableException.class);
+                    .isInstanceOf(MediaStorageException.class).isNotInstanceOf(MediaStorageUnavailableException.class);
         }
         assertThat(breaker.getState()).isEqualTo(CircuitBreaker.State.CLOSED);
     }

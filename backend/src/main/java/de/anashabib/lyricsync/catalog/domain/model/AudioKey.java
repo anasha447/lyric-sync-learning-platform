@@ -1,8 +1,5 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.regex.Pattern;
 
 /**
@@ -12,7 +9,7 @@ import java.util.regex.Pattern;
  * Keys stored before that change are plain file names, which is why the format check only
  * makes sure a key can't point outside the storage root.
  */
-public record AudioKey(String value) {
+public record AudioKey(String value) implements MediaKey {
     private static final Pattern SAFE_RELATIVE_PATH = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9._/-]*");
 
     public AudioKey {
@@ -22,14 +19,11 @@ public record AudioKey(String value) {
     }
 
     public static AudioKey ofMp3(byte[] content) {
-        return new AudioKey("audio/" + HexFormat.of().formatHex(sha256(content)) + ".mp3");
+        return new AudioKey("audio/" + MediaKey.hashOf(content) + ".mp3");
     }
 
-    private static byte[] sha256(byte[] content) {
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(content);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Every JVM ships SHA-256", e);
-        }
+    @Override
+    public String contentType() {
+        return "audio/mpeg";
     }
 }

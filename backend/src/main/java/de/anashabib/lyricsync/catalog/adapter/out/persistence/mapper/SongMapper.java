@@ -4,6 +4,8 @@ import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongEntity;
 import de.anashabib.lyricsync.catalog.adapter.out.persistence.entity.SongLineEntity;
 import de.anashabib.lyricsync.catalog.domain.model.AnalysisRun;
 import de.anashabib.lyricsync.catalog.domain.model.AudioKey;
+import de.anashabib.lyricsync.catalog.domain.model.Cover;
+import de.anashabib.lyricsync.catalog.domain.model.CoverKey;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongLine;
@@ -33,7 +35,10 @@ public class SongMapper {
         entity.setLicenseType(song.licenseType());
         entity.setLicenseNote(song.licenseNote());
         entity.setAudioKey(song.audioKey().value());
-        entity.setCoverImageUrl(song.coverImageUrl());
+        if (song.cover() != null) {
+            entity.setCoverKey(song.cover().key().value());
+            entity.setCoverNote(song.cover().note());
+        }
         entity.setSyncGranularity(song.syncGranularity());
         entity.setPublishedAt(song.publishedAt());
 
@@ -74,9 +79,13 @@ public class SongMapper {
                 entity.getAnalysisRunId() == null ? null
                         : new AnalysisRun(entity.getAnalysisRunId(), entity.getAnalysisStartedAt()),
                 entity.getLicenseType(), entity.getLicenseNote(),
-                new AudioKey(entity.getAudioKey()), entity.getCoverImageUrl(), entity.getSyncGranularity(),
+                new AudioKey(entity.getAudioKey()), coverOf(entity), entity.getSyncGranularity(),
                 lines, entity.getVersion(), entity.getCreatedAt(), entity.getPublishedAt()
         );
+    }
+
+    private static Cover coverOf(SongEntity entity) {
+        return entity.getCoverKey() == null ? null : new Cover(new CoverKey(entity.getCoverKey()), entity.getCoverNote());
     }
 
     private SongLine toDomainLine(SongLineEntity entity) {

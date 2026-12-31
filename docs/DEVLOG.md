@@ -1,5 +1,18 @@
 # Development Log
 
+## 2026-12-31 — BE-6.2: Admin song list, covers and corrections
+
+- `GET /api/admin/songs` lists every song with its status, failure reason, level and unmatched words
+- The admin can change title, artist, level, license, lyrics, translations and the cover; the address of a song stays
+- New lyrics start a new analysis. Lines whose text stays keep their id and translation, so learners' saved words still find them
+- Lyrics of a published song are refused until it is offline; everything else changes in the library at once
+- Covers: JPEG, PNG or WebP up to 2 MB, checked by their bytes, named by their hash; an unused file is deleted
+- Two changes at the same moment: the second one gets a 409 instead of overwriting the first
+
+**Branch:** `feature/BE-6.2-admin-songs`
+
+---
+
 ## 2026-12-31 — BE-6.1: Progress per level
 
 - `GET /api/progress` gives completed and published songs per level, and the ids of the completed ones

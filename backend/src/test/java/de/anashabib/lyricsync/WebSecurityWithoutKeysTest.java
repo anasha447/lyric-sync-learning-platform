@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync;
 
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
@@ -40,6 +41,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean BrowseSongsUseCase browse;
     @MockitoBean IngestSongUseCase ingest;
     @MockitoBean ManageSongUseCase manage;
+    @MockitoBean EditSongUseCase edit;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean SavedWordsUseCase savedWords;
     @MockitoBean ReviewsUseCase reviews;

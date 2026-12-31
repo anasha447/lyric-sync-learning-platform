@@ -32,6 +32,11 @@ public record SongLine(
         return !instrumental && contextualTranslation == null;
     }
 
+    /** This line at the place and time of the other one. */
+    SongLine movedTo(SongLine other) {
+        return new SongLine(id, other.lineIndex, rawText, other.startMs, other.endMs, instrumental, contextualTranslation, culturalNote);
+    }
+
     public SongLine withTranslation(String translation) {
         return new SongLine(id, lineIndex, rawText, startMs, endMs, instrumental, translation, culturalNote);
     }

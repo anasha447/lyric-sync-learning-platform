@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.port.out;
 
+import de.anashabib.lyricsync.catalog.domain.model.CoverKey;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 
@@ -14,4 +15,5 @@ public interface SongRepositoryPort {
     /** The songs that still wait for an analysis which started before this moment. */
     List<UUID> findAnalysisStartedBefore(Instant limit);
     boolean existsBySlug(Slug slug);
+    boolean isCoverUsed(CoverKey key);
 }
