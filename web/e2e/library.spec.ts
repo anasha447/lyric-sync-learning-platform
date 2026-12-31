@@ -69,3 +69,28 @@ test("the library doesn't load the pages of its songs in advance", async ({ page
   await page.waitForLoadState("networkidle");
   expect(songPages).toEqual([]);
 });
+
+test("a long title doesn't make its card longer than the others, and the heart keeps its distance", async ({ page }) => {
+  const titles = ["Sowieso", "Ich verstehe deine schöne alte Sprache noch immer nicht", "Kuckuck", "Der Lindenbaum"];
+  await page.route(/\/api\/songs\?/, (route) => route.fulfill({
+    json: { items: titles.map((title, i) => summary(`song-${i}`, title, "A2")), page: 0, size: 20, totalItems: 4, totalPages: 1 },
+  }));
+  await page.goto("/library");
+  const cards = page.getByRole("tabpanel").getByRole("link");
+  await expect(cards).toHaveCount(4);
+  await page.waitForTimeout(700); // they fade in one after the other
+  const boxes = await cards.evaluateAll((all) => all.map((card) => {
+    const { top, bottom } = card.getBoundingClientRect();
+    return { top: Math.round(top), bottom: Math.round(bottom) };
+  }));
+  const row = boxes.filter(({ top }) => top === boxes[1].top);
+  expect(row.length).toBeGreaterThan(1);
+  expect(new Set(row.map(({ bottom }) => bottom)).size).toBe(1);
+
+  // the round heart lies inside the cover, with the same gap to the top and to the right
+  const circle = (await page.getByRole("button", { name: "Favourite: Sowieso" }).locator("span").boundingBox())!;
+  const cover = (await cards.first().locator("svg").first().boundingBox())!;
+  expect(circle.width).toBe(32);
+  expect(circle.y - cover.y).toBeCloseTo(8, 0);
+  expect(cover.x + cover.width - circle.x - circle.width).toBeCloseTo(8, 0);
+});

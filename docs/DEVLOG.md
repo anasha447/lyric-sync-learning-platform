@@ -1,5 +1,12 @@
 # Development Log
 
+## 2027-01-01 — Song cards in one line
+
+- A title of two lines made its card longer than its neighbours: now all cards in a row are equally high
+- The heart on a cover is smaller (32 px circle) and lies 8 px inside the corner, instead of on it; fingers still get 44 px
+
+**Branch:** `fix/FE-3.6-song-card`
+
 ## 2027-01-01 — FE-5.14: Deutify: name, colours and sizes
 
 - The product is called Deutify; the code keeps `lyricsync` (ADR-0017)

@@ -450,11 +450,12 @@ One song, one sound, two views. What a control needs to be useful decides where 
 - **Excluded on purpose:** **no artist name**; the artist appears on the song page.
 - **Completed songs:** a small `teal` check on the cover's corner.
 - **Background:** `card`, 12 px padding, 16 px radius, 1 px `hairline` border.
-- **Heart:** the favourite button in the cover's top right corner, always visible.
+- **Heart:** the favourite button in the cover's top right corner, 8 px from both edges, always visible.
+- **Height:** all cards in a row are as high as the highest one; level and length stand at the bottom. A title of two lines never pushes its card out of the row.
 - **Behaviour:** the whole card is one link, except the heart.
 
 ### Favourite button
-A heart (Lucide, 20 px) in a 36 px circle, with a 44 px tap area. On song cards, the song of the day and the song page.
+A heart (Lucide, 20 px) in a 36 px circle; on a song card 18 px in 32 px, so it covers less of the picture. For fingers the tap area is 44 px. On song cards, the song of the day and the song page.
 - **Off:** an outline in `ink`; `teal-light` on hover. **On:** filled `teal-light`, the colour of what is saved. Never amber: that means sound.
 - **On a cover** the circle is `page` at 80 %, so it shows on every picture.
 - It changes at once. If it can't be saved, it changes back and a toast says so.
