@@ -555,7 +555,7 @@ Bottom-centre, above the player. `card`, 12 px radius, an icon plus one line. En
 - **The press-and-hold hint** (touch devices): *"Press and hold a word to see what it means."*, when a song opens.
 
 ### Skeletons
-Shapes of the real content (cover squares, two text lines) in `card` at 60 % with the shimmer. Never spinners for page loads.
+Shapes of the real content (cover squares, two text lines) in `ink` at 8 % with the shimmer, so they show on `page` and on `card`. Never spinners for page loads.
 
 ### Empty and error states
 One calm line plus one action, centred, with a soft generated-art graphic.

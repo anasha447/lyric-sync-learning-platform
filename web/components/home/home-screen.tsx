@@ -32,7 +32,10 @@ export function HomeScreen() {
     <div className="relative flex flex-col gap-12">
       {today && <AmbientGlow slug={today.slug} />}
       <div className="relative flex flex-col gap-6">
-        <h1 className="font-display text-headline text-ink">{last ? "Welcome back" : "Learn German with songs"}</h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-headline text-ink">{last ? "Welcome back" : "Feel the song. Remember the words."}</h1>
+          {!last && <p className="text-body text-ink-muted">Learn German with songs</p>}
+        </div>
         {last && <ContinueCard song={last} />}
         {query.isPending ? (
           <TodaySkeleton />

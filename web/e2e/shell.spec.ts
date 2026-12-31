@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("navigates between sections and marks the current one", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Learn German with songs" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Feel the song. Remember the words." })).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await nav.getByRole("link", { name: "Library" }).click();
