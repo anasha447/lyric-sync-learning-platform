@@ -4,11 +4,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The tokens one run found in a song, by line index. */
-public record SongAnalysis(UUID songId, UUID runId, Map<Integer, List<Token>> tokensByLine) {
+/** The tokens one run found in a song, and the words with a proven case, by line index. */
+public record SongAnalysis(UUID songId, UUID runId, Map<Integer, List<Token>> tokensByLine, Map<Integer, List<CaseGroup>> casesByLine) {
 
     public SongAnalysis {
         tokensByLine = Map.copyOf(tokensByLine);
+        casesByLine = Map.copyOf(casesByLine);
+    }
+
+    public SongAnalysis(UUID songId, UUID runId, Map<Integer, List<Token>> tokensByLine) {
+        this(songId, runId, tokensByLine, Map.of());
+    }
+
+    public SongAnalysis withTokens(Map<Integer, List<Token>> tokens) {
+        return new SongAnalysis(songId, runId, tokens, casesByLine);
     }
 
     /**

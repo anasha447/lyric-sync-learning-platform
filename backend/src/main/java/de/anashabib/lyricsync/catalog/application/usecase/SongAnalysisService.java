@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
+import de.anashabib.lyricsync.catalog.application.port.out.CaseRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.in.RecordAnalysisUseCase;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
@@ -24,6 +25,7 @@ public class SongAnalysisService implements RecordAnalysisUseCase {
 
     private final SongRepositoryPort songs;
     private final TokenRepositoryPort tokens;
+    private final CaseRepositoryPort cases;
     private final DictionaryPort dictionary;
     private final LineTranslator translator;
     private final TransactionOperations transaction;
@@ -43,6 +45,7 @@ public class SongAnalysisService implements RecordAnalysisUseCase {
         waitingFor(analysis.runId(), analysis.songId()).ifPresent(song -> {
             analysis.requireFits(song);
             tokens.replace(song, dictionary.link(analysis));
+            cases.replace(song, analysis);
             songs.save(song.analysisSucceeded());
             log.info("Song {} analysed", song.slug().value());
         });

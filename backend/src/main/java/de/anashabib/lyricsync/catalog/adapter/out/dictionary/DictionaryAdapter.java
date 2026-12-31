@@ -45,7 +45,7 @@ class DictionaryAdapter implements DictionaryPort {
 
         Iterator<Optional<LinkedWord>> links = dictionary.link(words).iterator();
         lines.replaceAll((index, tokens) -> linkLine(tokens, tokens.stream().map(token -> links.next()).toList()));
-        return new SongAnalysis(analysis.songId(), analysis.runId(), lines);
+        return analysis.withTokens(lines);
     }
 
     @Override

@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedCase;
+import de.anashabib.lyricsync.catalog.application.port.out.CaseRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.FittingMeanings;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
@@ -41,6 +43,7 @@ public class BrowseSongsService implements BrowseSongsUseCase {
 
     private final PublishedSongQueryPort query;
     private final TokenRepositoryPort tokens;
+    private final CaseRepositoryPort cases;
     private final DictionaryPort dictionary;
 
     // empty pages aren't cached: pages that don't exist would otherwise push out the real ones
@@ -54,7 +57,7 @@ public class BrowseSongsService implements BrowseSongsUseCase {
     @Override
     @Cacheable(cacheNames = LibraryCopies.SONGS, key = "#slug.value()", unless = "#result == null")
     public Optional<PublishedSong> findPublished(Slug slug) {
-        return query.findPublishedBySlug(slug).map(song -> song.withTokens(tokensOf(song.song())));
+        return query.findPublishedBySlug(slug).map(song -> song.with(tokensOf(song.song()), casesOf(song.song().id())));
     }
 
     private Map<Integer, List<PublishedToken>> tokensOf(Song song) {
@@ -70,6 +73,15 @@ public class BrowseSongsService implements BrowseSongsUseCase {
                 .map(word -> published(word, entries, song.lines().get(line).contextualTranslation()))
                 .toList()));
         return published;
+    }
+
+    private Map<Integer, List<PublishedCase>> casesOf(UUID songId) {
+        Map<Integer, List<PublishedCase>> confirmed = new HashMap<>();
+        cases.findBySong(songId).forEach((line, groups) -> confirmed.put(line, groups.stream()
+                .filter(group -> group.confirmed() != null)
+                .map(group -> new PublishedCase(group.group().charStart(), group.group().charEnd(), group.confirmed(), group.explanation()))
+                .toList()));
+        return confirmed;
     }
 
     private static PublishedToken published(StoredToken word, Map<UUID, Entry> entries, String translation) {

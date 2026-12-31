@@ -147,6 +147,9 @@ class IngestionPipelineTest {
             assertThat(tokens(song)).isEqualTo(4);
             assertThat(statusOf(song)).isEqualTo("READY_FOR_REVIEW");
         });
+        mockMvc.perform(get("/api/admin/songs/" + song + "/cases")).andExpect(jsonPath("$.open").value(1))
+                .andExpect(jsonPath("$.lines[0].groups[0].text").value("rufe"))
+                .andExpect(jsonPath("$.lines[0].groups[0].decidedBy").value("Ich"));
     }
 
     @Test
@@ -360,7 +363,8 @@ class IngestionPipelineTest {
                     {"index": 1, "text": "rufe", "start": 4, "end": 8, "lemma": "rufen", "pos": "VERB",
                      "morph": {"Tense": "Pres"}, "partnerIndex": 2, "separableLemma": "anrufen"},
                     {"index": 2, "text": "an", "start": 14, "end": 16, "lemma": "an", "pos": "ADP", "morph": {},
-                     "partnerIndex": 1, "separableLemma": "anrufen"}]},
+                     "partnerIndex": 1, "separableLemma": "anrufen"}],
+                   "cases": [{"case": "AKKUSATIV", "rule": "OBJECT", "firstToken": 1, "lastToken": 1, "decidedBy": 0}]},
                   {"index": 2, "tokens": [
                     {"index": 0, "text": "Haus", "start": 0, "end": 4, "lemma": "Haus", "pos": "NOUN",
                      "morph": {"Gender": "Neut"}, "partnerIndex": null, "separableLemma": null}]}]}
