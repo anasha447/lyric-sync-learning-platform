@@ -123,6 +123,15 @@ class WordCheckApiTest {
     }
 
     @Test
+    void theTranslationDecidesUntilTheAdminDoes() throws Exception {
+        jdbc.update("UPDATE catalog.song_line SET contextual_translation = 'He brings along Xaver' WHERE song_id = ? AND line_index = 0", song.id());
+        words("").andExpect(jsonPath("$.lines[0].words[1].meanings").value(contains("to bring along", "to fix", "to install")));
+
+        correct(token(0, 1), "{\"entryId\": \"" + bringen + "\", \"meanings\": [\"to fix\"]}")
+                .andExpect(jsonPath("$.lines[0].words[1].meanings").value(contains("to fix")));
+    }
+
+    @Test
     void theDictionaryShowsEveryMeaning() throws Exception {
         jdbc.update("INSERT INTO dictionary.dictionary_form (form, entry_id, tags) VALUES (?, ?, '{}')", "brachte" + tag, bringen);
 

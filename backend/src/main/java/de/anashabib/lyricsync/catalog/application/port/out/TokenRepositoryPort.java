@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync.catalog.application.port.out;
 
 import de.anashabib.lyricsync.catalog.application.port.in.dto.EntryChoice;
+import de.anashabib.lyricsync.catalog.domain.FittingMeanings;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.SongAnalysis;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
@@ -30,14 +31,14 @@ public interface TokenRepositoryPort {
 
     /**
      * @param entry    null for a word that needs no meaning
-     * @param meanings chosen for this line, or null for the dictionary's first ones
+     * @param meanings chosen for this line, or null for those that fit the translation
      */
     record Correction(UUID lineId, Token word, EntryChoice entry, List<String> meanings) {
     }
 
     /**
      * @param partnerId the id of the token's other half, or null
-     * @param meanings  chosen for this line, or null for the dictionary's first ones
+     * @param meanings  chosen for this line, or null for those that fit the translation
      */
     record StoredToken(UUID id, UUID partnerId, Token token, MatchStatus status, List<String> meanings, boolean corrected) {
 
@@ -45,8 +46,9 @@ public interface TokenRepositoryPort {
             this(id, partnerId, token, token.matchStatus(), null, false);
         }
 
-        public List<String> meaningsOr(List<String> fromDictionary) {
-            return meanings == null ? fromDictionary : meanings;
+        /** Up to three, in full: the admin's choice, or what fits the line's translation. */
+        public List<String> meaningsOutOf(List<String> all, String translation) {
+            return meanings == null ? FittingMeanings.choose(all, translation) : meanings;
         }
     }
 }

@@ -107,6 +107,15 @@ class ReviewsApiTest {
     }
 
     @Test
+    void theMeaningThatFitsTheLineComesFirst() throws Exception {
+        save(anna, lost);
+        save(anna, tokenOf("w7"));
+        jdbc.update("UPDATE dictionary.dictionary_entry SET meanings = ARRAY['a', 'b', 'c', 'line (a note that is far too long to read here)'] WHERE id = ?", word("lost"));
+
+        due(anna).andExpect(jsonPath("$.cards[?(@.lemma == 'lost')].meanings[0]").value("line"));
+    }
+
+    @Test
     void aMeaningChosenForTheLineIsOnTheCardAndInTheVocabulary() throws Exception {
         jdbc.update("UPDATE catalog.token SET meanings = ARRAY['fits here'] WHERE id = ?", lost);
         save(anna, lost);

@@ -22,7 +22,7 @@ public final class WordMatcher {
             Map.entry("PROPN", List.of(NOUN, PROPER_NOUN)),
             Map.entry("VERB", List.of(VERB)),
             Map.entry("AUX", List.of(VERB)),
-            Map.entry("ADJ", List.of(ADJECTIVE, NUMERAL)),
+            Map.entry("ADJ", List.of(ADJECTIVE, NUMERAL, ADVERB)),
             Map.entry("ADV", List.of(ADVERB, PARTICLE, ADJECTIVE)),
             Map.entry("ADP", List.of(PREPOSITION, CONTRACTION)),
             Map.entry("DET", List.of(DETERMINER, PRONOUN)),

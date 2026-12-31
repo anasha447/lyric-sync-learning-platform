@@ -296,7 +296,9 @@ Example token in `GET /api/songs/{slug}`:
 - `start` and `end` are the word's place in the line's text, so punctuation stays where it is.
 - `pos` is the dictionary entry's word type (`NOUN`, `VERB`, `PREPOSITION`, …). For an unmatched token it is `null` and `meanings` is empty.
 - `gender` is `MASCULINE`, `FEMININE` or `NEUTER`, and only nouns have one.
-- At most three meanings.
+- At most three meanings. The one found in the line's English translation comes first, the others keep the dictionary's order. The comparison is by words, so a free translation can hide the right one; then the order stays. What an admin chose always wins.
+- Notes in brackets longer than 30 characters are left out, unless the meaning would be empty or look like another one. The admin sees them in full.
+- Both are decided when the song is read, so published songs, corrected translations and a new dictionary need no new analysis.
 - `plural` is for nouns, the tenses are for verbs. An unknown form is `null`.
 
 ### 7.6 Events

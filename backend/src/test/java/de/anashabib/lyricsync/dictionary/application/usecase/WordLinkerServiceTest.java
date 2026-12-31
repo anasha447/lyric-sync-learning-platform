@@ -51,6 +51,14 @@ class WordLinkerServiceTest {
     }
 
     @Test
+    void anAdverbThatTheAnalysisTakesForAnAdjectiveIsNotAVerb() {
+        entry("heuen", VERB, null, "heuen", "heut");
+        entry("heute", ADVERB, null, "heute", "heut");
+
+        assertThat(link(word("heut", "heut", "ADJ"))).contains("heute");
+    }
+
+    @Test
     void theSentencesGenderDecidesBetweenEqualNouns() {
         entry("See", NOUN, FEMININE, "See");
         entry("See", NOUN, MASCULINE, "See");

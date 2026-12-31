@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
+import de.anashabib.lyricsync.catalog.domain.model.Song;
+import de.anashabib.lyricsync.catalog.domain.FittingMeanings;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
@@ -52,11 +54,11 @@ public class BrowseSongsService implements BrowseSongsUseCase {
     @Override
     @Cacheable(cacheNames = LibraryCopies.SONGS, key = "#slug.value()", unless = "#result == null")
     public Optional<PublishedSong> findPublished(Slug slug) {
-        return query.findPublishedBySlug(slug).map(song -> song.withTokens(tokensOf(song.song().id())));
+        return query.findPublishedBySlug(slug).map(song -> song.withTokens(tokensOf(song.song())));
     }
 
-    private Map<Integer, List<PublishedToken>> tokensOf(UUID songId) {
-        Map<Integer, List<StoredToken>> stored = tokens.findBySong(songId);
+    private Map<Integer, List<PublishedToken>> tokensOf(Song song) {
+        Map<Integer, List<StoredToken>> stored = tokens.findBySong(song.id());
         Set<UUID> entryIds = stored.values().stream().flatMap(List::stream)
                 .map(word -> word.token().dictionaryEntryId())
                 .filter(Objects::nonNull)
@@ -65,15 +67,15 @@ public class BrowseSongsService implements BrowseSongsUseCase {
 
         Map<Integer, List<PublishedToken>> published = new HashMap<>();
         stored.forEach((line, words) -> published.put(line, words.stream()
-                .map(word -> published(word, entries))
+                .map(word -> published(word, entries, song.lines().get(line).contextualTranslation()))
                 .toList()));
         return published;
     }
 
-    private static PublishedToken published(StoredToken word, Map<UUID, Entry> entries) {
+    private static PublishedToken published(StoredToken word, Map<UUID, Entry> entries, String translation) {
         UUID entryId = word.token().dictionaryEntryId();
         Entry entry = entryId == null ? UNMATCHED : entries.getOrDefault(entryId, UNMATCHED);
         return new PublishedToken(word.id(), word.partnerId(), word.token(), entry.partOfSpeech(),
-                word.meaningsOr(entry.meanings()), entry.forms());
+                FittingMeanings.shorten(word.meaningsOutOf(entry.meanings(), translation)), entry.forms());
     }
 }
