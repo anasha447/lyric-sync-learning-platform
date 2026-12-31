@@ -7,7 +7,7 @@
 - The swap check (a name in the object's place) removed 5 of the object rule's last 6 mistakes in such lines, but also 7 of its 13 right answers in the 229 words. The other rules read the case from a word's form, so a swap adds nothing there
 - The admin confirms, changes or hides each case, or confirms all open ones; decisions survive a new analysis
 - `GET /api/songs/{slug}` shows learners only confirmed cases, with a short reason
-- Still to do: the test of an AI as second opinion
+- First test of an AI as second opinion: 221 of 229 words right, and it agrees with everything the rules proved (PROJECT_SPEC 7.10). Still to do: lines in which the rules are wrong
 
 **Branch:** `feature/BE-6.5-prove-cases`
 

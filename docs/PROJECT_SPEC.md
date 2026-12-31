@@ -390,6 +390,12 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - Words without a meaning still block publishing. Open suggestions about lyrics only warn.
 - Once per song. Learners never cause a call (ADR-0010).
 
+**First test of the cases** (2026-12-31, `@cf/google/gemma-4-26b-a4b-it`, the 119 lines of `nlp-service/tests/cases.txt`, answers not sent):
+- 221 of the 229 words in Akkusativ or Dativ right (97 %). It agreed with all 97 groups our rules had proven, and was right for 68 of the 76 words they say nothing about.
+- Two words got the wrong one of the two cases (*zwischen Himmel und Erde*); for the other six it said Nominativ.
+- Without "thinking": 4 to 7 seconds and about 26 neurons per 30 lines. With it: no answer within 12,000 tokens, at 335 neurons.
+- Not tested yet: whether it notices the rules' own mistakes. The rules made none in these lines.
+
 ---
 
 ## 8. Data model
