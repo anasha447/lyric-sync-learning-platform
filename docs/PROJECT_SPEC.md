@@ -401,6 +401,16 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - Its own mistakes are nearly all persons spoken to (*Ich brauche dich, Baby*): 7 of the 8.
 - So it is worth having as a second opinion, and it can't replace the rules or the admin. The numbers are small.
 
+**First test of the lyrics** (2026-12-31, same model, one song of 79 different lines written down by listening; the answers are the owner's corrected version, listed before asking):
+- It marked 9 of the 11 lines with a known mistake. Missed: *dein* for *deinen*, and *auf meiner* for *auf meine*, which is debatable.
+- It marked 4 more lines. Two are probably real mistakes that the corrected version still has; two are false alarms.
+- **Its suggestions are much weaker than its marks:** 3 of the 9 were the right words (*bleib*, *kenn*, *geh*). Others fit the line but aren't what is sung (*gehen* for *ziehen*).
+- In the corrected version it marked 6 lines: the same two probable mistakes and 4 false alarms. So nearly every song will have marks.
+- It says "sure" about almost everything, right or wrong, so that value is useless.
+- 5 to 24 seconds and 18 to 28 neurons per song.
+- A second question that asked for similar sounding words marked the same 9 lines, but broke the answer's form and changed its mind in between. The first question is better.
+- One song only, so the numbers are a rough guide.
+
 ---
 
 ## 8. Data model
