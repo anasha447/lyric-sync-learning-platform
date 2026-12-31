@@ -58,7 +58,7 @@ Neighbouring words in a proven Akkusativ or Dativ, with their preposition. Here 
 { "case": "AKKUSATIV", "rule": "PREPOSITION", "firstToken": 2, "lastToken": 4, "decidedBy": 2 }
 ```
 
-A case is reported only if the model and a fixed grammar rule agree. The numbers are token indexes; `decidedBy` is the word that settles it.
+A case is reported only if the model and a fixed grammar rule agree. The numbers are token indexes; `decidedBy` is the word that settles it: a preposition, an article, a pronoun or a verb.
 
 | `rule` | What proves it |
 |---|---|
@@ -71,4 +71,4 @@ A case is reported only if the model and a fixed grammar rule agree. The numbers
 
 Nothing is reported for *uns*, *euch* and *sich* alone, nouns after *sein*, *werden*, *bleiben* and *heißen*, and *um … zu*.
 
-Measured on 229 words in lines whose answers were fixed first (`tests/cases.txt`): 153 found (67 %), none wrong. A second list in `tests/test_cases.py` holds lines without commas (*Ich weiß die Antwort kommt*), where a subject looks like an object. Three kinds of mistakes are known and left to the admin: a relative pronoun right after its noun, a prefix that looks like a preposition (*Ich wache auf die Vögel singen*), and a loose addition taken for the object (*Du tanzt die Haare im Wind*).
+Measured on 229 words in lines whose answers were fixed first (`tests/cases.txt`): 153 found (67 %), none wrong. A second list in `tests/test_cases.py` holds lines without commas (*Ich weiß die Antwort kommt*), where a subject looks like an object. Two kinds of mistakes are known and left to the admin: a prefix that looks like a preposition (*Ich wache auf die Vögel singen*) and a loose addition taken for the object (*Du tanzt die Haare im Wind*).
