@@ -40,12 +40,12 @@ export function FavouriteButton({ song, onCover, className }: { song: SongSummar
     >
       <span
         className={cn(
-          "inline-flex size-9 items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",
-          onCover ? "bg-page/80" : "group-hover/heart:bg-card",
+          "inline-flex items-center justify-center rounded-pill transition-colors duration-(--duration-instant)",
+          onCover ? "size-8 bg-page/80" : "size-9 group-hover/heart:bg-card",
           isFavourite ? "text-teal-light" : "text-ink group-hover/heart:text-teal-light",
         )}
       >
-        <Heart size={20} strokeWidth={1.5} fill={isFavourite ? "currentColor" : "none"} aria-hidden />
+        <Heart size={onCover ? 18 : 20} strokeWidth={1.5} fill={isFavourite ? "currentColor" : "none"} aria-hidden />
       </span>
     </button>
   );

@@ -14,7 +14,7 @@ import { SongCover } from "./song-cover";
  */
 export function SongCard({ song }: { song: SongSummary }) {
   return (
-    <div className="group relative">
+    <div className="group relative h-full">
       <Link
         href={`/songs/${song.slug}`}
         prefetch={false} // a click asks for the page again anyway, and every page counts (docs/TRAFFIC.md)
@@ -44,7 +44,8 @@ export function SongCard({ song }: { song: SongSummary }) {
       <FavouriteButton
         song={song}
         onCover
-        className="absolute top-3 right-3 transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1"
+        // its circle lies 8 px inside the cover, however large the button around it is: 13 px card edge + 8 px + half the circle
+        className="absolute top-[calc(37px-var(--size-icon)/2)] right-[calc(37px-var(--size-icon)/2)] transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1"
       />
     </div>
   );
