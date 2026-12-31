@@ -46,6 +46,7 @@ class IngestSongServiceTest {
     @Mock ArtistRepositoryPort artistRepositoryPort;
     @Mock SongRepositoryPort songRepositoryPort;
     @Mock ApplicationEventPublisher events;
+    @Mock LyricsCheckService lyricsCheck;
 
     private IngestSongService useCase;
 
@@ -55,7 +56,7 @@ class IngestSongServiceTest {
                 new LrcReader(), new AudioValidator(), // real — pure, already tested
                 mediaStoragePort, artistRepositoryPort, songRepositoryPort,  // mocked — I/O boundaries
                 TransactionOperations.withoutTransaction(),                  // the real one is tested end to end
-                events
+                events, lyricsCheck
         );
     }
 
@@ -76,6 +77,20 @@ class IngestSongServiceTest {
         assertThat(saved.cefrLevel()).isEqualTo(CefrLevel.A2);
         assertThat(saved.licenseNote()).isEqualTo("Public domain, Wikisource");
         assertThat(saved.lines()).hasSize(1);
+    }
+
+    @Test
+    void withAnAiTheSongWaitsUntilItsLyricsAreChecked() {
+        when(artistRepositoryPort.findByNameIgnoringCase("Traditional"))
+                .thenReturn(Optional.of(new Artist(UUID.randomUUID(), "Traditional")));
+        when(songRepositoryPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(lyricsCheck.isSetUp()).thenReturn(true);
+
+        Song saved = ((IngestResult.Success) useCase.ingest(validCommand("Traditional"))).song();
+
+        assertThat(saved.status()).isEqualTo(SongStatus.DRAFT);
+        verify(lyricsCheck).startFor(saved);
+        verify(events, never()).publishEvent(any(Object.class));
     }
 
     @Test

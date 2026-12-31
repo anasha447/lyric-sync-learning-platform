@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync;
 
+import de.anashabib.lyricsync.catalog.application.port.in.CheckLyricsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckCasesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckWordsUseCase;
@@ -49,6 +50,7 @@ class WebSecurityWithoutKeysTest {
     @MockitoBean EditSongUseCase edit;
     @MockitoBean CheckWordsUseCase words;
     @MockitoBean CheckCasesUseCase cases;
+    @MockitoBean CheckLyricsUseCase lyrics;
     @MockitoBean CountListenUseCase listens;
     @MockitoBean StatisticsUseCase statistics;
     @MockitoBean LearnerUseCase learners;

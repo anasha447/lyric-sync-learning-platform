@@ -18,7 +18,7 @@ public interface ManageSongUseCase {
     List<String> wordsWithoutMeaning(Song song);
 
     /**
-     * Sends a song that is not published for analysis (again).
+     * Sends a song that is not published for analysis (again), with the corrections accepted in the lyrics check.
      *
      * @throws IllegalStateException if it is already being analysed, or done
      */

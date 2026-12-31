@@ -34,8 +34,8 @@ class WorkersAiAdapterTest {
 
     private final RestClient.Builder http = RestClient.builder().baseUrl("https://ai.test");
     private final MockRestServiceServer ai = MockRestServiceServer.bindTo(http).build();
-    private final WorkersAiAdapter adapter = new WorkersAiAdapter(http.build(), "acc", "@cf/some/model",
-            WorkersAiConfig.breaker(OutsideServicesConfig.newRegistry()));
+    private final WorkersAiAdapter adapter = new WorkersAiAdapter(new WorkersAiClient(http.build(), "acc", "@cf/some/model",
+            WorkersAiConfig.breaker(OutsideServicesConfig.newRegistry())));
 
     @Test
     void numbersTheWordsAndDoesNotTellWhatWeThink() {
