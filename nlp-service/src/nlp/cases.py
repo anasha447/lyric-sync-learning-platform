@@ -145,16 +145,16 @@ def _by_verb(words: list[SpacyToken]) -> tuple[Case, CaseRule, SpacyToken] | Non
         return None
     if noun.dep_ == "da" and verb.lemma_.lower() in DATIVE_VERBS:
         return DAT, CaseRule.VERB, verb
-    if noun.dep_ == "oa" and noun.lower_ not in UNCLEAR_PRONOUNS and noun.lemma_.lower() not in TIMES:
-        subject = _clear_subject(verb)
-        if (
-            subject is not None
-            and not _has_linking_verb(verb)
-            and _is_only_object(noun)
-            and not _runs_on(noun)
-        ):
-            return AKK, CaseRule.OBJECT, subject
-    return None
+    is_object = (
+        noun.dep_ == "oa"
+        and noun.lower_ not in UNCLEAR_PRONOUNS
+        and noun.lemma_.lower() not in TIMES
+        and _has_clear_subject(verb)
+        and not _has_linking_verb(verb)
+        and _is_only_object(noun)
+        and not _runs_on(noun)
+    )
+    return (AKK, CaseRule.OBJECT, verb) if is_object else None
 
 
 def _survives_a_swap(nlp: Language, words: list[SpacyToken]) -> bool:
@@ -168,13 +168,13 @@ def _survives_a_swap(nlp: Language, words: list[SpacyToken]) -> bool:
     return any(token.idx == len(before) and token.dep_ == "oa" for token in swapped)
 
 
-def _clear_subject(verb: SpacyToken) -> SpacyToken | None:
+def _has_clear_subject(verb: SpacyToken) -> bool:
     """The subject may hang on a helper: "Ich will deine Hand halten"."""
     clause = [verb]
     while clause[-1].dep_ == "oc" and clause[-1].head.pos_ in {"VERB", "AUX"}:
         clause.append(clause[-1].head)
     subjects = [child for part in clause for child in part.children if child.dep_ == "sb"]
-    return subjects[0] if len(subjects) == 1 and subjects[0].lower_ in CLEAR_SUBJECTS else None
+    return len(subjects) == 1 and subjects[0].lower_ in CLEAR_SUBJECTS
 
 
 def _is_only_object(noun: SpacyToken) -> bool:

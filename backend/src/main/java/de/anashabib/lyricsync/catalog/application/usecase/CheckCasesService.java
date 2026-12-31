@@ -41,8 +41,8 @@ class CheckCasesService implements CheckCasesUseCase {
 
     @Override
     @Transactional
-    public Optional<SongCases> confirmAll(UUID songId) {
-        return songs.findById(songId).map(song -> change(song, () -> cases.confirmOpen(songId)));
+    public Optional<SongCases> confirmAll(UUID songId, boolean unchecked) {
+        return songs.findById(songId).map(song -> change(song, () -> cases.confirmOpen(songId, unchecked)));
     }
 
     private SongCases change(Song song, Runnable change) {
@@ -69,6 +69,6 @@ class CheckCasesService implements CheckCasesUseCase {
     private static SongCases.Group group(StoredCase stored) {
         var group = stored.group();
         return new SongCases.Group(stored.id(), group.surface(), group.charStart(), group.charEnd(), group.wordCase(),
-                group.rule(), group.decidedBy(), stored.decision(), stored.explanation());
+                group.rule(), group.decidedBy(), group.secondOpinion(), stored.decision(), stored.explanation());
     }
 }

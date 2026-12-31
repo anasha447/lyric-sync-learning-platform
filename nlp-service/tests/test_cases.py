@@ -44,8 +44,8 @@ def cases_of(german, text: str) -> list[tuple[str, str, str, str]]:
         ("Ich geh in die Stadt", ("in die Stadt", "AKKUSATIV", "TWO_WAY_PREPOSITION", "die")),
         ("Ich wohne in der Stadt", ("in der Stadt", "DATIV", "TWO_WAY_PREPOSITION", "der")),
         ("Diese Stadt gehört uns", ("uns", "DATIV", "VERB", "gehört")),
-        ("Ich verstehe deine Sprache", ("deine Sprache", "AKKUSATIV", "OBJECT", "Ich")),
-        ("Ich will deine Hand halten", ("deine Hand", "AKKUSATIV", "OBJECT", "Ich")),
+        ("Ich verstehe deine Sprache", ("deine Sprache", "AKKUSATIV", "OBJECT", "verstehe")),
+        ("Ich will deine Hand halten", ("deine Hand", "AKKUSATIV", "OBJECT", "halten")),
     ],
 )
 def test_each_rule_says_what_proves_the_case(german, text, expected):

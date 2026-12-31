@@ -1,11 +1,14 @@
 package de.anashabib.lyricsync.catalog.domain.model;
 
+import de.anashabib.lyricsync.catalog.domain.model.enums.CaseRule;
+import de.anashabib.lyricsync.catalog.domain.model.enums.GrammarCase;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static de.anashabib.lyricsync.catalog.domain.model.TestSongs.line;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -13,6 +16,17 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 class SongAnalysisTest {
 
     private final Song song = TestSongs.draft(UUID.randomUUID(), List.of(line(0, 0, 5_000, "🎵 Ich rufe an")));
+
+    @Test
+    void aVerbThatDecidesACaseIsNamedLikeInTheDictionary() {
+        Token found = new Token(0, "malst", 0, 5, "malsen", "VERB", Map.of(), null, null, null);
+        CaseGroup herz = new CaseGroup(6, 15, "dein Herz", GrammarCase.AKKUSATIV, CaseRule.OBJECT, "malst");
+        SongAnalysis analysis = new SongAnalysis(UUID.randomUUID(), UUID.randomUUID(), Map.of(0, List.of(found)), Map.of(0, List.of(herz)));
+
+        assertThat(analysis.withTokens(Map.of(0, List.of(found))).casesByLine().get(0).getFirst().decidedBy()).isEqualTo("malst");
+        assertThat(analysis.withTokens(Map.of(0, List.of(found.linkedTo(UUID.randomUUID(), "malen", null))))
+                .casesByLine().get(0).getFirst().explanation()).isEqualTo("malen + Akkusativ");
+    }
 
     @Test
     void acceptsTokensThatAreWhereTheySay() {

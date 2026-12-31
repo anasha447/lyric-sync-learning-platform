@@ -70,14 +70,14 @@ class CaseCheckApiTest {
                 .andExpect(jsonPath("$.lines[0].cases[0].start").value(0))
                 .andExpect(jsonPath("$.lines[0].cases[0].end").value(5))
                 .andExpect(jsonPath("$.lines[0].cases[0].wordCase").value("AKKUSATIV"))
-                .andExpect(jsonPath("$.lines[0].cases[0].explanation").value("“Erste” always takes Akkusativ."))
+                .andExpect(jsonPath("$.lines[0].cases[0].explanation").value("Erste + Akkusativ"))
                 .andExpect(jsonPath("$.lines[1].cases").isEmpty());
     }
 
     @Test
     void aDecisionSurvivesConfirmingTheRestAndANewAnalysis() throws Exception {
         decide(id(0), "NONE").andExpect(status().isOk());
-        mockMvc.perform(post(admin() + "/cases/confirm")).andExpect(status().isOk()).andExpect(jsonPath("$.open").value(0));
+        mockMvc.perform(post(admin() + "/cases/confirm?unchecked=true")).andExpect(status().isOk()).andExpect(jsonPath("$.open").value(0));
 
         analyse("Erste");
 
@@ -93,8 +93,21 @@ class CaseCheckApiTest {
         analyse("Erste Zeile"); // the group is longer now
 
         list().andExpect(jsonPath("$.open").value(2));
-        mockMvc.perform(post(admin() + "/cases/confirm")).andExpect(jsonPath("$.open").value(0));
+        mockMvc.perform(post(admin() + "/cases/confirm?unchecked=true")).andExpect(jsonPath("$.open").value(0));
         list().andExpect(jsonPath("$.lines[0].groups[0].decision").value("AKKUSATIV"));
+    }
+
+    @Test
+    void confirmingAllLeavesOutWhatTheAiSeesDifferently() throws Exception {
+        mockMvc.perform(post(admin() + "/cases/confirm")).andExpect(jsonPath("$.open").value(2)); // it wasn't asked
+        jdbc.update("UPDATE catalog.case_group SET second_opinion = 'AKKUSATIV' WHERE line_id IN (SELECT id FROM catalog.song_line WHERE song_id = ?)", song.id());
+
+        mockMvc.perform(post(admin() + "/cases/confirm?unchecked=true")).andExpect(jsonPath("$.open").value(1));
+
+        list().andExpect(jsonPath("$.lines[0].groups[0].decision").value("AKKUSATIV"))
+                .andExpect(jsonPath("$.lines[1].groups[0].found").value("DATIV"))
+                .andExpect(jsonPath("$.lines[1].groups[0].secondOpinion").value("AKKUSATIV"))
+                .andExpect(jsonPath("$.lines[1].groups[0].decision").isEmpty());
     }
 
     @Test

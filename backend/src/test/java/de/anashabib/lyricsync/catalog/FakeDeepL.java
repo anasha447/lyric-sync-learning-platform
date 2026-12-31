@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** The two DeepL addresses the backend uses, on a free local port. "Translates" to capitals. */
+/** The two DeepL addresses the backend uses, on a free local port. "Translates" to capitals. Also plays the AI, which always says Akkusativ. */
 class FakeDeepL {
 
     private final JsonMapper json = new JsonMapper();
@@ -36,6 +36,8 @@ class FakeDeepL {
                     .map(line -> Map.of("text", line.asString().toUpperCase(Locale.GERMAN))).toList();
             answer(exchange, Map.of("translations", translations));
         });
+        server.createContext("/client/v4/accounts/acc/ai/run/", exchange -> answer(exchange, Map.of("result", Map.of("choices",
+                List.of(Map.of("message", Map.of("content", "{\"1\": \"A\"}")))))));
         server.start();
     }
 
