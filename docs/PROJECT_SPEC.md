@@ -253,12 +253,13 @@ POST /api/admin/songs (multipart)
 | `POST /api/auth/logout-all` | identity | Signs out every device |
 | `POST /api/auth/verify-email`, `/verify-email/again` | identity | Confirm the address; one more mail. Mails via Resend |
 | `POST /api/auth/password/forgot`, `/password/reset`, `/password/change` | identity | Forgot password by mail; change it while signed in |
-| `DELETE /api/auth/account` | identity | Emits `AccountDeleted` |
+| `GET /api/auth/account` | identity | What it stores about the account, without password and tokens. The backend asks for it with the learner's own token |
+| `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
-| `GET /api/me/export` | backend | GDPR JSON export |
+| `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews. 503 if the identity-service doesn't answer: never half a file |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
 | `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
 | `GET /api/reviews/due?limit=20` | backend | `due` (how many wait today) and `cards`: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it |
@@ -312,7 +313,7 @@ Example token in `GET /api/songs/{slug}`:
 | `SongIngested` | catalog → nlp-service (RabbitMQ) | song id, run id, lines |
 | `song.analyzed` | nlp-service → catalog (RabbitMQ) | song id, run id, tokens per line |
 | `AccountCreated` | identity → learning (RabbitMQ) | account id, email verified flag |
-| `AccountDeleted` | identity → learning, catalog (RabbitMQ) | account id |
+| `AccountDeleted` | identity → learning (RabbitMQ) | account id. The other modules store nothing about a person |
 | `DictionaryImported` | dictionary import → backend (RabbitMQ) | number of entries and forms |
 | `SongPublished`, `SongReanalysed`, `SongUnpublished`, `SongCorrected`, `MeaningsChanged`, `SongCompleted` | inside the backend (Modulith) | ids; all but the last clear the cached song responses, ours and Cloudflare's |
 
@@ -436,7 +437,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - **Accessibility:** keyboard-navigable player and tokens, visible focus, WCAG AA contrast, never colour alone.
 - **Security:** BCrypt, httpOnly cookies, ADMIN checked in the service (and routed only via Traefik), input validation, upload size and type limits, rate limits in three layers: Cloudflare, Traefik per visitor, the app per account.
 - **Reliability:** time limits on every outside call, circuit breakers for DeepL and R2, one server with no open web ports ([plan](RELIABILITY_PLAN.md), [ADR-0013](adr/0013-cloudflare-tunnel.md)).
-- **Privacy:** only essential cookies; no tracking of people, only totals per song, word and line (section 7.9); account deletion and export.
+- **Privacy:** only essential cookies; no tracking of people, only totals per song, word and line (section 7.9); account deletion and export. After a deletion the backend remembers only the account's id for 30 days, so that a login token that is still valid can't bring the learner back. Encrypted backups keep deleted data for up to 14 days.
 - **README:** architecture diagram, one-command local run, live demo link, demo GIF.
 
 ---
