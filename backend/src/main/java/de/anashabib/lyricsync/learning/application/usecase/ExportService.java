@@ -48,7 +48,7 @@ class ExportService implements ExportUseCase {
                 stored.reviews().stream().map(StoredActivity.Review::entryId)).collect(toSet()));
 
         return new LearnerExport(now, account, learners.get(accountId),
-                stored.finishedSongs().stream().map(song -> new FinishedSong(song.songId(), titles.get(song.songId()), song.firstTime())).toList(),
+                stored.finishedSongs().stream().map(song -> new FinishedSong(song.songId(), titles.get(song.songId()), song.firstTime(), song.times())).toList(),
                 stored.songDays(),
                 stored.savedWords().stream().map(word -> new Word(name(words, word.entryId()), word.savedAt(), word.heardIn().stream()
                         .map(heard -> new Heard(heard.songId(), titles.get(heard.songId()), heard.lineId(), heard.savedAt())).toList())).toList(),

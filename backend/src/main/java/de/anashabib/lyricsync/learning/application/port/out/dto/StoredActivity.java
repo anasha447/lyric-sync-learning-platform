@@ -11,7 +11,7 @@ import java.util.UUID;
 public record StoredActivity(List<FinishedSong> finishedSongs, List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews,
                              List<Favourite> favourites) {
 
-    public record FinishedSong(UUID songId, Instant firstTime) {
+    public record FinishedSong(UUID songId, Instant firstTime, int times) {
     }
 
     public record Favourite(UUID songId, Instant addedAt) {

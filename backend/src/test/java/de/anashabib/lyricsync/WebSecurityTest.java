@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync;
 
+import de.anashabib.lyricsync.learning.application.port.in.LearnerListUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckLyricsUseCase;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -87,6 +88,7 @@ class WebSecurityTest {
     @MockitoBean WeekUseCase week;
     @MockitoBean ProgressUseCase progress;
     @MockitoBean FavouritesUseCase favourites;
+    @MockitoBean LearnerListUseCase learnerList;
 
     @Test
     void songsNeedNoLoginAndStayCacheable() throws Exception {
@@ -126,7 +128,7 @@ class WebSecurityTest {
     @ParameterizedTest
     @MethodSource("methods")
     void theAdminAreaIsOnlyForAdmins(HttpMethod method) throws Exception {
-        for (String path : List.of("/api/admin/songs", SONG, SONG + "/publish", "/api/admin/statistics/songs", "/api/admin/statistics/words",
+        for (String path : List.of("/api/admin/songs", SONG, SONG + "/publish", "/api/admin/statistics/songs", "/api/admin/statistics/words", "/api/admin/learners",
                 "/api/admin/not/built/yet", "/api/admin")) {
             mockMvc.perform(request(method, path).header("Origin", TestLogin.OUR_SITE))
                     .andExpect(status().isUnauthorized())

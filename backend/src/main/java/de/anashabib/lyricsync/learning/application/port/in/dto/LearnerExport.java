@@ -16,7 +16,7 @@ public record LearnerExport(Instant exportedAt, Map<String, Object> account, Lea
                             List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews, List<Favourite> favourites) {
 
     /** @param title null if the song doesn't exist any more */
-    public record FinishedSong(UUID songId, String title, Instant firstTime) {
+    public record FinishedSong(UUID songId, String title, Instant firstTime, int times) {
     }
 
     /** @param title null if the song doesn't exist any more */

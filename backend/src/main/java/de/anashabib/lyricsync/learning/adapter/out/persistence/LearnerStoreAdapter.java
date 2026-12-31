@@ -66,6 +66,16 @@ class LearnerStoreAdapter implements LearnerStore {
     }
 
     @Override
+    public boolean finishSong(UUID accountId, UUID songId, Instant now) {
+        return jdbc.sql("""
+                        INSERT INTO learning.song_completion AS c (learner_id, song_id, completed_at) VALUES (?, ?, ?)
+                        ON CONFLICT (learner_id, song_id) DO UPDATE SET times = c.times + 1
+                        RETURNING times = 1
+                        """)
+                .params(accountId, songId, Timestamp.from(now)).query(Boolean.class).single();
+    }
+
+    @Override
     public Set<UUID> addCompletions(UUID accountId, Collection<UUID> songIds, Instant now) {
         return jdbc.sql("""
                         INSERT INTO learning.song_completion (learner_id, song_id, completed_at)

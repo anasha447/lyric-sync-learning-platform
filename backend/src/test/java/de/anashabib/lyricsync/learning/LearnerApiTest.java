@@ -130,6 +130,7 @@ class LearnerApiTest {
 
         assertThat(completedAt()).isEqualTo(first);
         assertThat(count("song_completion WHERE learner_id", anna)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT times FROM learning.song_completion WHERE learner_id = ?", Integer.class, anna)).isEqualTo(2);
     }
 
     @Test

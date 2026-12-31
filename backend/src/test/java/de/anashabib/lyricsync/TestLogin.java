@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.List;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -33,6 +35,7 @@ public final class TestLogin {
     public static final String OUR_SITE = "http://localhost";
     private static final RSAKey KEY = newKey();
     private static final HttpServer SERVER = serveKeys();
+    private static final List<String> QUESTIONS = new CopyOnWriteArrayList<>();
     private static volatile Account account = new Account(200, "{}");
 
     private TestLogin() {
@@ -41,7 +44,12 @@ public final class TestLogin {
     private record Account(int status, String json) {
     }
 
-    /** What the identity-service says about the account of any token. */
+    /** What the backend asked the identity-service since then, except for the keys. */
+    public static List<String> questions() {
+        return QUESTIONS;
+    }
+
+    /** What the identity-service says about accounts, to any token and for every address below /api/auth/account. */
     public static void accountIs(int status, String json) {
         account = new Account(status, json);
     }
@@ -104,6 +112,7 @@ public final class TestLogin {
                 exchange.close();
             });
             server.createContext("/api/auth/account", exchange -> {
+                QUESTIONS.add(exchange.getRequestURI().toString());
                 Account answer = account;
                 byte[] body = answer.json().getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
