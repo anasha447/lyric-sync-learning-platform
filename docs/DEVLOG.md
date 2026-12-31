@@ -1,5 +1,16 @@
 # Development Log
 
+## 2026-12-31 — FE-5.13: Favourite songs
+
+- A heart on song cards, the song of the day and the song page, and a Favourites page with the newest first
+- The song list stays the same for everybody and cacheable: the hearts come from one request of their own
+- The heart changes at once and goes back if it can't be saved. A guest signs in first, then the song is added
+- Favourites are in the export and go with the account. An offline song is hidden and returns
+
+**Branch:** `feature/FE-5.13-favourite-songs`
+
+---
+
 ## 2026-12-31 — BE-6.7: An AI marks misheard lyrics
 
 - After an upload, the AI reads the whole song and marks places that may be misheard. The song waits as a DRAFT until the admin has decided; without marks it goes on by itself
