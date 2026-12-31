@@ -54,6 +54,9 @@ class GoogleSignInService implements GoogleSignInUseCase {
                 .flatMap(EmailAddress::of).orElseThrow(GoogleEmailNotConfirmedException::new);
         Optional<Account> sameAddress = accounts.findByEmail(email);
         if (sameAddress.isPresent()) {
+            if (user.id().equals(sameAddress.get().googleId())) { // a second click: the first has just made this account
+                return new GoogleSignIn.Done(start(sameAddress.get(), keepSignedIn, now));
+            }
             return new GoogleSignIn.PasswordNeeded(proofs.create(new GoogleProofs.Proof(sameAddress.get().id(), user.id(), keepSignedIn), now));
         }
         Account account = Account.withGoogle(email, user.id(), now);
