@@ -6,7 +6,8 @@ from spacy.language import Language
 from spacy.tokens import Doc
 from spacy.tokens import Token as SpacyToken
 
-from nlp.models import AnalyzedLine, LineIn, Token
+from nlp.cases import prove_cases
+from nlp.models import AnalyzedLine, CaseGroup, LineIn, Token
 from nlp.pipeline import STRAIGHT_APOSTROPHES
 from nlp.verbs import VERBS, infinitive, pair_separable_verbs
 
@@ -22,7 +23,7 @@ def analyse_lines(nlp: Language, lines: Sequence[LineIn]) -> list[AnalyzedLine]:
     texts = (line.text.translate(STRAIGHT_APOSTROPHES) for line in lines)
     docs = nlp.pipe(texts, batch_size=LINES_AT_ONCE)
     return [
-        AnalyzedLine(index=line.index, tokens=_tokens(line.text, doc))
+        AnalyzedLine(index=line.index, tokens=_tokens(line.text, doc), cases=_cases(nlp, doc))
         for line, doc in zip(lines, docs, strict=True)
     ]
 
@@ -30,6 +31,20 @@ def analyse_lines(nlp: Language, lines: Sequence[LineIn]) -> list[AnalyzedLine]:
 def is_word(token: SpacyToken) -> bool:
     """Has a letter or digit: not punctuation, spaces or an emoji."""
     return any(char.isalnum() for char in token.text)
+
+
+def _cases(nlp: Language, doc: Doc) -> list[CaseGroup]:
+    index_of = {token.i: index for index, token in enumerate(filter(is_word, doc))}
+    return [
+        CaseGroup(
+            case=proven.case,
+            rule=proven.rule,
+            first_token=index_of[proven.group[0]],
+            last_token=index_of[proven.group[-1]],
+            decided_by=index_of[proven.decided_by],
+        )
+        for proven in prove_cases(nlp, doc)
+    ]
 
 
 def _tokens(text: str, doc: Doc) -> list[Token]:

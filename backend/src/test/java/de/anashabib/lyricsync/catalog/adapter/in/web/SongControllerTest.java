@@ -1,7 +1,9 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web;
 
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
+import de.anashabib.lyricsync.catalog.domain.model.enums.GrammarCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
@@ -134,9 +136,10 @@ class SongControllerTest {
                        "lemma": "rufen", "pos": "VERB", "gender": null,
                        "separableLemma": "anrufen", "partnerTokenId": "00000000-0000-0000-0000-000000000003",
                        "meanings": ["to call"],
-                       "plural": null, "present": "er ruft an", "past": "er rief an", "perfect": "er hat angerufen"}]},
+                       "plural": null, "present": "er ruft an", "past": "er rief an", "perfect": "er hat angerufen"}],
+                     "cases": [{"start": 0, "end": 3, "wordCase": "AKKUSATIV", "explanation": "why"}]},
                     {"index": 1, "text": "Zweite Zeile", "startMs": 5000, "endMs": 9000, "instrumental": false,
-                     "translation": null, "tokens": []}
+                     "translation": null, "tokens": [], "cases": []}
                   ]
                 }""".formatted(song.id()), JsonCompareMode.STRICT));
     }
@@ -148,7 +151,8 @@ class SongControllerTest {
                 new PublishedToken(new UUID(0, 1), null, see, "NOUN", List.of(meaningOfSee),
                         new KeyForms("die Seen", null, null, null)),
                 new PublishedToken(new UUID(0, 2), new UUID(0, 3), rufe, "VERB", List.of("to call"),
-                        new KeyForms(null, "er ruft an", "er rief an", "er hat angerufen")))));
+                        new KeyForms(null, "er ruft an", "er rief an", "er hat angerufen")))),
+                Map.of(0, List.of(new PublishedCase(0, 3, GrammarCase.AKKUSATIV, "why"))));
     }
 
     private String etag() throws Exception {

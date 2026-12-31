@@ -132,9 +132,9 @@ sequenceDiagram
         C-->>Admin: 201 Created + Location
         C->>MQ: SongIngested (via outbox)
         MQ->>N: song.ingested
-        N->>N: tokenise, lemma, POS, morphology, svp pairs
+        N->>N: tokenise, lemma, POS, morphology, svp pairs, proven cases
         N->>MQ: song.analyzed
-        MQ->>C: tokens
+        MQ->>C: tokens, cases
         C->>DL: translate lines without a translation (once)
         Note over C,DL: outside the transaction, saved on their own; without DeepL the song goes on untranslated
         C->>D: link tokens (forms → lemma + POS)

@@ -200,7 +200,7 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 - The whole group is marked (*durch diese Straßen*) with a line and a small "Akk" or "Dat"; the nouns keep their gender colours.
 - A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown. An AI gives the admin a second opinion (section 7.10).
 - Explanations are short texts written once per rule, not generated.
-- Before learners see it, at least 200 words from lyrics with known answers are measured.
+- Measured on 229 words whose answers were fixed before the rules were written: 153 found (67 %), none wrong. The rules and their limits are in `nlp-service/README.md`.
 
 ---
 
@@ -234,11 +234,11 @@ Infrastructure: PostgreSQL (one schema per module/service), RabbitMQ, Cloudflare
 POST /api/admin/songs (multipart)
   → catalog: validate, store audio in R2 under its SHA-256, parse .lrc, save song + lines (PROCESSING)
   → event SongIngested ──(outbox → RabbitMQ song.ingested)──► nlp-service
-  → nlp-service analyses lines → song.analyzed (tokens)
+  → nlp-service analyses lines → song.analyzed (tokens, proven cases)
   → lines are translated, dictionary links the tokens, catalog saves them
   → READY_FOR_REVIEW
 ```
-- Idempotent: re-running a song replaces its tokens.
+- Idempotent: re-running a song replaces its tokens and cases. What an admin decided about them stays.
 - Each analysis has a run id, which the nlp-service sends back. An answer to an earlier run changes nothing.
 - A song without an answer for an hour becomes FAILED and can be analysed again.
 - Failures go to a dead-letter queue; the song becomes FAILED with the reason shown to the admin.
@@ -256,7 +256,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/auth/account` | identity | What it stores about the account, without password and tokens. The backend asks for it with the learner's own token |
 | `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
-| `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded, plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
+| `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews. 503 if the identity-service doesn't answer: never half a file |
@@ -283,6 +283,9 @@ POST /api/admin/songs (multipart)
 | `GET /api/admin/statistics/words?period=` | backend | ADMIN; the 20 most looked-up words, and the 20 that still have no meaning, with their songs. `TODAY`, `LAST_30_DAYS` or `TOTAL` |
 | `GET /api/admin/statistics/songs/{id}/lines?period=` | backend | ADMIN; the 20 most replayed lines of a song, with text and translation |
 | `PATCH /api/admin/tokens/{id}` | backend | ADMIN; `{ entryId, meanings, wholeSong }`, or `withoutEntry` for a name or a sound. Up to three meanings of the entry, in the order to show; they belong to the word in this line. Kept when the song is analysed again |
+| `GET /api/admin/songs/{id}/cases` | backend | ADMIN; proven Akkusativ and Dativ by line, with the rule, the reason and the decision; `open` counts those without one |
+| `PUT /api/admin/cases/{id}/decision` | backend | ADMIN; `{ decision }`: `AKKUSATIV`, `DATIV` or `NONE` (show nothing). Kept when the song is analysed again |
+| `POST /api/admin/songs/{id}/cases/confirm` | backend | ADMIN; confirms all that nobody has decided about |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level and no unmatched words |
 
 The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress` and `/api/vocab` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
@@ -376,7 +379,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 | 2. Check of the lyrics | AI | wrong words, each with a suggestion and a reason |
 | 3. Decision | admin | accepts or ignores, several at once. Without suggestions the song continues by itself |
 | 4. Analysis, dictionary, translation | nlp-service, backend, DeepL | as today, but only now, so a corrected line is translated once |
-| 5. Grammar rules | backend | prove Akkusativ or Dativ |
+| 5. Grammar rules | nlp-service | prove Akkusativ or Dativ; it has the sentence tree they need (built) |
 | 6. Second opinion on the cases | AI | doesn't see our answer |
 | 7. Review and publishing | admin | words without a meaning, translations, cases |
 
@@ -386,6 +389,12 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - **An upload never fails because of it.** Without a key, at the free limit or when the service is down, the admin continues without the check or repeats it later.
 - Words without a meaning still block publishing. Open suggestions about lyrics only warn.
 - Once per song. Learners never cause a call (ADR-0010).
+
+**First test of the cases** (2026-12-31, `@cf/google/gemma-4-26b-a4b-it`, the 119 lines of `nlp-service/tests/cases.txt`, answers not sent):
+- 221 of the 229 words in Akkusativ or Dativ right (97 %). It agreed with all 97 groups our rules had proven, and was right for 68 of the 76 words they say nothing about.
+- Two words got the wrong one of the two cases (*zwischen Himmel und Erde*); for the other six it said Nominativ.
+- Without "thinking": 4 to 7 seconds and about 26 neurons per 30 lines. With it: no answer within 12,000 tokens, at 335 neurons.
+- Not tested yet: whether it notices the rules' own mistakes. The rules made none in these lines.
 
 ---
 
@@ -398,6 +407,8 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - `song_line` (id, song_id, line_index, raw_text, start_ms, end_ms > start_ms, is_instrumental, contextual_translation, cultural_note)
 - Every rule the domain enforces is also a database constraint, so a bug or a manual SQL fix can't store a song the code would refuse.
 - `token` (id, line_id, token_index, surface, lemma, part_of_speech, morph (jsonb; holds this occurrence's gender), char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)
+- `case_group` (id, line_id, char_start, char_end, surface, word_case, rule, decided_by): words in a proven case, written again with every analysis
+- `case_decision` (line_id, char_start, surface, decision): what the admin decided. Learners see only groups with one that isn't NONE
 
 **dictionary**
 - `dictionary_entry` (id, lemma, pos, gender, meanings, plural, present_tense, past_tense, perfect_tense, source = wiktionary | manual | deepl)

@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web.dto;
 
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedCase;
+import de.anashabib.lyricsync.catalog.domain.model.enums.GrammarCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
@@ -19,11 +21,20 @@ public record PublicSongResponse(UUID id, String slug, String title, String arti
                                  String audioUrl, String coverUrl, List<Line> lines) {
 
     public record Line(int index, String text, int startMs, int endMs, boolean instrumental, String translation,
-                       List<Word> tokens) {
-        static Line from(SongLine l, List<PublishedToken> tokens) {
+                       List<Word> tokens, List<Case> cases) {
+        static Line from(SongLine l, List<PublishedToken> tokens, List<PublishedCase> cases) {
             return new Line(l.lineIndex(), l.rawText(), l.startMs(), l.endMs(), l.instrumental(),
-                    l.contextualTranslation(), tokens.stream().map(Word::from).toList());
+                    l.contextualTranslation(), tokens.stream().map(Word::from).toList(),
+                    cases.stream().map(c -> new Case(c.start(), c.end(), c.wordCase(), c.explanation())).toList());
         }
+    }
+
+    /**
+     * Neighbouring words in Akkusativ or Dativ, with their preposition. Confirmed by an admin.
+     *
+     * @param explanation why; null if it isn't known
+     */
+    public record Case(int start, int end, GrammarCase wordCase, String explanation) {
     }
 
     /**
@@ -47,6 +58,6 @@ public record PublicSongResponse(UUID id, String slug, String title, String arti
         return new PublicSongResponse(song.id(), song.slug().value(), song.title(), published.artistName(),
                 song.cefrLevel().name(), song.durationMs(), mediaBaseUrl + "/" + song.audioKey().value(),
                 song.cover() == null ? null : mediaBaseUrl + "/" + song.cover().key().value(),
-                song.lines().stream().map(line -> Line.from(line, published.tokensOf(line.lineIndex()))).toList());
+                song.lines().stream().map(line -> Line.from(line, published.tokensOf(line.lineIndex()), published.casesOf(line.lineIndex()))).toList());
     }
 }

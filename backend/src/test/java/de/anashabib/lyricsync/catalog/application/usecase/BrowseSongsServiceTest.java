@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
+import de.anashabib.lyricsync.catalog.application.port.out.CaseRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
@@ -34,7 +35,7 @@ class BrowseSongsServiceTest {
     private final PublishedSongQueryPort query = mock();
     private final TokenRepositoryPort tokens = mock();
     private final DictionaryPort dictionary = mock();
-    private final BrowseSongsService service = new BrowseSongsService(query, tokens, dictionary);
+    private final BrowseSongsService service = new BrowseSongsService(query, tokens, mock(CaseRepositoryPort.class), dictionary);
 
     private final Song song = TestSongs.saved(TestSongs.published(UUID.randomUUID(), "Der See", CefrLevel.A1));
 
