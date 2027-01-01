@@ -67,9 +67,9 @@ export function SongLibrary() {
         </div>
         <Link
           href="/favourites"
-          className="inline-flex h-(--size-control) items-center gap-2 rounded-pill border border-hairline px-4 text-label text-teal-light transition-colors duration-(--duration-instant) hover:bg-card md:px-5"
+          className="inline-flex h-(--size-control) items-center gap-2 rounded-pill border border-hairline px-4 text-label text-ink transition-colors duration-(--duration-instant) hover:bg-card md:px-5"
         >
-          <Heart size={18} strokeWidth={1.5} aria-hidden />
+          <Heart size={18} strokeWidth={1.5} className="text-heart" aria-hidden />
           Favourites
         </Link>
       </div>

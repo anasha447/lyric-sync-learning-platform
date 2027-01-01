@@ -16,6 +16,7 @@ colors:
   gender-der: "#6EA8FE"
   gender-die: "#FF7A8A"
   gender-das: "#8BD66B"
+  heart: "#FF7A8A"
   level-fill: "rgba(185, 138, 240, 0.14)"
   level-border: "rgba(185, 138, 240, 0.3)"
   hairline: "rgba(245, 243, 247, 0.12)"
@@ -224,14 +225,14 @@ In CSS each colour is a variable named by its job (`--color-page`, `--color-fram
 
 ### Primary
 - **Violet** (`#8A37D2`): fills only: primary buttons (`ink` on it 5.36:1), the selected onboarding card, switches when on. Never text, and never the only sign of a state on `card` (2.87:1).
-- **Violet Light** (`#B98AF0`): violet as text, icons and lines: links, the active navigation bar, **focus rings**, secondary buttons, level badges, grammar notes (7.37:1 on `page`, 6.42:1 on `card`).
+- **Violet Light** (`#B98AF0`): violet as text, icons and lines: links, **focus rings**, secondary buttons, level badges, grammar notes (7.37:1 on `page`, 6.42:1 on `card`).
 
 ### Sound
 - **Sound** (`#F59E0B`, warm amber): the play button's fill, the flowing timeline, the breathing glow. Icons on it are `on-sound` (`#12081F`, 9.05:1), in every theme.
 
 ### Tertiary
 - **Teal** (`#32989A`): the check on completed songs.
-- **Teal Light** (`#4FC1C3`): translation text and what is saved (9.02:1 on `page`, 7.87:1 on `card`).
+- **Teal Light** (`#4FC1C3`): translation text (9.02:1 on `page`, 7.87:1 on `card`).
 
 ### Gender
 Explained by the legend: see Components → Gender token.
@@ -240,6 +241,9 @@ Explained by the legend: see Components → Gender token.
 - **das, neuter** (`#8BD66B`, green): 11.04:1 / 9.63:1.
 
 Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and **das** both turn tan and look almost alike. That is why the word card always writes the article and the gender in words. Learners can turn the colours off in Settings.
+
+### Heart
+- **Heart** (`#FF7A8A`): the favourite button and Favourites in the navigation. The same red as *die*, under its own name, so either can change alone.
 
 ### Neutral
 - **Page** (`#12081F`): the background, the deepest layer. Also the first CSS rule on `html, body`, so there is never a white flash.
@@ -252,7 +256,7 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 - **Error** (`#FF6B6B`): form and load errors, always with an alert icon and a sentence (7.01:1 on `page`, 6.62:1 on `frame`, 6.11:1 on `card`). It only appears in forms and messages, never in lyrics, so it can't be mistaken for **die**. A warning is an icon and normal text, without a colour.
 
 ### Named Rules
-**The Sound Rule.** Amber appears only where music is: the play button, the timeline, the playing glow. Not on levels, covers, icons, notes or warnings. If no song is loaded, there is no amber on screen.
+**The Sound Rule.** Amber means music: the play button, the timeline, the playing glow. Two more places have it, because they bring the learner back to the music (owner's decision, FE-5.15): **Review** in the navigation, with its icon, number and dot, and the **weekly goal**. Not on levels, covers, other icons, notes or warnings.
 
 **The Fill-Not-Text Rule.** Violet and amber are fills. As text, use `violet-light` or `ink`.
 
@@ -309,8 +313,8 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 **App shell.**
 - **Tablet and desktop:** the sidebar on the left (`frame`): 64 px of icons, or 240 px open. While it's open, the page moves aside and is never covered (see Navigation).
 - **Phone:** the top bar with the **menu button** at the left (44 px) and the page's name; the menu slides in from the left.
-- **Both hold, in this order:** the wordmark; Home, Library, Favourites; under "Learn" Review and Vocabulary; the **account block** at the bottom (see Components).
-- **Reviews due** never hide: the number stands next to Review, and a small `violet-light` dot on the phone's menu button says that some wait. Screen readers hear "Menu, 5 reviews due".
+- **Both hold, in this order:** the wordmark; Home, Library, Favourites; under "Learn" Review and Saved words; the **account block** at the bottom (see Components).
+- **Reviews due** never hide: the number stands next to Review in amber, and a small amber dot on the phone's menu button says that some wait. Screen readers hear "Menu, 5 reviews due".
 - **The bottom edge:** the song player on the song page, the mini player elsewhere, or nothing. With nothing there, no space is kept for it.
 - **Phone screens:** full height is `100dvh`, never `100vh`. Bars at the bottom add `env(safe-area-inset-bottom)`, so the phone's own bar never lies over a control.
 - **Directions:** spacing and alignment use logical properties (`ms`, `pe`, `text-start`), because Arabic translations are planned (PRODUCT.md, v2). Then only Arabic text runs from right to left; the players, the timeline and the menu stay as they are.
@@ -491,7 +495,7 @@ One song, one sound, two views. What a control needs to be useful decides where 
 
 ### Favourite button
 A heart (Lucide, 20 px) in a 36 px circle; on a song card 18 px in 32 px, so it covers less of the picture. For fingers the tap area is 44 px. On song cards, the song of the day and the song page.
-- **Off:** an outline in `ink`; `teal-light` on hover. **On:** filled `teal-light`, the colour of what is saved. Never amber: that means sound.
+- **Off:** an outline in `ink`; `heart` on hover. **On:** filled `heart`, the same red as *die*. Never amber: that means sound.
 - **On a cover** the circle is `page` at 80 %, so it shows on every picture.
 - It changes at once. If it can't be saved, it changes back and a toast says so.
 - **Guests:** opens the login popup. After that the song is added, with the toast *"Added to your favourites"*.
@@ -559,15 +563,15 @@ Signing up and logging in never leave the page: a dialog opens over it.
 - **Multi-select** ("Why German?"): checkboxes semantically, same visuals.
 
 ### Navigation
-- **Rows:** icon (Lucide, 1.5 px stroke) in `violet-light`, for Favourites in `teal-light`, plus the name in Plus Jakarta Sans. Sizes: see Layout.
-  - active: `card` background, `ink` text and a 3 px `violet-light` bar on the left
+- **Rows:** icon (Lucide, 1.5 px stroke) plus the name in Plus Jakarta Sans. Home and Library are `violet-light`, Favourites `heart`, Review (a stack of cards) amber, Saved words (a bookmark) the blue of *der*. Sizes: see Layout.
+  - active: `card` background and `ink` text
   - hover: `card` 50 % background
 - **Sidebar (tablet, PC):**
   - **closed:** 64 px of icons; each is a link with its name as a tooltip
   - **opens** when the mouse rests on it for 200 ms, so passing over it does nothing; also with the arrow button and Ctrl+B. On tablets with the button
   - **stays open** until the learner closes it with the arrow button or Ctrl+B. The browser remembers it. After closing, it waits until the mouse has left before it can open again
   - the page moves aside; the icons don't move. A group's name is a thin line while it's closed
-- **Menu (phone):** 280 px wide (at most 82 % of the screen), `frame`, over a dimmed page (`page` 60 %). The menu button opens it. The page behind it, ✕, Escape and choosing a page close it. Focus stays inside and goes back to the button.
+- **Menu (phone):** 280 px wide (at most 82 % of the screen), `frame`, over a dimmed page (`page` 72 %). The menu button opens it. The page behind it, ✕, Escape and choosing a page close it. Focus stays inside and goes back to the button.
 
 ### Account block
 Bottom of the sidebar and of the phone's menu, in full on Profile. There a card with a round picture (the first letter on `violet`), the name, one line, and sign out; closed, only the picture:
@@ -595,11 +599,11 @@ Shapes of the real content (cover squares, two text lines) in `ink` at 8 % with 
 
 ### Empty and error states
 One calm line plus one action, centred, with a soft generated-art graphic.
-- **Vocabulary empty:** *"Look up a word in any song to save it."* → **Browse songs**
+- **Saved words, empty:** *"Look up a word in any song to save it."* → **Browse songs**
 - **Favourites empty:** *"Press the heart on a song to keep it here."* → **Browse songs**
 - **Favourites for a guest:** *"Sign up to keep the songs you like in one place."* → **Sign up**
-- **Review and Vocabulary before anything is saved:** an example of what will be there, clearly marked "Example", with the empty state's line and action.
-- **Vocabulary for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
+- **Review and Saved words before anything is saved:** an example of what will be there, clearly marked "Example", with the empty state's line and action.
+- **Saved words for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.
 - **Audio that can't load:** *"We couldn't play this song."* → **Try again**, floating above the player, so the lyrics stay readable.
@@ -619,7 +623,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
   - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
   - on the back two buttons, **Hard** and **Easy**, with the day the word comes back beneath in `mono`; then **Undo** in the toast. **Remove this word** is a quiet text button
   - the summary at the end: *"Nice work, Anas: 12 reviewed"*
-- **Vocabulary:** a list of saved words (gender-coloured lemma with its article, meanings, sightings count), search, sort.
+- **Saved words:** a list of them (gender-coloured lemma with its article, meanings, sightings count), search, sort.
 - **Profile / Settings:**
   - display name, level, learning reasons, gender colours on or off
   - playback defaults

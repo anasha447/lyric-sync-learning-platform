@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audioTime, mockApi, silentWav, testSong } from "./fixtures";
+import { audioTime, goTo, mockApi, silentWav, testSong } from "./fixtures";
 
 const summary = (slug: string, title: string, level: string) => ({ slug, title, artist: "Someone Famous", level, durationMs: 185_000 });
 const list = (items: unknown[]) => ({ items, page: 0, size: 20, totalItems: items.length, totalPages: 1 });
@@ -45,7 +45,9 @@ test("a song that is left halfway waits on Home", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).filter({ visible: true }).first().click();
   await expect.poll(() => audioTime(page)).toBeGreaterThan(5.5);
   await page.getByRole("button", { name: "Pause", exact: true }).filter({ visible: true }).first().click();
-  await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link", { name: "Home" }).click();
+  await page.getByRole("link", { name: "Back to the library" }).or(page.getByRole("link", { name: "Library" })).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/\/library$/);
+  await goTo(page, "Home");
   await expect(page.getByRole("link", { name: /Continue listening/ })).toContainText(testSong.title);
 });
 

@@ -161,7 +161,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
           />
 
           {/* what floats above the player: one place, so nothing covers anything else */}
-          <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--height-tab-bar)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--sidebar-space)">
+          <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--space-bottom)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--sidebar-space)">
             {state.failed && (
               <div
                 role="alert"

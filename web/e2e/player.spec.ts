@@ -38,7 +38,7 @@ test("going back to a song costs no second request", async ({ page }) => {
   await page.goto("/songs/test-song");
   await expect(page.getByRole("heading", { level: 1, name: "Das Testlied" })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link", { name: "Library" }).click();
+  await page.getByRole("link", { name: /^(Library|Back to the library)$/ }).filter({ visible: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Das Testlied" })).toBeVisible();

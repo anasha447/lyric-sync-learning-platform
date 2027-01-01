@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isActive, sidebarGroups, tabItems } from "./nav";
+import { isActive, navGroups, pageName } from "./nav";
 
 describe("isActive", () => {
   it("matches a section and its sub-pages", () => {
@@ -10,11 +10,13 @@ describe("isActive", () => {
 });
 
 describe("navigation", () => {
-  it("sidebar: Home, Library, Favourites, Review, Vocabulary", () => {
-    expect(sidebarGroups.flatMap((group) => group.items.map((i) => i.label))).toEqual(["Home", "Library", "Favourites", "Review", "Vocabulary"]);
+  it("has the same five pages on every screen", () => {
+    expect(navGroups.flatMap((group) => group.items.map((i) => i.label))).toEqual(["Home", "Library", "Favourites", "Review", "Saved words"]);
   });
 
-  it("phone tab bar: Home, Library, Review, Profile", () => {
-    expect(tabItems.map((i) => i.label)).toEqual(["Home", "Library", "Review", "Profile"]);
+  it("names the page for the phone's top bar", () => {
+    expect(pageName("/vocabulary")).toBe("Saved words");
+    expect(pageName("/profile")).toBe("Profile");
+    expect(pageName("/does-not-exist")).toBe("Deutify");
   });
 });

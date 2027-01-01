@@ -16,6 +16,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: "#12081F",
   colorScheme: "dark",
+  // the page reaches behind the phone's own bar; controls keep away from it with --space-bottom
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

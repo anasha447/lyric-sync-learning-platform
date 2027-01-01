@@ -48,7 +48,7 @@ function PlayerBar({ song, player, state, onSeek, translations }: Props) {
     <section
       aria-label="Player"
       data-covers="bottom"
-      className={`fixed right-0 bottom-0 left-(--sidebar-space) z-30 grid h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 ${blurredFrame}`}
+      className={`fixed right-0 bottom-0 left-(--sidebar-space) z-30 grid transition-[left] duration-(--duration-standard) ease-out h-(--height-player-bar) grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-6 border-t px-6 ${blurredFrame}`}
     >
       <SongTitle song={song} />
       <div className="flex min-w-0 items-center gap-4">
@@ -80,13 +80,13 @@ function MiniPlayer({ song, player, state, onSeek, translations }: Props) {
       {/*
         84 px pill: the title on top (opens the sheet) with Loop and Speed, the play button on
         the right, and the wave timeline along the bottom edge (DESIGN.md → Components → Mini player). The strip's
-        44 px touch area reaches into the 8 px gap above the tab bar, never into the tab bar,
+        44 px touch area reaches into the 8 px gap below it,
         and starts right under the top row, so nothing overlaps.
       */}
       <section
         aria-label="Player"
         data-covers="bottom"
-        className={`fixed inset-x-2 bottom-[calc(var(--height-tab-bar)+8px)] z-30 h-(--height-mini-player) rounded-pill border ${blurredFrame}`}
+        className={`fixed inset-x-2 bottom-[calc(var(--space-bottom)+8px)] z-30 h-(--height-mini-player) rounded-pill border ${blurredFrame}`}
       >
         <button
           ref={openerRef}

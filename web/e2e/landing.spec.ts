@@ -25,7 +25,9 @@ test("a first visitor sees what Deutify is, without the app around it", async ({
 
   await page.getByRole("link", { name: "Start listening" }).first().click();
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  // the app's own navigation is here now
+  const way = testInfo.project.name === "phone" ? page.getByRole("button", { name: "Menu", exact: true }) : page.getByRole("complementary");
+  await expect(way).toBeVisible();
 });
 
 test("four songs of the library, from different categories first", async ({ page }) => {
