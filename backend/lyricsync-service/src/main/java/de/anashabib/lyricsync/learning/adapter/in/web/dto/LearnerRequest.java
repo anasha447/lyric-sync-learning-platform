@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.learning.domain.model.LearnerChange;
 import de.anashabib.lyricsync.learning.domain.model.enums.CefrLevel;
 import de.anashabib.lyricsync.learning.domain.model.enums.LearningReason;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -18,7 +19,11 @@ import java.util.UUID;
  */
 public record LearnerRequest(String displayName, CefrLevel level, Set<LearningReason> learningReasons,
                              String timezone, Settings settings, Set<String> hintsSeen, List<UUID> completedSongs,
-                             List<StartedSong> startedSongs) {
+                             List<GuestSong> startedSongs) {
+
+    /** An incomplete one is left out, so it doesn't stop the rest from moving to the account. */
+    public record GuestSong(UUID songId, Integer positionMs, Instant playedAt) {
+    }
 
     public record Settings(Double playbackSpeed, Boolean genderColours) {
     }
@@ -30,7 +35,9 @@ public record LearnerRequest(String displayName, CefrLevel level, Set<LearningRe
 
     public List<StartedSong> started() {
         return startedSongs == null ? List.of()
-                : startedSongs.stream().filter(song -> song != null && song.songId() != null && song.playedAt() != null).toList();
+                : startedSongs.stream()
+                .filter(song -> song != null && song.songId() != null && song.positionMs() != null && song.playedAt() != null)
+                .map(song -> new StartedSong(song.songId(), song.positionMs(), song.playedAt())).toList();
     }
 
     public List<UUID> songs() {
