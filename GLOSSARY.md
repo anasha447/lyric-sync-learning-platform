@@ -175,7 +175,7 @@ One answer to a review card: "I know it" or "Not yet".
 _Avoid_: Quiz, grade
 
 **Review card**:
-A word that comes back, with a line it was heard in: a saved word, or one picked from a song the learner finished.
+A word that comes back, with a line it was heard in: a saved word, or one picked from a song the learner played.
 
 **Due**:
 A review card whose day has come.
