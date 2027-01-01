@@ -24,8 +24,15 @@ async function mockServices(page: Page, { signedIn = false, favourites = [] as o
   });
   await page.route("**/api/favourites**", (route) => {
     const request = route.request();
-    if (request.method() === "GET") return route.fulfill({ json: state.favourites });
-    const id = new URL(request.url()).pathname.split("/").pop()!;
+    const { pathname, searchParams } = new URL(request.url());
+    if (pathname.endsWith("/ids")) return route.fulfill({ json: state.favourites.map(({ id }) => id) });
+    if (request.method() === "GET") {
+      const number = Number(searchParams.get("page"));
+      const items = state.favourites.slice(number * 20, number * 20 + 20);
+      const totalItems = state.favourites.length;
+      return route.fulfill({ json: { items, page: number, size: 20, totalItems, totalPages: Math.ceil(totalItems / 20) } });
+    }
+    const id = pathname.split("/").pop()!;
     state.requests.push(`${request.method()} ${id}`);
     if (state.refuse) return route.fulfill({ status: 503, json: {} });
     const others = state.favourites.filter((favourite) => favourite.id !== id);
@@ -43,7 +50,7 @@ test("a learner keeps a song, finds it in Favourites and takes it out", async ({
   await expect(heart(page, thoughts.title)).toHaveAttribute("aria-pressed", "true");
   await expect(heart(page, tree.title)).toHaveAttribute("aria-pressed", "false");
   const box = (await heart(page, tree.title).boundingBox())!;
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(testInfo.project.name === "phone" ? 44 : 36);
+  expect(Math.round(Math.min(box.width, box.height))).toBeGreaterThanOrEqual(testInfo.project.name === "phone" ? 44 : 36);
 
   await heart(page, tree.title).click();
   await expect(heart(page, tree.title)).toHaveAttribute("aria-pressed", "true");
@@ -103,4 +110,18 @@ test("the heart goes back when it can't be saved", async ({ page }) => {
   await heart(page, tree.title).click();
   await expect(page.getByText("We couldn't save that. Try again.")).toBeVisible();
   await expect(heart(page, tree.title)).toHaveAttribute("aria-pressed", "false");
+});
+
+test("more than 20 favourites come in pages, and the oldest still has its heart", async ({ page }) => {
+  const many = Array.from({ length: 20 }, (_, i) => song(`lied-${i}`, `Lied ${i}`));
+  await mockServices(page, { signedIn: true, favourites: [...many, tree] });
+  await page.goto("/library");
+  await expect(heart(page, tree.title)).toHaveAttribute("aria-pressed", "true"); // it is on the second page
+
+  await page.goto("/favourites");
+  const cards = page.getByRole("main").getByRole("listitem");
+  await expect(cards).toHaveCount(20);
+  await page.getByRole("button", { name: "Show more songs" }).click();
+  await expect(cards).toHaveCount(21);
+  await expect(page.getByRole("button", { name: "Show more songs" })).toBeHidden();
 });

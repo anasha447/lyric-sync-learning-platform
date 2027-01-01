@@ -65,9 +65,15 @@ class SavedWordStoreAdapter implements SavedWordStore {
     }
 
     @Override
-    public List<SavedWord> findAll(UUID accountId) {
-        return jdbc.sql(SELECT + "ORDER BY w.created_at DESC, w.id").param("learner", accountId)
+    public List<SavedWord> find(UUID accountId, int skip, int most) {
+        return jdbc.sql(SELECT + "ORDER BY w.created_at DESC, w.id LIMIT :most OFFSET :skip")
+                .param("learner", accountId).param("most", most).param("skip", skip)
                 .query(SavedWordStoreAdapter::savedWord).list();
+    }
+
+    @Override
+    public long count(UUID accountId) {
+        return jdbc.sql("SELECT count(*) FROM learning.saved_word WHERE learner_id = ?").param(accountId).query(Long.class).single();
     }
 
     @Override

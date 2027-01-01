@@ -1,5 +1,14 @@
 # Development Log
 
+## 2027-01-01 — BE-7.4: Saved words and favourites in pages
+
+- Both lists come 20 at a time, like the library; an offline favourite leaves no gap in a page
+- The hearts get a short list with the ids of all favourites, so an old favourite still has a filled heart
+- The Favourites page has "Show more songs"
+- A song that moves to the next page while somebody reads is shown only once, in the library too
+
+**Branch:** `feature/BE-7.4-pages`
+
 ## 2027-01-01 — STAT-3: What people search for
 
 - The admin sees the most frequent search texts and the ones that find no song, for today, 30 days and in total

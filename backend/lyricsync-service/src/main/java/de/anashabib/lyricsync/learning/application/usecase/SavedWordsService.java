@@ -6,6 +6,7 @@ import de.anashabib.lyricsync.catalog.PublishedLines.WordPlace;
 import de.anashabib.lyricsync.dictionary.WordMeanings;
 import de.anashabib.lyricsync.dictionary.WordMeanings.Word;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult.Outcome;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SavedWordDetails;
@@ -59,8 +60,8 @@ class SavedWordsService implements SavedWordsUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SavedWordDetails> list(UUID accountId) {
-        return details(savedWords.findAll(accountId));
+    public Page<SavedWordDetails> list(UUID accountId, int page) {
+        return Page.of(details(savedWords.find(accountId, page * Page.SIZE, Page.SIZE)), page, savedWords.count(accountId));
     }
 
     @Override

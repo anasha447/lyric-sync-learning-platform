@@ -124,7 +124,7 @@ class ReviewsApiTest {
         due(anna).andExpect(jsonPath("$.cards[?(@.lemma == 'lost')].meanings[*]").value("fits here"))
                 .andExpect(jsonPath("$.cards[?(@.lemma == 'w7')].meanings[*]").value("meaning"));
         mockMvc.perform(get("/api/vocab").with(as(anna, "MEMBER")))
-                .andExpect(jsonPath("$[?(@.lemma == 'lost')].meanings[*]").value("fits here"));
+                .andExpect(jsonPath("$.items[?(@.lemma == 'lost')].meanings[*]").value("fits here"));
     }
 
     @Test

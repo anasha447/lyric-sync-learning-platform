@@ -1,35 +1,65 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { ApiError, getJson, sendJson } from "@/lib/api";
 import { LEARNER, useAccount } from "@/lib/auth/use-session";
-import type { SongSummary } from "@/lib/songs";
+import { nextPage, songsOf, type SongPage, type SongSummary } from "@/lib/songs";
 
 /** Below the learner's key, so it is forgotten with everything else when somebody signs out. */
 const FAVOURITES = [...LEARNER, "favourites"] as const;
+const IDS = [...FAVOURITES, "ids"] as const;
+const SONGS = [...FAVOURITES, "songs"] as const;
 
-/** The list after a click. Undefined stays undefined: one song isn't the whole list. */
-export function withFavourite(songs: SongSummary[] | undefined, song: SongSummary, wanted: boolean): SongSummary[] | undefined {
-  if (!songs) return songs;
-  if (!wanted) return songs.filter(({ id }) => id !== song.id);
-  return songs.some(({ id }) => id === song.id) ? songs : [song, ...songs];
+type Pages = InfiniteData<SongPage, number>;
+
+/** The ids after a click. Undefined stays undefined: one song isn't the whole list. */
+export function withFavourite(ids: string[] | undefined, id: string, wanted: boolean): string[] | undefined {
+  if (!ids) return ids;
+  if (!wanted) return ids.filter((other) => other !== id);
+  return ids.includes(id) ? ids : [id, ...ids];
 }
 
-/** The learner's favourites, the newest first. One request for every heart on the page. */
-export function useFavourites() {
+/** The loaded pages after a click. The server cuts them anew a moment later. */
+export function withFavouriteSong(data: Pages | undefined, song: SongSummary, wanted: boolean): Pages | undefined {
+  if (!data || (wanted && songsOf(data.pages).some(({ id }) => id === song.id))) return data;
+  return {
+    ...data,
+    pages: data.pages.map((page, i) => {
+      const others = page.items.filter(({ id }) => id !== song.id);
+      return { ...page, items: wanted && i === 0 ? [song, ...others] : others };
+    }),
+  };
+}
+
+/** The ids of all favourites. One request for every heart on the page. */
+export function useFavouriteIds() {
   const account = useAccount();
   return useQuery({
-    queryKey: FAVOURITES,
+    queryKey: IDS,
     enabled: Boolean(account),
-    queryFn: ({ signal }) => getJson<SongSummary[]>("/api/favourites", { signal }),
+    queryFn: ({ signal }) => getJson<string[]>("/api/favourites/ids", { signal }),
+  });
+}
+
+/** The songs themselves for the Favourites page, the newest first, a page at a time. */
+export function useFavouriteSongs() {
+  const account = useAccount();
+  return useInfiniteQuery({
+    queryKey: SONGS,
+    enabled: Boolean(account),
+    queryFn: ({ pageParam, signal }) => getJson<SongPage>(`/api/favourites?page=${pageParam}`, { signal }),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
   });
 }
 
 /** Adds or removes a song. The heart changes at once, and back if it can't be saved. */
 export function useSetFavourite(onProblem: (message: string) => void) {
   const client = useQueryClient();
-  const show = (song: SongSummary, wanted: boolean) =>
-    client.setQueryData<SongSummary[]>(FAVOURITES, (songs) => withFavourite(songs, song, wanted));
+  const show = (song: SongSummary, wanted: boolean) => {
+    client.setQueryData<string[]>(IDS, (ids) => withFavourite(ids, song.id, wanted));
+    client.setQueryData<Pages>(SONGS, (data) => withFavouriteSong(data, song, wanted));
+  };
 
   return useMutation({
     mutationKey: FAVOURITES,

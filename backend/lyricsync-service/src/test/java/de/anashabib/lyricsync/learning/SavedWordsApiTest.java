@@ -69,17 +69,17 @@ class SavedWordsApiTest {
                 .andExpect(jsonPath("$.word.lemma").value("Baum"));
 
         list(anna).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").isNotEmpty())
-                .andExpect(jsonPath("$[0].lemma").value("Baum"))
-                .andExpect(jsonPath("$[0].partOfSpeech").value("NOUN"))
-                .andExpect(jsonPath("$[0].gender").value("MASCULINE"))
-                .andExpect(jsonPath("$[0].meanings[0]").value("tree"))
-                .andExpect(jsonPath("$[0].sightings").value(1))
-                .andExpect(jsonPath("$[0].savedAt").isNotEmpty())
-                .andExpect(jsonPath("$[0].heardIn.songSlug").value("test-" + song))
-                .andExpect(jsonPath("$[0].heardIn.text").value("Der Baum ist alt"))
-                .andExpect(jsonPath("$[0].heardIn.translation").value("The tree is old"));
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].id").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].lemma").value("Baum"))
+                .andExpect(jsonPath("$.items[0].partOfSpeech").value("NOUN"))
+                .andExpect(jsonPath("$.items[0].gender").value("MASCULINE"))
+                .andExpect(jsonPath("$.items[0].meanings[0]").value("tree"))
+                .andExpect(jsonPath("$.items[0].sightings").value(1))
+                .andExpect(jsonPath("$.items[0].savedAt").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].heardIn.songSlug").value("test-" + song))
+                .andExpect(jsonPath("$.items[0].heardIn.text").value("Der Baum ist alt"))
+                .andExpect(jsonPath("$.items[0].heardIn.translation").value("The tree is old"));
     }
 
     @Test
@@ -95,11 +95,11 @@ class SavedWordsApiTest {
                 .andExpect(jsonPath("$.word.present").isEmpty());
         save(anna, token(secondLine, 0, "Geh", go));
 
-        list(anna).andExpect(jsonPath("$[0].present").value("er geht"))
-                .andExpect(jsonPath("$[0].past").value("er ging"))
-                .andExpect(jsonPath("$[0].perfect").value("er ist gegangen"))
-                .andExpect(jsonPath("$[0].plural").isEmpty())
-                .andExpect(jsonPath("$[1].plural").value("die Bäume"));
+        list(anna).andExpect(jsonPath("$.items[0].present").value("er geht"))
+                .andExpect(jsonPath("$.items[0].past").value("er ging"))
+                .andExpect(jsonPath("$.items[0].perfect").value("er ist gegangen"))
+                .andExpect(jsonPath("$.items[0].plural").isEmpty())
+                .andExpect(jsonPath("$.items[1].plural").value("die Bäume"));
     }
 
     @Test
@@ -111,8 +111,8 @@ class SavedWordsApiTest {
                 .andExpect(jsonPath("$.outcome").value("LINE_ADDED"))
                 .andExpect(jsonPath("$.word.sightings").value(2));
 
-        list(anna).andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].heardIn.text").value("Am Baum")); // the newest one
+        list(anna).andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].heardIn.text").value("Am Baum")); // the newest one
     }
 
     @Test
@@ -121,7 +121,7 @@ class SavedWordsApiTest {
         jdbc.update("DELETE FROM catalog.token WHERE line_id = ?", firstLine);
         UUID sameWordAfterwards = token(firstLine, 1, "Baum", tree);
 
-        list(anna).andExpect(jsonPath("$[0].heardIn.text").value("Der Baum ist alt"));
+        list(anna).andExpect(jsonPath("$.items[0].heardIn.text").value("Der Baum ist alt"));
         save(anna, sameWordAfterwards).andExpect(jsonPath("$.outcome").value("ALREADY_SAVED"));
         save(anna, treeInFirstLine).andExpect(status().isNotFound());
     }
@@ -133,11 +133,11 @@ class SavedWordsApiTest {
         save(anna, token(line(other, 0, "Kein Baum", null), 1, "Baum", tree));
 
         setStatus(other, "READY_FOR_REVIEW");
-        list(anna).andExpect(jsonPath("$[0].sightings").value(2))
-                .andExpect(jsonPath("$[0].heardIn.text").value("Der Baum ist alt")); // the newest one that may be shown
+        list(anna).andExpect(jsonPath("$.items[0].sightings").value(2))
+                .andExpect(jsonPath("$.items[0].heardIn.text").value("Der Baum ist alt")); // the newest one that may be shown
 
         setStatus(song, "READY_FOR_REVIEW");
-        list(anna).andExpect(jsonPath("$[0].lemma").value("Baum")).andExpect(jsonPath("$[0].heardIn").isEmpty());
+        list(anna).andExpect(jsonPath("$.items[0].lemma").value("Baum")).andExpect(jsonPath("$.items[0].heardIn").isEmpty());
     }
 
     @Test
@@ -150,7 +150,7 @@ class SavedWordsApiTest {
         send(anna, "{}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("tokenId"));
         send(anna, "{\"tokenId\": \"no id\"}").andExpect(status().isBadRequest());
 
-        list(anna).andExpect(jsonPath("$.length()").value(0));
+        list(anna).andExpect(jsonPath("$.totalItems").value(0));
     }
 
     @Test
@@ -158,10 +158,10 @@ class SavedWordsApiTest {
         String saved = JsonPath.read(save(anna, treeInFirstLine).andReturn().getResponse().getContentAsString(), "$.word.id");
         UUID ben = UUID.randomUUID();
 
-        list(ben).andExpect(jsonPath("$.length()").value(0));
+        list(ben).andExpect(jsonPath("$.totalItems").value(0));
         mockMvc.perform(delete(VOCAB + "/" + saved).with(as(ben, "MEMBER"))).andExpect(status().isNotFound());
         save(ben, treeInFirstLine).andExpect(status().isCreated()); // his own one
-        list(anna).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(saved));
+        list(anna).andExpect(jsonPath("$.totalItems").value(1)).andExpect(jsonPath("$.items[0].id").value(saved));
 
         mockMvc.perform(get(VOCAB)).andExpect(status().isUnauthorized());
     }
@@ -173,7 +173,7 @@ class SavedWordsApiTest {
         mockMvc.perform(delete(VOCAB + "/" + saved).with(as(anna, "MEMBER"))).andExpect(status().isNoContent());
         mockMvc.perform(delete(VOCAB + "/" + saved).with(as(anna, "MEMBER"))).andExpect(status().isNotFound());
 
-        list(anna).andExpect(jsonPath("$.length()").value(0));
+        list(anna).andExpect(jsonPath("$.totalItems").value(0));
         save(anna, treeInFirstLine).andExpect(status().isCreated()).andExpect(jsonPath("$.word.sightings").value(1));
     }
 
@@ -185,7 +185,7 @@ class SavedWordsApiTest {
             assertThat(answers).containsOnly(200, 201).containsOnlyOnce(201);
         }
 
-        list(anna).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].sightings").value(1));
+        list(anna).andExpect(jsonPath("$.totalItems").value(1)).andExpect(jsonPath("$.items[0].sightings").value(1));
     }
 
     @Test
@@ -195,7 +195,7 @@ class SavedWordsApiTest {
         save(anna, token(secondLine, 2, "alt", entry("alt", "ADJECTIVE", null, "old")));
         clearInvocations(meanings, lines);
 
-        list(anna).andExpect(jsonPath("$.length()").value(3)).andExpect(jsonPath("$[0].lemma").value("alt")); // newest first
+        list(anna).andExpect(jsonPath("$.totalItems").value(3)).andExpect(jsonPath("$.items[0].lemma").value("alt")); // newest first
 
         verify(meanings, times(1)).of(any());
         verify(lines, times(1)).of(any());

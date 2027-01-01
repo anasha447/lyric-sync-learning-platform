@@ -265,14 +265,15 @@ POST /api/admin/songs (multipart)
 | `GET /api/songs/{slug}` | backend | Song + `categories` (`slug`, `name`) + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids) and `startedSongs` (song id, place, when; the newest ten). Works once; fills only what the learner hasn't chosen yet |
-| `GET /api/favourites` | backend | The learner's favourite songs, newest first, with the same fields as the library's list. A song that is offline is left out until it returns |
+| `GET /api/favourites?page=` | backend | The learner's favourite songs, newest first, 20 a page, with the same fields as the library's list. A song that is offline is left out until it returns |
+| `GET /api/favourites/ids` | backend | The ids of all favourites, so every heart on the site knows its state |
 | `GET /api/continue-listening` | backend | The songs the learner started but didn't complete, the last played first, each with `positionMs` and the same fields as the library's list |
 | `PUT /api/continue-listening/{songId}` | backend | `{"positionMs": 42000}`: the learner plays this song and is here now, 204. Nothing changes for a completed song or one removed less than 24 hours ago |
 | `DELETE /api/continue-listening/{songId}` | backend | Removes it, 204. `DELETE …/{songId}/removal` is "Undo" |
 | `PUT`, `DELETE /api/favourites/{songId}` | backend | Adds or removes a song, 204, also the second time. 404 for adding a song outside the library |
 | `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews, favourites. 503 if the identity-service doesn't answer: never half a file |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
-| `GET /api/vocab`, `DELETE /api/vocab/{id}` | backend | All saved words, newest first, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
+| `GET /api/vocab?page=`, `DELETE /api/vocab/{id}` | backend | The saved words, newest first, 20 a page, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
 | `GET /api/reviews/due?limit=20` | backend | `due` (how many wait today) and `cards`: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it |
 | `POST`, `DELETE /api/reviews/{id}/answer` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
@@ -484,7 +485,7 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 - Like all statistics: totals per day, never who searched. Unlike them, deleted after 12 months, because people can type anything. Text that looks like an email address or a phone number isn't saved. A name can't be recognised, so the privacy page must say that search texts are counted.
 - At most 5,000 different texts a day, so nobody can fill the disk.
 
-**Pages for saved words and favourites** (BE-7.4): 20 at a time, like the library.
+**Pages for saved words and favourites** (BE-7.4): 20 at a time, like the library. The hearts can't use a page, because a song on the screen may be an old favourite. They get a short list with all ids.
 
 ---
 
