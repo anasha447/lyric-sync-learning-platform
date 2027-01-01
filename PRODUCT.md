@@ -49,7 +49,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 - Logo: a D with headphones and an amber wave, in violet lit from the top left (DESIGN.md → Logo). One version for dark backgrounds, one for light ones.
 - **Persona:** a friend who shows you a song you end up playing on repeat, and explains what the lyrics mean along the way.
 - **Voice:** warm, calm, short and encouraging; speaks to the learner as "you".
-  - Clear names for finding things (**Review**, **Saved words**, "Save to review", "Replay line"); warm words in sentences. On Home, due review cards are *"5 moments are waiting for you"*.
+  - Clear names for finding things (**Review**, **Saved words**, "Save word", "Hear the line"); warm words in sentences. On Home, due review cards are *"5 moments are waiting for you"*.
   - No study jargon ("drills", "streaks", "mastery") and no jokes about flashcards: our review turns cards too. Say "words on their own".
   - The display name in three places only: the welcome line, the profile, the review summary.
   - Sentence case everywhere. An empty state is one calm sentence and one action. An error is human, with "Try again" where that can help, never a code.

@@ -76,7 +76,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 Landing → "Start listening" → Onboarding (stored in the browser):
    name (optional) → level → why German (several, optional)
 → Home: "Welcome, Anas" + songs for that level → play songs, look up 5 words a day (no account needed)
-→ "Save to review", or a lookup past the limit → Sign up (Google, or email + password; name prefilled) or Log in → email verification mail sent (not for Google)
+→ "Save word", or a lookup past the limit → Sign up (Google, or email + password; name prefilled) or Log in → email verification mail sent (not for Google)
 → onboarding answers + completions are merged into the new learner → the pending save completes
 ```
 
@@ -86,8 +86,8 @@ Library → song card → Song page
   → Play: lines highlight in sync, view auto-scrolls
   → Play from a line: phone tap / PC ▶ → jumps to the line's start and plays (with Loop on, the loop moves there)
   → Look up a word (phone: press and hold; PC: click) → audio pauses → word card
-       ├─ "Save to review"  → saved (toast "Saved: gehen", or "Saved — added this line")
-       ├─ "Replay line"     → plays the current line once
+       ├─ "Save word"  → saved (toast "Saved: gehen", or "Saved — added this line")
+       ├─ "Hear the line"   → plays the current line once
        └─ close             → audio resumes (unless "stay paused" is on)
   → Loop line / change speed / toggle translation
   → After 10 seconds of playing the song counts for the review
@@ -170,7 +170,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 - `LyricsPlayer`: owns the single `<audio>` element; play/pause, seek, loop, speed.
 - `LyricLine`: active / past / upcoming states, optional translation row.
 - `WordToken`: a `<button>` per token (touch, mouse, keyboard); gender colour; highlights its partner.
-- `WordCard`: Popover at ≥ 768 px, Vaul bottom sheet below.
+- `WordCard`: in the cover's place at ≥ 1024 px, under its line below.
 - `PlayerControls` with `PlayButton` (morphing) and `WaveTimeline`, `LevelTabs`, `SongCard`, `Cover` (uploaded or generated), `OptionCard`, `AccountBlock`, `ReviewCard`, `WeekView`.
 
 ### 6.4 Player behaviour
@@ -396,7 +396,7 @@ The admin sees which songs work and which words and lines are hard. These statis
 | **Listens** per song | 30 seconds were played, or half of a song shorter than a minute; jumping ahead doesn't count as playing |
 | **Full listens** per song | A listen reaches the end |
 | **Word lookups** per word and song | A word card opens; words without a meaning are counted too, so the admin can fix them |
-| **Line replays** per line | A learner plays a line again, by tapping it, with the loop or with "Replay line" |
+| **Line replays** per line | A learner plays a line again, by tapping it, with the loop or with "Hear the line" |
 
 - **The browser reports them,** because most song requests are answered by a cache and never reach the backend. It collects the numbers of one listen and sends them in one small message.
 - **Stored as totals per day** of the calendar in Berlin. No account, no guest id, no IP address and no exact time. So the numbers are listens, not people.

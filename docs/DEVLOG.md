@@ -1,5 +1,16 @@
 # Development Log
 
+## 2027-01-02 — FE-5.20: Lyrics page in the new design
+
+- On a PC the cover, title and player stay on the left, and large lyrics run on the right. Phones and tablets have a small row at the top and a player without a box at the bottom
+- While the song plays, only the sung line is translated. When the learner pauses, every line is, and the line they stopped at keeps its place. Opening a word doesn't change that
+- Translations are bigger and in soft lavender, also on Home and the landing page
+- The word card takes the cover's place on a PC and opens under its line on a phone. "Hear the line" plays only that line
+- "Save word" works: it saves for Review and Saved words, and a second press takes the word out. A guest signs up first, then the word is saved
+- Open: after a reload a saved word shows "Save word" again, until FE-5.7 loads the list. Saving it twice does no harm
+
+**Branch:** `feature/FE-5.20-lyrics-page`
+
 ## 2027-01-02 — FE-5.16: One player for the whole site
 
 - A song plays on when the learner goes to another page. There, a small player has the title, Play, the timeline and Close; a press on the title leads back to the line
