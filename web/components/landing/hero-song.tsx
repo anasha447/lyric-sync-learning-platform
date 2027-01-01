@@ -80,11 +80,8 @@ export function HeroSong() {
           <Wave className="stroke-sound" />
         </div>
       </div>
-      <div className="-mt-0.5 flex flex-col items-center gap-3 [--size-play:56px] [&_svg]:size-6.5">
+      <div className="-mt-0.5 [--size-play:56px] [&_svg]:size-6.5">
         <PlayButton playing={playing} onToggle={() => setStopped(playing)} />
-        <p lang="de" className="text-label text-ink-muted">
-          {EXAMPLE.title}
-        </p>
       </div>
     </>
   );

@@ -6,38 +6,26 @@ import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { useAccount } from "@/lib/auth/use-session";
 
 /**
- * Sign up first, because most visitors have no account yet. Both open the popup; they are links,
- * so a click also works before the page is ready. Somebody who is signed in belongs on Home.
+ * Opens the popup at "Sign up", because most visitors have no account yet; "Log in" is inside it.
+ * It is a link, so a click also works before the page is ready. Somebody who is signed in belongs on Home.
  */
-export function LandingAccount({ linkClass }: { linkClass: string }) {
+export function LandingAccount() {
   const { openAuth } = useAuthDialog();
   const router = useRouter();
   const signedIn = Boolean(useAccount());
   useEffect(() => {
     if (signedIn) router.replace("/home");
   }, [signedIn, router]);
-
-  const link = (name: "log-in" | "sign-up", address: string, label: string, className: string) => (
+  return (
     <a
-      href={`${address}?returnTo=%2F`}
+      href="/signup?returnTo=%2F"
       onClick={(event) => {
         event.preventDefault();
-        openAuth({ name });
+        openAuth({ name: "sign-up" });
       }}
-      className={className}
+      className="inline-flex h-11 items-center rounded-pill border border-violet-light/50 px-5 font-display text-title text-ink transition-colors duration-(--duration-instant) hover:border-violet-light"
     >
-      {label}
+      Sign up
     </a>
-  );
-  return (
-    <>
-      {link("log-in", "/login", "Log in", linkClass)}
-      {link(
-        "sign-up",
-        "/signup",
-        "Sign up",
-        "inline-flex h-11 items-center rounded-pill border border-violet-light/50 px-5 font-display text-title text-ink transition-colors duration-(--duration-instant) hover:border-violet-light",
-      )}
-    </>
   );
 }

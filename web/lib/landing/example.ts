@@ -3,7 +3,6 @@
  * Before the launch a real song that we may use takes their place.
  */
 export const EXAMPLE = {
-  title: "Stille Stadt",
   lines: [
     { text: ["Der ", "Abend", " ist still"], colour: "text-gender-der", translation: "The evening is quiet" },
     { text: ["und die ", "Stadt", " wird leise"], colour: "text-gender-die", translation: "and the city grows quiet" },

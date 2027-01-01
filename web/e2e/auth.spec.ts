@@ -245,7 +245,8 @@ test("a learner stays signed in and can sign out; guests cost no request", async
 test("whoever logs in on the landing page, or already is, goes to Home", async ({ page }) => {
   await mockAuth(page);
   await page.goto("/");
-  await page.getByRole("link", { name: "Log in" }).click();
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Log in" }).click();
   await popup(page, "Log in").getByLabel("Email").fill("anna@example.com");
   await popup(page, "Log in").getByLabel("Password", { exact: true }).fill(PASSWORD);
   await popup(page, "Log in").getByRole("button", { name: "Log in" }).click();

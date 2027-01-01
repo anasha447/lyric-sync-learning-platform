@@ -21,11 +21,11 @@ export function LandingPage() {
           <Logo className="w-10 md:w-11" />
           Deutify
         </p>
-        <nav aria-label="Main" className="flex items-center gap-4 md:gap-7">
+        <nav aria-label="Main" className="flex items-center gap-7">
           <a href="#songs" className={cn(navLink, "max-md:hidden")}>
             Songs
           </a>
-          <LandingAccount linkClass={navLink} />
+          <LandingAccount />
         </nav>
       </header>
 
