@@ -1,5 +1,15 @@
 # Development Log
 
+## 2027-01-01 — FE-5.17: Home page with the song you left
+
+- Home starts with the song somebody left and the line where they stopped; on a first visit with the song of the day
+- Up to ten started songs, each can be removed with Undo. Guests keep them in the browser, and they move to the account at sign-up
+- The player now tells the backend the place in a song and when it is finished; until now an account never got either
+- New songs and categories in rows, and search by song, artist or level, whose songs show in the library
+- Song cards have no border any more
+
+**Branch:** `feature/FE-5.17-home`
+
 ## 2027-01-01 — FE-5.15: Phone menu and a sidebar that stays open
 
 - Phones have a top bar with the page's name and a menu from the left; the bar at the bottom is gone, so lyrics get its room. The song page has Back there instead
