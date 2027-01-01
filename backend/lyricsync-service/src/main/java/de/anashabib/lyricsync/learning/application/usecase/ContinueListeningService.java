@@ -27,6 +27,7 @@ class ContinueListeningService implements ContinueListeningUseCase {
     private final StartedSongStore started;
     private final LearnerStore learners;
     private final PublishedSongs songs;
+    private final ReviewCards reviewCards;
 
     @Override
     @Transactional(readOnly = true)
@@ -48,9 +49,10 @@ class ContinueListeningService implements ContinueListeningUseCase {
         }
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now)); // the news about the account can be slower than its first click
-        learners.getToChange(accountId); // two devices at the same moment can't both add an eleventh song
+        Learner learner = learners.getToChange(accountId); // two devices at the same moment can't both add an eleventh song
         started.played(accountId, new StartedSong(songId, positionMs, now), now.minus(STAYS_AWAY));
         started.keepNewest(accountId, MOST);
+        reviewCards.played(learner, songId, now); // also a completed song, or one removed from the list
         return true;
     }
 

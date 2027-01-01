@@ -281,7 +281,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/favourites?page=` | backend | The learner's favourite songs, newest first, 20 a page, with the same fields as the library's list. A song that is offline is left out until it returns |
 | `GET /api/favourites/ids` | backend | The ids of all favourites, so every heart on the site knows its state |
 | `GET /api/continue-listening` | backend | The songs the learner started but didn't complete, the last played first, each with `positionMs` and the same fields as the library's list |
-| `PUT /api/continue-listening/{songId}` | backend | `{"positionMs": 42000}`: the learner plays this song and is here now, 204. Nothing changes for a completed song or one removed less than 24 hours ago |
+| `PUT /api/continue-listening/{songId}` | backend | `{"positionMs": 42000}`: the learner plays this song and is here now, 204. The player sends it first after ten seconds of playing, which also makes the song count for the review. Nothing changes for a completed song or one removed less than 24 hours ago |
 | `DELETE /api/continue-listening/{songId}` | backend | Removes it, 204. `DELETE …/{songId}/removal` is "Undo" |
 | `PUT`, `DELETE /api/favourites/{songId}` | backend | Adds or removes a song, 204, also the second time. 404 for adding a song outside the library |
 | `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews, favourites. 503 if the identity-service doesn't answer: never half a file |

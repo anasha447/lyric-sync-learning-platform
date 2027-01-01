@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.out.persistence;
 
+import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Played;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Favourite;
 import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Answer;
 import de.anashabib.lyricsync.learning.application.port.out.StoredActivityReader;
@@ -69,7 +70,9 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                         .param(accountId).query((row, number) -> new Favourite(id(row, "song_id"), time(row, "added_at"))).list(),
                 jdbc.sql("SELECT * FROM learning.started_song WHERE learner_id = ? ORDER BY played_at DESC, song_id")
                         .param(accountId).query((row, number) -> new Started(id(row, "song_id"), row.getInt("position_ms"),
-                                time(row, "played_at"), time(row, "removed_at"))).list());
+                                time(row, "played_at"), time(row, "removed_at"))).list(),
+                jdbc.sql("SELECT song_id, played_on FROM learning.played_song WHERE learner_id = ? ORDER BY played_at DESC, song_id")
+                        .param(accountId).query((row, number) -> new Played(id(row, "song_id"), row.getObject("played_on", LocalDate.class))).list());
     }
 
     private static UUID id(ResultSet row, String column) throws SQLException {

@@ -22,6 +22,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class ReviewCardStoreAdapter implements ReviewCardStore {
 
+    /** A picked word that rested waits for its song; a new or a missed one doesn't. */
+    static final String NEEDS_NO_SONG = """
+            c.known_in_a_row = 0 OR EXISTS (SELECT FROM learning.played_song p
+                                            WHERE p.learner_id = c.learner_id AND p.song_id = c.song_id AND p.played_on >= c.due_on)
+            """;
+
     private static final String SELECT = """
             SELECT c.id, c.dictionary_entry_id, c.known_in_a_row, c.due_on, w.id IS NOT NULL AS saved,
                    (SELECT count(*) FROM learning.review_log r WHERE r.card_id = c.id) AS reviews,
@@ -38,8 +44,8 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
     private final JdbcClient jdbc;
 
     @Override
-    public void addSaved(UUID accountId, UUID entryId, LocalDate today, Instant now) {
-        jdbc.sql("""
+    public boolean addSaved(UUID accountId, UUID entryId, LocalDate today, Instant now) {
+        return jdbc.sql("""
                         INSERT INTO learning.review_card AS c (id, learner_id, dictionary_entry_id, known_in_a_row, due_on, created_at)
                         VALUES (:id, :learner, :entry, 0, :today, :now)
                         ON CONFLICT (learner_id, dictionary_entry_id)
@@ -47,7 +53,7 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
                         """)
                 .param("id", UUID.randomUUID()).param("learner", accountId).param("entry", entryId)
                 .param("today", today).param("now", Timestamp.from(now))
-                .update();
+                .update() == 1;
     }
 
     @Override
@@ -64,32 +70,9 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
     }
 
     @Override
-    public void dropUntouched(UUID accountId, UUID songId) {
-        jdbc.sql("""
-                        DELETE FROM learning.review_card c
-                        WHERE c.learner_id = :learner AND c.song_id = :song AND c.removed_at IS NULL
-                          AND NOT EXISTS (SELECT FROM learning.review_log r WHERE r.card_id = c.id)
-                          AND NOT EXISTS (SELECT FROM learning.saved_word w
-                                          WHERE w.learner_id = c.learner_id AND w.dictionary_entry_id = c.dictionary_entry_id)
-                        """)
-                .param("learner", accountId).param("song", songId).update();
-    }
-
-    @Override
-    public Taken takenFrom(UUID accountId, UUID songId) {
-        return jdbc.sql("""
-                        WITH saved AS (
-                            SELECT DISTINCT w.dictionary_entry_id AS entry
-                            FROM learning.saved_word w JOIN learning.sighting s ON s.saved_word_id = w.id
-                            WHERE w.learner_id = :learner AND s.song_id = :song
-                        )
-                        SELECT (SELECT count(*) FROM saved) AS saved,
-                               (SELECT count(*) FROM (SELECT entry FROM saved UNION
-                                                      SELECT dictionary_entry_id FROM learning.review_card
-                                                      WHERE learner_id = :learner AND song_id = :song) AS every) AS all_words
-                        """)
-                .param("learner", accountId).param("song", songId)
-                .query((row, number) -> new Taken(row.getInt("saved"), row.getInt("all_words"))).single();
+    public int pickedSince(UUID accountId, Instant start) {
+        return jdbc.sql("SELECT count(*) FROM learning.review_card WHERE learner_id = ? AND song_id IS NOT NULL AND created_at >= ?")
+                .params(accountId, Timestamp.from(start)).query(Integer.class).single();
     }
 
     @Override
@@ -100,7 +83,7 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
 
     @Override
     public List<ReviewCard> findDue(UUID accountId, LocalDate today) {
-        return jdbc.sql(SELECT + "AND c.due_on <= :today ORDER BY c.due_on, c.created_at, c.id")
+        return jdbc.sql(SELECT + "AND c.due_on <= :today AND (w.id IS NOT NULL OR " + NEEDS_NO_SONG + ") ORDER BY c.due_on, c.created_at, c.id")
                 .param("learner", accountId).param("today", today).query(ReviewCardStoreAdapter::card).list();
     }
 

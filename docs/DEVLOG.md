@@ -1,5 +1,15 @@
 # Development Log
 
+## 2027-01-01 — BE-5.10: Words from every played song
+
+- Every song played for ten seconds gives words for the review; it needn't be finished (ADR-0018, migration V29)
+- Five new words a day, mixed from the songs played last, and five more on request
+- A saved word returns by itself after its break; a picked one waits until its song is played again
+- The backend suggests the song in which most words wait, and a song to listen to next
+- Played songs are in the download of one's own data, and deleted with the account
+
+**Branch:** `feature/BE-5.10-review-words`
+
 ## 2027-01-01 — BE-7.4: Saved words and favourites in pages
 
 - Both lists come 20 at a time, like the library; an offline favourite leaves no gap in a page

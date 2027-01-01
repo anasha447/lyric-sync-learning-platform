@@ -32,7 +32,7 @@ class ContinueListeningController {
         return continueListening.list(idOf(account));
     }
 
-    /** The player reports where it is, for example on pause or when the page closes. */
+    /** The player reports where it is: after ten seconds of playing, then on pause or when the page closes. */
     @PutMapping("/{songId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void played(Principal account, @PathVariable UUID songId, @Valid @RequestBody Position position) {
