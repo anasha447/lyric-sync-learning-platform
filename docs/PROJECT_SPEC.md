@@ -153,7 +153,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 ### 6.2 Routes
 | Route | Purpose |
 |-------|---------|
-| `/` | Landing |
+| `/` | Landing page; leads to `/home` for somebody who is signed in |
 | `/signup`, `/login`, `/verify-email`, `/reset-password` | Open the login popup over the page the learner came from, or over Home. Mails and Google lead here |
 | `/onboarding` | Four steps: name, level, why German, daily minutes (guest or learner) |
 | `/home` | Welcome, continue listening, reviews due, songs for your level, recently added |
@@ -269,7 +269,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/auth/account` | identity | What it stores about the account, without password and tokens. The backend asks for it with the learner's own token |
 | `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
 | `GET /api/auth/accounts?email=&page=`, `/totals`, `/{id}` | identity | ADMIN; the accounts, newest first, 20 a page, with whether the email is confirmed and `signsInWith`. The backend asks with the admin's own token. The role is read from the database, so a former admin is out at once |
-| `GET /api/songs?level=&category=&sort=&page=` | backend | Published songs only, each with `coverUrl`; `sort` is `latest` (default), `most-listened`, `most-favourited` or `shortest`; `orders` lists those worth offering now; cacheable (section 7.7) |
+| `GET /api/songs?level=&category=&sort=&page=` | backend | Published songs only, each with `coverUrl` and `categories` (`slug`, `name`); `sort` is `latest` (default), `most-listened`, `most-favourited` or `shortest`; `orders` lists those worth offering now; cacheable (section 7.7) |
 | `GET /api/search?q=&level=&page=` | backend | Published songs by title, artist and level, 20 a page; `similar` when nothing was found (section 7.12); cacheable |
 | `GET /api/categories` | backend | Categories with at least three published songs: `slug`, `name`, `songs` (how many); cacheable |
 | `GET /api/categories/{slug}?page=` | backend | One category with a page of its songs, the newest first; also with a single song |
