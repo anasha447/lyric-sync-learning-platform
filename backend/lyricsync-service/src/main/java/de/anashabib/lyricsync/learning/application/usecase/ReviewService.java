@@ -1,5 +1,7 @@
 package de.anashabib.lyricsync.learning.application.usecase;
 
+import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Article;
+import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.catalog.PublishedSongs;
 import de.anashabib.lyricsync.catalog.SongSuggestions;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
@@ -49,7 +51,7 @@ class ReviewService implements ReviewsUseCase {
     private final SongSuggestions suggestions;
 
     @Override
-    public DueReviews due(UUID accountId, int limit) {
+    public DueReviews due(UUID accountId, Exercise exercise, int limit) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
         if (wantsNewWords(learners.get(accountId), now)) { // asked again behind the lock: two tabs can open at the same moment
@@ -58,15 +60,15 @@ class ReviewService implements ReviewsUseCase {
                 reviewCards.pick(learner, reviewCards.missingToday(learner, now), now);
             }
         }
-        return waiting(accountId, limit, now);
+        return waiting(accountId, exercise, limit, now);
     }
 
     @Override
-    public DueReviews more(UUID accountId, int limit) {
+    public DueReviews more(UUID accountId, Exercise exercise, int limit) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
         reviewCards.pick(learners.getToChange(accountId), ReviewCards.NEW_A_DAY, now);
-        return waiting(accountId, limit, now);
+        return waiting(accountId, exercise, limit, now);
     }
 
     @Override
@@ -90,12 +92,13 @@ class ReviewService implements ReviewsUseCase {
     }
 
     /** One question to the dictionary and one to the catalog, however many words there are. */
-    private DueReviews waiting(UUID accountId, int limit, Instant now) {
-        List<ReviewCard> due = cards.findDue(accountId, learners.get(accountId).dayOf(now));
+    private DueReviews waiting(UUID accountId, Exercise exercise, int limit, Instant now) {
+        List<ReviewCard> due = cards.findDue(accountId, exercise, learners.get(accountId).dayOf(now));
         Map<UUID, Word> words = dictionary.of(due.stream().map(ReviewCard::entryId).toList());
         Map<UUID, Clip> clips = lines.clips(due.stream().flatMap(card -> card.lineIds().stream()).distinct().toList());
         List<ReviewCard> visible = due.stream()
-                .filter(card -> words.containsKey(card.entryId()) && card.lineIds().stream().anyMatch(clips::containsKey)).toList();
+                .filter(card -> words.containsKey(card.entryId()) && card.lineIds().stream().anyMatch(clips::containsKey))
+                .filter(card -> exercise != Exercise.GAP || !shownLine(card, clips).placesOf(card.entryId()).isEmpty()).toList();
         List<Card> session = Stream.of(visible.stream().filter(ReviewCard::wasMissed),
                         visible.stream().filter(card -> !card.wasMissed() && !card.isNew()),
                         visible.stream().filter(ReviewCard::isNew).limit(ReviewCards.NEW_A_DAY))
@@ -105,29 +108,29 @@ class ReviewService implements ReviewsUseCase {
     }
 
     @Override
-    public Optional<ReviewResult> answer(UUID accountId, UUID cardId, boolean known) {
+    public Optional<ReviewResult> answer(UUID accountId, UUID cardId, Exercise exercise, boolean known) {
         Instant now = Instant.now();
         LocalDate today = lockAndGetToday(accountId, now);
-        return cards.find(accountId, cardId).map(card -> {
+        return cards.find(accountId, cardId, exercise).map(card -> {
             ReviewProgress progress = card.progress();
             if (progress.isDue(today)) {
                 progress = progress.answer(known, today);
-                cards.answer(card, known, progress, today, now);
+                cards.answer(card, exercise, known, progress, today, now);
             }
             return new ReviewResult(progress.dueOn(), progress.learned());
         });
     }
 
     @Override
-    public boolean undo(UUID accountId, UUID cardId) {
-        return cards.undo(accountId, cardId, lockAndGetToday(accountId, Instant.now()));
+    public boolean undo(UUID accountId, UUID cardId, Exercise exercise) {
+        return cards.undo(accountId, cardId, exercise, lockAndGetToday(accountId, Instant.now()));
     }
 
     @Override
-    public boolean remove(UUID accountId, UUID cardId) {
+    public boolean remove(UUID accountId, UUID cardId, Exercise exercise) {
         Instant now = Instant.now();
         lockAndGetToday(accountId, now);
-        return cards.remove(accountId, cardId, now);
+        return cards.remove(accountId, cardId, exercise, now);
     }
 
     private LocalDate lockAndGetToday(UUID accountId, Instant now) {
@@ -135,10 +138,14 @@ class ReviewService implements ReviewsUseCase {
         return learners.getToChange(accountId).dayOf(now);
     }
 
+    private static Clip shownLine(ReviewCard card, Map<UUID, Clip> clips) {
+        return clips.get(card.lineFrom(card.lineIds().stream().filter(clips::containsKey).toList()));
+    }
+
     private static Card details(ReviewCard card, Word word, Map<UUID, Clip> clips) {
-        Clip clip = clips.get(card.lineFrom(card.lineIds().stream().filter(clips::containsKey).toList()));
-        List<Place> places = clip.words().stream().filter(place -> place.entryId().equals(card.entryId()))
-                .map(place -> new Place(place.start(), place.end())).toList();
+        Clip clip = shownLine(card, clips);
+        List<Place> places = clip.placesOf(card.entryId()).stream().map(place -> new Place(place.start(), place.end(),
+                place.article() == null ? null : new Article(place.article().start(), place.article().end()))).toList();
         return new Card(card.id(), word.lemma(), word.partOfSpeech(), word.gender(),
                 clip.line().meaningsOf(card.entryId(), word.meanings()),
                 word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect(),

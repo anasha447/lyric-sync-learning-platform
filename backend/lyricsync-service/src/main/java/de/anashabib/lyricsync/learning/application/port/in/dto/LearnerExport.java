@@ -43,14 +43,21 @@ public record LearnerExport(Instant exportedAt, Map<String, Object> account, Lea
     }
 
     /**
-     * @param knownInARow   five means learned
-     * @param nextOn        null once it is learned
+     * @param exercises     word cards and "Fill the gap", each with its own progress
      * @param pickedFrom    the song it was picked from; null for a saved word
-     * @param removedAt     null while it comes back
      */
-    public record Review(String word, int knownInARow, LocalDate nextOn, String pickedFrom, Instant createdAt, Instant removedAt, List<Answer> answers) {
+    public record Review(String word, List<Progress> exercises, String pickedFrom, Instant createdAt, List<Answer> answers) {
     }
 
-    public record Answer(LocalDate day, boolean known, Instant answeredAt) {
+    /**
+     * @param exercise    CARD or GAP
+     * @param knownInARow five means learned
+     * @param nextOn      null once it is learned
+     * @param removedAt   null while it comes back
+     */
+    public record Progress(String exercise, int knownInARow, LocalDate nextOn, Instant removedAt) {
+    }
+
+    public record Answer(String exercise, LocalDate day, boolean known, Instant answeredAt) {
     }
 }

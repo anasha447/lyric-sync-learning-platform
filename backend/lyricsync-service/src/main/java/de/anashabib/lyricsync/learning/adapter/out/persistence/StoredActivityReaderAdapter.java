@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.out.persistence;
 
+import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Progress;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Played;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Favourite;
 import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Answer;
@@ -46,14 +47,25 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                 });
         Map<UUID, List<Answer>> answers = new HashMap<>();
         jdbc.sql("""
-                        SELECT r.card_id, r.day, r.known, r.reviewed_at
+                        SELECT r.card_id, r.exercise, r.day, r.known, r.reviewed_at
                         FROM learning.review_log r JOIN learning.review_card c ON c.id = r.card_id
-                        WHERE c.learner_id = ? ORDER BY r.day
+                        WHERE c.learner_id = ? ORDER BY r.day, r.exercise
                         """)
                 .param(accountId)
                 .query(row -> {
                     answers.computeIfAbsent(id(row, "card_id"), card -> new ArrayList<>())
-                            .add(new Answer(row.getObject("day", LocalDate.class), row.getBoolean("known"), time(row, "reviewed_at")));
+                            .add(new Answer(row.getString("exercise"), row.getObject("day", LocalDate.class), row.getBoolean("known"), time(row, "reviewed_at")));
+                });
+        Map<UUID, List<Progress>> exercises = new HashMap<>();
+        jdbc.sql("""
+                        SELECT g.* FROM learning.review_progress g JOIN learning.review_card c ON c.id = g.card_id
+                        WHERE c.learner_id = ? ORDER BY g.exercise
+                        """)
+                .param(accountId)
+                .query(row -> {
+                    exercises.computeIfAbsent(id(row, "card_id"), card -> new ArrayList<>())
+                            .add(new Progress(row.getString("exercise"), row.getInt("known_in_a_row"), row.getObject("due_on", LocalDate.class),
+                                    time(row, "removed_at")));
                 });
         return new StoredActivity(
                 jdbc.sql("SELECT song_id, completed_at, times FROM learning.song_completion WHERE learner_id = ? ORDER BY completed_at, song_id")
@@ -63,9 +75,8 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                         .param(accountId).query((row, number) -> new Word(id(row, "id"), id(row, "dictionary_entry_id"),
                                 time(row, "created_at"), heard.getOrDefault(id(row, "id"), List.of()))).list(),
                 jdbc.sql("SELECT * FROM learning.review_card WHERE learner_id = ? ORDER BY created_at, id")
-                        .param(accountId).query((row, number) -> new Review(id(row, "dictionary_entry_id"), row.getInt("known_in_a_row"),
-                                row.getObject("due_on", LocalDate.class), id(row, "song_id"), time(row, "created_at"),
-                                time(row, "removed_at"), answers.getOrDefault(id(row, "id"), List.of()))).list(),
+                        .param(accountId).query((row, number) -> new Review(id(row, "dictionary_entry_id"), exercises.getOrDefault(id(row, "id"), List.of()),
+                                id(row, "song_id"), time(row, "created_at"), answers.getOrDefault(id(row, "id"), List.of()))).list(),
                 jdbc.sql("SELECT song_id, added_at FROM learning.favourite WHERE learner_id = ? ORDER BY added_at, song_id")
                         .param(accountId).query((row, number) -> new Favourite(id(row, "song_id"), time(row, "added_at"))).list(),
                 jdbc.sql("SELECT * FROM learning.started_song WHERE learner_id = ? ORDER BY played_at DESC, song_id")

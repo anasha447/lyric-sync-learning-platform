@@ -56,9 +56,9 @@ class PlayedSongStoreAdapter implements PlayedSongStore {
     @Override
     public List<Waiting> waiting(UUID accountId, LocalDate today) {
         return jdbc.sql("""
-                        SELECT c.song_id, count(*) AS words
-                        FROM learning.review_card c
-                        WHERE c.learner_id = :learner AND c.removed_at IS NULL AND c.song_id IS NOT NULL AND c.due_on <= :today
+                        SELECT c.song_id, count(DISTINCT c.id) AS words
+                        FROM learning.review_card c JOIN learning.review_progress g ON g.card_id = c.id
+                        WHERE c.learner_id = :learner AND g.removed_at IS NULL AND c.song_id IS NOT NULL AND g.due_on <= :today
                           AND NOT EXISTS (SELECT FROM learning.saved_word w
                                           WHERE w.learner_id = c.learner_id AND w.dictionary_entry_id = c.dictionary_entry_id)
                           AND NOT (""" + ReviewCardStoreAdapter.NEEDS_NO_SONG + """

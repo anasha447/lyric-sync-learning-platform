@@ -1,5 +1,15 @@
 # Development Log
 
+## 2027-01-01 — BE-5.11: Separate progress for cards and gaps
+
+- Word cards and Fill the gap use the same words, but each has its own breaks, answers and undo (migration V30)
+- A gap comes with the der/die/das before its noun, also with adjectives in between
+- Removing a word from one exercise leaves the other as it is
+- The daily goal counts a word once, also when it was practised in both
+- The download of one's own data shows both
+
+**Branch:** `feature/BE-5.11-separate-progress`
+
 ## 2027-01-01 — BE-5.10: Words from every played song
 
 - Every song played for ten seconds gives words for the review; it needn't be finished (ADR-0018, migration V29)

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.in.web;
 
+import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
 import de.anashabib.lyricsync.learning.adapter.in.web.dto.AnswerRequest;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
@@ -30,17 +31,19 @@ class ReviewController {
 
     private static final int MAX_CARDS = 100;
     private static final String SESSION = "10";
+    private static final String CARDS = "cards";
+    private static final String GAPS = "gaps";
 
     private final ReviewsUseCase reviews;
 
     @GetMapping("/due")
-    DueReviews due(Principal account, @RequestParam(defaultValue = SESSION) int limit) {
-        return reviews.due(idOf(account), Math.clamp(limit, 1, MAX_CARDS));
+    DueReviews due(Principal account, @RequestParam(defaultValue = CARDS) String exercise, @RequestParam(defaultValue = SESSION) int limit) {
+        return reviews.due(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
     }
 
     @PostMapping("/more")
-    DueReviews more(Principal account, @RequestParam(defaultValue = SESSION) int limit) {
-        return reviews.more(idOf(account), Math.clamp(limit, 1, MAX_CARDS));
+    DueReviews more(Principal account, @RequestParam(defaultValue = CARDS) String exercise, @RequestParam(defaultValue = SESSION) int limit) {
+        return reviews.more(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
     }
 
     @GetMapping("/songs")
@@ -49,24 +52,34 @@ class ReviewController {
     }
 
     @PostMapping("/{id}/answer")
-    ReviewResult answer(Principal account, @PathVariable UUID id, @Valid @RequestBody AnswerRequest request) {
-        return reviews.answer(idOf(account), id, request.known()).orElseThrow(() -> notFound("You have no word to review with id " + id));
+    ReviewResult answer(Principal account, @PathVariable UUID id, @RequestParam(defaultValue = CARDS) String exercise,
+                        @Valid @RequestBody AnswerRequest request) {
+        return reviews.answer(idOf(account), id, exercise(exercise), request.known())
+                .orElseThrow(() -> notFound("You have no word to review with id " + id));
     }
 
     @DeleteMapping("/{id}/answer")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void undo(Principal account, @PathVariable UUID id) {
-        if (!reviews.undo(idOf(account), id)) {
+    void undo(Principal account, @PathVariable UUID id, @RequestParam(defaultValue = CARDS) String exercise) {
+        if (!reviews.undo(idOf(account), id, exercise(exercise))) {
             throw notFound("You didn't answer a word with id " + id + " today");
         }
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(Principal account, @PathVariable UUID id) {
-        if (!reviews.remove(idOf(account), id)) {
+    void remove(Principal account, @PathVariable UUID id, @RequestParam(defaultValue = CARDS) String exercise) {
+        if (!reviews.remove(idOf(account), id, exercise(exercise))) {
             throw notFound("You have no word to review with id " + id);
         }
+    }
+
+    private static Exercise exercise(String name) {
+        return switch (name) {
+            case CARDS -> Exercise.CARD;
+            case GAPS -> Exercise.GAP;
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "exercise must be " + CARDS + " or " + GAPS);
+        };
     }
 
     private static ResponseStatusException notFound(String message) {

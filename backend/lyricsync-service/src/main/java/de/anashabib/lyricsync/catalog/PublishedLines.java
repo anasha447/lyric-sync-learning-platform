@@ -53,10 +53,22 @@ public interface PublishedLines {
     }
 
     record Clip(Line line, String audioUrl, int startMs, int endMs, List<MarkedWord> words) {
+
+        /** Two places for a separable verb, or for a word the line repeats; none if a new analysis lost it. */
+        public List<MarkedWord> placesOf(UUID entryId) {
+            return words.stream().filter(word -> word.entryId().equals(entryId)).toList();
+        }
     }
 
-    /** From start up to, but without, end. */
-    record MarkedWord(UUID entryId, int start, int end) {
+    /**
+     * From start up to, but without, end.
+     *
+     * @param article the form of "der" that belongs to a noun, also with adjectives in between: "der" in "der stillen Nacht"
+     */
+    record MarkedWord(UUID entryId, int start, int end, Article article) {
+    }
+
+    record Article(int start, int end) {
     }
 
     /** @param partOfSpeech as the analysis saw it here: NOUN, VERB, AUX, ADJ, … */

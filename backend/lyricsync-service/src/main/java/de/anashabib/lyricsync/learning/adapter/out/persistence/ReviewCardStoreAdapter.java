@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.out.persistence;
 
+import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore;
 import de.anashabib.lyricsync.learning.domain.model.HeardWord;
 import de.anashabib.lyricsync.learning.domain.model.ReviewCard;
@@ -13,6 +14,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -24,48 +26,48 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
 
     /** A picked word that rested waits for its song; a new or a missed one doesn't. */
     static final String NEEDS_NO_SONG = """
-            c.known_in_a_row = 0 OR EXISTS (SELECT FROM learning.played_song p
-                                            WHERE p.learner_id = c.learner_id AND p.song_id = c.song_id AND p.played_on >= c.due_on)
+            g.known_in_a_row = 0 OR EXISTS (SELECT FROM learning.played_song p
+                                            WHERE p.learner_id = c.learner_id AND p.song_id = c.song_id AND p.played_on >= g.due_on)
             """;
 
     private static final String SELECT = """
-            SELECT c.id, c.dictionary_entry_id, c.known_in_a_row, c.due_on, w.id IS NOT NULL AS saved,
-                   (SELECT count(*) FROM learning.review_log r WHERE r.card_id = c.id) AS reviews,
+            SELECT c.id, c.dictionary_entry_id, g.known_in_a_row, g.due_on, w.id IS NOT NULL AS saved,
+                   (SELECT count(*) FROM learning.review_log r WHERE r.card_id = c.id AND r.exercise = g.exercise) AS reviews,
                    ARRAY(SELECT line_id
                          FROM (SELECT s.line_id, s.created_at FROM learning.sighting s WHERE s.saved_word_id = w.id
                                UNION ALL
                                SELECT c.line_id, c.created_at WHERE c.line_id IS NOT NULL) AS heard
                          GROUP BY line_id ORDER BY max(created_at) DESC, line_id) AS lines
             FROM learning.review_card c
+            JOIN learning.review_progress g ON g.card_id = c.id AND g.exercise = :exercise
             LEFT JOIN learning.saved_word w ON w.learner_id = c.learner_id AND w.dictionary_entry_id = c.dictionary_entry_id
-            WHERE c.learner_id = :learner AND c.removed_at IS NULL
+            WHERE c.learner_id = :learner AND g.removed_at IS NULL
             """;
 
     private final JdbcClient jdbc;
 
     @Override
     public boolean addSaved(UUID accountId, UUID entryId, LocalDate today, Instant now) {
-        return jdbc.sql("""
-                        INSERT INTO learning.review_card AS c (id, learner_id, dictionary_entry_id, known_in_a_row, due_on, created_at)
-                        VALUES (:id, :learner, :entry, 0, :today, :now)
-                        ON CONFLICT (learner_id, dictionary_entry_id)
-                        DO UPDATE SET removed_at = NULL, known_in_a_row = 0, due_on = excluded.due_on WHERE c.removed_at IS NOT NULL
+        jdbc.sql("""
+                        INSERT INTO learning.review_card (id, learner_id, dictionary_entry_id, created_at)
+                        VALUES (:id, :learner, :entry, :now) ON CONFLICT (learner_id, dictionary_entry_id) DO NOTHING
                         """)
                 .param("id", UUID.randomUUID()).param("learner", accountId).param("entry", entryId)
-                .param("today", today).param("now", Timestamp.from(now))
-                .update() == 1;
+                .param("now", Timestamp.from(now)).update();
+        return start(accountId, entryId, today);
     }
 
     @Override
     public void addPicked(UUID accountId, UUID songId, List<HeardWord> words, LocalDate today, Instant now) {
         for (HeardWord word : words) { // five at most
             jdbc.sql("""
-                            INSERT INTO learning.review_card (id, learner_id, dictionary_entry_id, known_in_a_row, due_on, song_id, line_id, created_at)
-                            VALUES (:id, :learner, :entry, 0, :today, :song, :line, :now)
+                            INSERT INTO learning.review_card (id, learner_id, dictionary_entry_id, song_id, line_id, created_at)
+                            VALUES (:id, :learner, :entry, :song, :line, :now)
                             """)
                     .param("id", UUID.randomUUID()).param("learner", accountId).param("entry", word.entryId())
-                    .param("today", today).param("song", songId).param("line", word.lineId()).param("now", Timestamp.from(now))
+                    .param("song", songId).param("line", word.lineId()).param("now", Timestamp.from(now))
                     .update();
+            start(accountId, word.entryId(), today);
         }
     }
 
@@ -82,58 +84,77 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
     }
 
     @Override
-    public List<ReviewCard> findDue(UUID accountId, LocalDate today) {
-        return jdbc.sql(SELECT + "AND c.due_on <= :today AND (w.id IS NOT NULL OR " + NEEDS_NO_SONG + ") ORDER BY c.due_on, c.created_at, c.id")
-                .param("learner", accountId).param("today", today).query(ReviewCardStoreAdapter::card).list();
+    public List<ReviewCard> findDue(UUID accountId, Exercise exercise, LocalDate today) {
+        return jdbc.sql(SELECT + "AND g.due_on <= :today AND (w.id IS NOT NULL OR " + NEEDS_NO_SONG + ") ORDER BY g.due_on, c.created_at, c.id")
+                .param("learner", accountId).param("exercise", exercise.name()).param("today", today).query(ReviewCardStoreAdapter::card).list();
     }
 
     @Override
-    public Optional<ReviewCard> find(UUID accountId, UUID cardId) {
-        return jdbc.sql(SELECT + "AND c.id = :id").param("learner", accountId).param("id", cardId)
+    public Optional<ReviewCard> find(UUID accountId, UUID cardId, Exercise exercise) {
+        return jdbc.sql(SELECT + "AND c.id = :id").param("learner", accountId).param("exercise", exercise.name()).param("id", cardId)
                 .query(ReviewCardStoreAdapter::card).optional();
     }
 
     @Override
-    public void answer(ReviewCard card, boolean known, ReviewProgress next, LocalDate today, Instant now) {
+    public void answer(ReviewCard card, Exercise exercise, boolean known, ReviewProgress next, LocalDate today, Instant now) {
         jdbc.sql("""
-                        INSERT INTO learning.review_log (card_id, day, known, known_before, due_before, reviewed_at)
-                        VALUES (:id, :today, :known, :knownBefore, :dueBefore, :now)
+                        INSERT INTO learning.review_log (card_id, exercise, day, known, known_before, due_before, reviewed_at)
+                        VALUES (:id, :exercise, :today, :known, :knownBefore, :dueBefore, :now)
                         """)
-                .param("id", card.id()).param("today", today).param("known", known)
+                .param("id", card.id()).param("exercise", exercise.name()).param("today", today).param("known", known)
                 .param("knownBefore", card.progress().known()).param("dueBefore", card.progress().dueOn())
                 .param("now", Timestamp.from(now)).update();
-        jdbc.sql("UPDATE learning.review_card SET known_in_a_row = :known, due_on = :due WHERE id = :id")
-                .param("known", next.known()).param("due", next.dueOn()).param("id", card.id()).update();
+        jdbc.sql("UPDATE learning.review_progress SET known_in_a_row = :known, due_on = :due WHERE card_id = :id AND exercise = :exercise")
+                .param("exercise", exercise.name()).param("known", next.known()).param("due", next.dueOn()).param("id", card.id()).update();
     }
 
     @Override
-    public boolean undo(UUID accountId, UUID cardId, LocalDate today) {
+    public boolean undo(UUID accountId, UUID cardId, Exercise exercise, LocalDate today) {
         return jdbc.sql("""
                         WITH undone AS (
-                            DELETE FROM learning.review_log r USING learning.review_card c
-                            WHERE r.card_id = :id AND r.day = :today
-                              AND c.id = r.card_id AND c.learner_id = :learner AND c.removed_at IS NULL
-                            RETURNING r.card_id, r.known_before, r.due_before
+                            DELETE FROM learning.review_log r USING learning.review_card c, learning.review_progress p
+                            WHERE r.card_id = :id AND r.exercise = :exercise AND r.day = :today
+                              AND c.id = r.card_id AND c.learner_id = :learner
+                              AND p.card_id = c.id AND p.exercise = r.exercise AND p.removed_at IS NULL
+                            RETURNING r.card_id, r.exercise, r.known_before, r.due_before
                         )
-                        UPDATE learning.review_card c SET known_in_a_row = undone.known_before, due_on = undone.due_before
-                        FROM undone WHERE c.id = undone.card_id
+                        UPDATE learning.review_progress g SET known_in_a_row = undone.known_before, due_on = undone.due_before
+                        FROM undone WHERE g.card_id = undone.card_id AND g.exercise = undone.exercise
                         """)
-                .param("id", cardId).param("today", today).param("learner", accountId).update() == 1;
+                .param("id", cardId).param("exercise", exercise.name()).param("today", today).param("learner", accountId).update() == 1;
     }
 
     @Override
-    public boolean remove(UUID accountId, UUID cardId, Instant now) {
-        return jdbc.sql("UPDATE learning.review_card SET removed_at = :now WHERE id = :id AND learner_id = :learner AND removed_at IS NULL")
-                .param("now", Timestamp.from(now)).param("id", cardId).param("learner", accountId).update() == 1;
+    public boolean remove(UUID accountId, UUID cardId, Exercise exercise, Instant now) {
+        return jdbc.sql("""
+                        UPDATE learning.review_progress g SET removed_at = :now FROM learning.review_card c
+                        WHERE c.id = g.card_id AND c.id = :id AND c.learner_id = :learner AND g.exercise = :exercise AND g.removed_at IS NULL
+                        """)
+                .param("now", Timestamp.from(now)).param("id", cardId).param("learner", accountId).param("exercise", exercise.name())
+                .update() == 1;
     }
 
     @Override
     public void removeEntry(UUID accountId, UUID entryId, Instant now) {
         jdbc.sql("""
-                        UPDATE learning.review_card SET removed_at = :now
-                        WHERE learner_id = :learner AND dictionary_entry_id = :entry AND removed_at IS NULL
+                        UPDATE learning.review_progress g SET removed_at = :now FROM learning.review_card c
+                        WHERE c.id = g.card_id AND c.learner_id = :learner AND c.dictionary_entry_id = :entry AND g.removed_at IS NULL
                         """)
                 .param("now", Timestamp.from(now)).param("learner", accountId).param("entry", entryId).update();
+    }
+
+    /** At the beginning, due today, in every exercise it isn't in. @return false if it is in all of them */
+    private boolean start(UUID accountId, UUID entryId, LocalDate today) {
+        return jdbc.sql("""
+                        INSERT INTO learning.review_progress AS g (card_id, exercise, known_in_a_row, due_on)
+                        SELECT c.id, exercise, 0, :today
+                        FROM learning.review_card c, unnest(:exercises::text[]) AS exercise
+                        WHERE c.learner_id = :learner AND c.dictionary_entry_id = :entry
+                        ON CONFLICT (card_id, exercise)
+                        DO UPDATE SET known_in_a_row = 0, due_on = excluded.due_on, removed_at = NULL WHERE g.removed_at IS NOT NULL
+                        """)
+                .param("learner", accountId).param("entry", entryId).param("today", today)
+                .param("exercises", Arrays.stream(Exercise.values()).map(Exercise::name).toArray(String[]::new)).update() > 0;
     }
 
     private static ReviewCard card(ResultSet row, int number) throws SQLException {
