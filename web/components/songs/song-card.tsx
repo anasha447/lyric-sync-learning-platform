@@ -12,7 +12,7 @@ import { SongCover } from "./song-cover";
  * The whole card is one link; the heart lies above it, because a button can't be inside a link. Hover lifts the cover 4 px, zooms it 1.03 inside its frame,
  * and strengthens the border.
  */
-export function SongCard({ song }: { song: SongSummary }) {
+export function SongCard({ song, category }: { song: SongSummary; category?: string }) {
   return (
     <div className="group relative h-full">
       <Link
@@ -39,7 +39,7 @@ export function SongCard({ song }: { song: SongSummary }) {
         <p lang="de" className="line-clamp-2 font-display text-title text-ink">
           {song.title}
         </p>
-        <SongFacts song={song} className="mt-auto" />
+        <SongFacts song={song} category={category} className="mt-auto" />
       </Link>
       <FavouriteButton
         song={song}
@@ -51,12 +51,13 @@ export function SongCard({ song }: { song: SongSummary }) {
   );
 }
 
-/** The level and how long the song is. */
-export function SongFacts({ song, className }: { song: Pick<SongSummary, "level" | "durationMs">; className?: string }) {
+/** The level, how long the song is, and between them a category where a page shows one. */
+export function SongFacts({ song, category, className }: { song: Pick<SongSummary, "level" | "durationMs">; category?: string; className?: string }) {
   const seconds = song.durationMs / 1000;
   return (
     <span className={cn("flex items-center gap-3", className)}>
       {song.level && <LevelBadge level={song.level} />}
+      {category && <span className="min-w-0 flex-1 truncate text-label text-ink-muted">{category}</span>}
       <span className="font-mono text-mono text-ink-muted">
         <span aria-hidden>{formatTime(seconds)}</span>
         <span className="sr-only">{spokenTime(seconds)}</span>

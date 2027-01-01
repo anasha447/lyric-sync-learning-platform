@@ -1,6 +1,8 @@
-import { HomeScreen } from "@/components/home/home-screen";
+import type { Metadata } from "next";
+import { LandingPage } from "@/components/landing/landing-page";
 
-/** Home. Songs are fetched in the browser, so the Worker's render stays light (ADR-0012). */
-export default function HomePage() {
-  return <HomeScreen />;
+export const metadata: Metadata = { title: { absolute: "Deutify: learn German with songs" } };
+
+export default function Page() {
+  return <LandingPage />;
 }
