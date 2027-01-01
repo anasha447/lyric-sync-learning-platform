@@ -1,19 +1,21 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web;
 
+import de.anashabib.lyricsync.catalog.SongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.LibraryFilter;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
-import de.anashabib.lyricsync.catalog.domain.model.enums.GrammarCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
+import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
-import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.enums.GrammarCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -35,6 +37,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,6 +54,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false) // who may ask is tested in WebSecurityTest
 @TestPropertySource(properties = "app.storage.public-base-url=https://media.example.org/")
 class SongControllerTest {
+
+    private static final LibraryFilter NEWEST = new LibraryFilter(null, null, SongOrder.LATEST);
 
     @Autowired MockMvc mockMvc;
     @MockitoBean BrowseSongsUseCase browse;
@@ -183,7 +188,7 @@ class SongControllerTest {
 
     @Test
     void listsPublishedSongsForALevel() throws Exception {
-        when(browse.listPublished(CefrLevel.B1, 1)).thenReturn(new SongPage<>(
+        when(browse.listPublished(new LibraryFilter(CefrLevel.B1, null, SongOrder.LATEST), 1)).thenReturn(new SongPage<>(
                 List.of(new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000, null)),
                 1, 20, 21));
 
@@ -201,7 +206,7 @@ class SongControllerTest {
     void aBrowserThatHasTheListGetsA304UntilTheListChanges() throws Exception {
         SongSummary first = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000, null);
         SongSummary second = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000002"), "die-loreley", "Die Loreley", "Traditional", CefrLevel.B1, 60_000, null);
-        when(browse.listPublished(null, 0)).thenReturn(new SongPage<>(List.of(first), 0, 20, 1));
+        when(browse.listPublished(NEWEST, 0)).thenReturn(new SongPage<>(List.of(first), 0, 20, 1));
         String tag = mockMvc.perform(get("/api/songs"))
                 .andExpect(header().string("Cloudflare-CDN-Cache-Control", containsString("max-age=86400")))
                 .andExpect(header().string("Cache-Tag", "library"))
@@ -209,17 +214,32 @@ class SongControllerTest {
 
         mockMvc.perform(get("/api/songs").header("If-None-Match", tag)).andExpect(status().isNotModified());
 
-        when(browse.listPublished(null, 0)).thenReturn(new SongPage<>(List.of(first, second), 0, 20, 2));
+        when(browse.listPublished(NEWEST, 0)).thenReturn(new SongPage<>(List.of(first, second), 0, 20, 2));
         mockMvc.perform(get("/api/songs").header("If-None-Match", tag)).andExpect(status().isOk());
     }
 
     @Test
+    void sortsAndFiltersAndSaysWhichOrdersMakeSense() throws Exception {
+        LibraryFilter asked = new LibraryFilter(CefrLevel.A2, new Slug("before-sleep"), SongOrder.SHORTEST);
+        when(browse.listPublished(asked, 0)).thenReturn(new SongPage<>(List.of(), 0, 20, 0));
+        when(browse.orders()).thenReturn(List.of(SongOrder.LATEST, SongOrder.SHORTEST));
+
+        mockMvc.perform(get("/api/songs").param("level", "A2").param("category", "before-sleep").param("sort", "shortest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders", contains("latest", "shortest")));
+
+        verify(browse).listPublished(asked, 0);
+        mockMvc.perform(get("/api/songs").param("sort", "title")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/songs").param("category", "Not a slug")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void listsEveryLevelWhenNoneIsGiven() throws Exception {
-        when(browse.listPublished(null, 0)).thenReturn(new SongPage<>(List.of(), 0, 20, 0));
+        when(browse.listPublished(NEWEST, 0)).thenReturn(new SongPage<>(List.of(), 0, 20, 0));
 
         mockMvc.perform(get("/api/songs")).andExpect(status().isOk());
 
-        verify(browse).listPublished(null, 0);
+        verify(browse).listPublished(NEWEST, 0);
     }
 
     @Test

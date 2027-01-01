@@ -6,6 +6,7 @@ import de.anashabib.lyricsync.catalog.adapter.in.web.dto.SongResponse;
 import de.anashabib.lyricsync.catalog.adapter.in.web.dto.TranslateLineRequest;
 import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongOrder;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -45,11 +46,16 @@ class SongEditController {
     }
 
     @GetMapping
-    AdminSongPageResponse list(@RequestParam(defaultValue = "0") int page) {
+    AdminSongPageResponse list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "newest") String sort) {
         if (page < 0 || page > MAX_PAGE) {
             throw badRequest("page must be between 0 and " + MAX_PAGE);
         }
-        return AdminSongPageResponse.from(edit.list(page), answers::coverUrl);
+        AdminSongOrder order = switch (sort) {
+            case "newest" -> AdminSongOrder.NEWEST;
+            case "title" -> AdminSongOrder.TITLE;
+            default -> throw badRequest("sort must be newest or title");
+        };
+        return AdminSongPageResponse.from(edit.list(page, order), answers::coverUrl);
     }
 
     @PatchMapping("/{id}")

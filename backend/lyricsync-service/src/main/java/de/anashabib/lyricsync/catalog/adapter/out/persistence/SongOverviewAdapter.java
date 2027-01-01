@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
+import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongSummary;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.out.SongOverviewPort;
@@ -19,7 +20,11 @@ class SongOverviewAdapter implements SongOverviewPort {
 
     @Override
     @Transactional(readOnly = true)
-    public SongPage<AdminSongSummary> findAll(int page, int size) {
+    public SongPage<AdminSongSummary> findAll(AdminSongOrder order, int page, int size) {
+        String sorting = switch (order) {
+            case NEWEST -> "s.created_at DESC, s.slug";
+            case TITLE -> "catalog.search_text(s.title), s.slug"; // otherwise "Über" would come after "Zwei"
+        };
         List<AdminSongSummary> songs = jdbc.query("""
                 SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.status, s.failure_reason, s.duration_ms,
                        s.cover_key, s.created_at,
@@ -30,9 +35,9 @@ class SongOverviewAdapter implements SongOverviewPort {
                         AND EXISTS (SELECT 1 FROM catalog.song_line l WHERE l.song_id = s.id AND l.raw_text = m.line_text)) AS open_marks
                 FROM catalog.song s
                 JOIN catalog.artist a ON a.id = s.artist_id
-                ORDER BY s.created_at DESC, s.slug
+                ORDER BY %s
                 LIMIT ? OFFSET ?
-                """, (row, number) -> new AdminSongSummary(row.getObject("id", UUID.class), row.getString("slug"),
+                """.formatted(sorting), (row, number) -> new AdminSongSummary(row.getObject("id", UUID.class), row.getString("slug"),
                 row.getString("title"), row.getString("artist"), row.getString("cefr_level"), row.getString("status"),
                 row.getString("failure_reason"), row.getInt("duration_ms"), row.getInt("unmatched"),
                 row.getString("lyrics_check"), row.getInt("open_marks"),

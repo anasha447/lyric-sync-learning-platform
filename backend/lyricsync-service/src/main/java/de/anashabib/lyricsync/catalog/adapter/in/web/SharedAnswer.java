@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.adapter.in.web;
 
+import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.usecase.LibraryCopies;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import org.springframework.http.CacheControl;
@@ -19,8 +20,6 @@ final class SharedAnswer {
     private static final CacheControl CLOUDFLARE = CacheControl.maxAge(LibraryCopies.AT_CLOUDFLARE)
             .cachePublic()
             .staleIfError(LibraryCopies.AT_CLOUDFLARE_WHILE_WE_ARE_DOWN);
-
-    private static final int MAX_PAGE = 1000; // 20,000 songs; the database reads and drops every song before a page
 
     private SharedAnswer() {
     }
@@ -52,8 +51,8 @@ final class SharedAnswer {
     }
 
     static void checkPage(int page) {
-        if (page < 0 || page > MAX_PAGE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be between 0 and " + MAX_PAGE);
+        if (page < 0 || page > BrowseSongsUseCase.MAX_PAGE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be between 0 and " + BrowseSongsUseCase.MAX_PAGE);
         }
     }
 

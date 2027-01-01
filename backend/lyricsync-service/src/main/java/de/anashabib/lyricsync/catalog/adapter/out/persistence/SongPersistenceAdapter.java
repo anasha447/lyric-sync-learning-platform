@@ -25,7 +25,11 @@ public class SongPersistenceAdapter implements SongRepositoryPort {
     @Override
     @Transactional
     public Song save(Song song) {
-        return mapper.toDomain(jpaRepository.save(mapper.toEntity(song)));
+        Song saved = mapper.toDomain(jpaRepository.save(mapper.toEntity(song)));
+        if (saved.publishedAt() != null) {
+            jpaRepository.rememberFirstPublishing(saved.id());
+        }
+        return saved;
     }
 
     @Override

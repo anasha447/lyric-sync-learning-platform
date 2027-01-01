@@ -1,19 +1,22 @@
 package de.anashabib.lyricsync.catalog.application.port.out;
 
+import de.anashabib.lyricsync.catalog.application.port.in.dto.LibraryFilter;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
-import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Reads for the public side. Separate from SongRepositoryPort, which loads and saves whole songs:
  * the library list needs a join with the artist and no lines at all.
  */
 public interface PublishedSongQueryPort {
-    SongPage<SongSummary> findPublished(CefrLevel level, int page, int size);
+    /** @param scores the numbers to sort by, the highest first; empty for an order that needs none */
+    SongPage<SongSummary> findPublished(LibraryFilter filter, Map<UUID, Long> scores, int page, int size);
 
     Optional<PublishedSong> findPublishedBySlug(Slug slug);
 }

@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.learning.application.port.out;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public interface FavouriteStore {
@@ -13,4 +14,7 @@ public interface FavouriteStore {
 
     /** The newest first. */
     List<UUID> songsOf(UUID accountId);
+
+    /** How many learners have each song, without who. */
+    Map<UUID, Long> countPerSong();
 }

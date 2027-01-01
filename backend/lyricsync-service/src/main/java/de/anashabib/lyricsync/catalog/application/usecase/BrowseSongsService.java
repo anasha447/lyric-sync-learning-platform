@@ -1,23 +1,24 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
-import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedCase;
-import de.anashabib.lyricsync.catalog.application.port.out.CaseRepositoryPort;
-import de.anashabib.lyricsync.catalog.application.port.out.CategoryRepositoryPort;
-import de.anashabib.lyricsync.catalog.domain.model.Song;
-import de.anashabib.lyricsync.catalog.domain.FittingMeanings;
+import de.anashabib.lyricsync.catalog.SongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.LibraryFilter;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedSong;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.PublishedToken;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
+import de.anashabib.lyricsync.catalog.application.port.out.CaseRepositoryPort;
+import de.anashabib.lyricsync.catalog.application.port.out.CategoryRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.DictionaryPort.Entry;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.TokenRepositoryPort.StoredToken;
+import de.anashabib.lyricsync.catalog.domain.FittingMeanings;
 import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
-import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
+import de.anashabib.lyricsync.catalog.domain.model.Song;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
@@ -47,12 +48,19 @@ public class BrowseSongsService implements BrowseSongsUseCase {
     private final CaseRepositoryPort cases;
     private final DictionaryPort dictionary;
     private final CategoryRepositoryPort categories;
+    private final SongRanking ranking;
 
     // empty pages aren't cached: pages that don't exist would otherwise push out the real ones
     @Override
-    @Cacheable(cacheNames = LibraryCopies.PAGES, key = "#level + ':' + #page", unless = "#result.items().isEmpty()")
-    public SongPage<SongSummary> listPublished(CefrLevel level, int page) {
-        return query.findPublished(level, page, PAGE_SIZE);
+    @Cacheable(cacheNames = LibraryCopies.PAGES, key = "{#filter, #page}", unless = "#result.items().isEmpty()")
+    public SongPage<SongSummary> listPublished(LibraryFilter filter, int page) {
+        return query.findPublished(filter, ranking.scoresFor(filter.order()), page, PAGE_SIZE);
+    }
+
+    @Override
+    @Cacheable(cacheNames = LibraryCopies.PAGES, key = "'orders'")
+    public List<SongOrder> orders() {
+        return ranking.available();
     }
 
     // "not found" isn't cached: random slugs would otherwise fill the cache

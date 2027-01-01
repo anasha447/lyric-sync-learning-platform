@@ -127,7 +127,7 @@ class LibraryFreshnessTest {
         awaitEmptyOutbox();
         mockMvc.perform(get("/api/songs/" + song.slug().value()));
         mockMvc.perform(get("/api/songs"));
-        assertThat(copiesInMemory()).isEqualTo(2);
+        assertThat(copiesInMemory()).isEqualTo(3); // the song, the page and the orders it can be sorted by
         List<Long> leftWhenCloudflareIsAsked = new CopyOnWriteArrayList<>();
         cloudflare.reset();
         cloudflare.onPurge(() -> leftWhenCloudflareIsAsked.add(copiesInMemory()));

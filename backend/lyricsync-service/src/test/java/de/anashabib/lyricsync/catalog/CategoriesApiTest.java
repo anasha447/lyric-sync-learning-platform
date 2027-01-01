@@ -105,8 +105,8 @@ class CategoriesApiTest {
         String sleep = create("Before sleep");
         Song older = published();
         Song newer = published();
-        jdbc.update("UPDATE catalog.song SET published_at = now() - interval '2 days' WHERE id = ?", older.id());
-        jdbc.update("UPDATE catalog.song SET published_at = now() WHERE id = ?", newer.id());
+        jdbc.update("UPDATE catalog.song SET first_published_at = now() - interval '2 days' WHERE id = ?", older.id());
+        jdbc.update("UPDATE catalog.song SET first_published_at = now() WHERE id = ?", newer.id());
         assign(newer, sleep);
         assign(older, sleep);
 

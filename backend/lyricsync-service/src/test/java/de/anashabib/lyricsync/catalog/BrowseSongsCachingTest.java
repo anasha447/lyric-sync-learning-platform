@@ -1,7 +1,9 @@
 package de.anashabib.lyricsync.catalog;
 
 import de.anashabib.lyricsync.TestcontainersConfiguration;
+import de.anashabib.lyricsync.catalog.SongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.LibraryFilter;
 import de.anashabib.lyricsync.catalog.application.port.out.ArtistRepositoryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
@@ -24,6 +26,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
@@ -33,6 +36,8 @@ import static org.mockito.Mockito.verify;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class BrowseSongsCachingTest {
+
+    private static final LibraryFilter A2 = new LibraryFilter(CefrLevel.A2, null, SongOrder.LATEST);
 
     @Autowired BrowseSongsUseCase browse;
     @Autowired SongRepositoryPort songs;
@@ -62,14 +67,26 @@ class BrowseSongsCachingTest {
     void publishingASongEmptiesTheCaches() {
         Song song = publish("Der Mond ist aufgegangen");
         browse.findPublished(song.slug());
-        browse.listPublished(CefrLevel.A2, 0);
+        browse.listPublished(A2, 0);
 
         events.publishEvent(new SongPublished(song.id(), song.slug().value()));
         browse.findPublished(song.slug());
-        browse.listPublished(CefrLevel.A2, 0);
+        browse.listPublished(A2, 0);
 
         verify(database, times(2)).findPublishedBySlug(song.slug());
-        verify(database, times(2)).findPublished(eq(CefrLevel.A2), eq(0), any(Integer.class));
+        verify(database, times(2)).findPublished(eq(A2), anyMap(), eq(0), any(Integer.class));
+    }
+
+    @Test
+    void everyOrderHasItsOwnCopy() {
+        publish("Auf einem Baum ein Kuckuck");
+        LibraryFilter shortest = new LibraryFilter(CefrLevel.A2, null, SongOrder.SHORTEST);
+
+        browse.listPublished(A2, 0);
+        browse.listPublished(shortest, 0);
+        browse.listPublished(shortest, 0);
+
+        verify(database, times(1)).findPublished(eq(shortest), anyMap(), eq(0), any(Integer.class));
     }
 
     @Test
@@ -84,10 +101,10 @@ class BrowseSongsCachingTest {
 
     @Test
     void anEmptyPageIsNotCached() {
-        browse.listPublished(CefrLevel.A2, 900);
-        browse.listPublished(CefrLevel.A2, 900);
+        browse.listPublished(A2, 900);
+        browse.listPublished(A2, 900);
 
-        verify(database, times(2)).findPublished(eq(CefrLevel.A2), eq(900), any(Integer.class));
+        verify(database, times(2)).findPublished(eq(A2), anyMap(), eq(900), any(Integer.class));
     }
 
     @Test
