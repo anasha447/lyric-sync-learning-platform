@@ -1,188 +1,75 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { ArrowRight, Play } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import Link from "next/link";
-import type { ReactNode } from "react";
-import { FavouriteButton } from "@/components/favourites/favourite-button";
-import { AmbientGlow } from "@/components/songs/ambient-glow";
-import { SongCard, SongCardSkeleton, SongFacts } from "@/components/songs/song-card";
-import { SongCover } from "@/components/songs/song-cover";
-import { LevelBadge } from "@/components/level-badge";
-import { songOfTheDay, songsByLevel } from "@/lib/home";
-import { CONTINUE_HASH, type LastSong } from "@/lib/last-song";
-import { duration, ease, staggerDelay } from "@/lib/motion";
-import { formatTime, spokenTime } from "@/lib/player/controls";
-import { songListQuery, type SongSummary } from "@/lib/songs";
-import { useLastSong } from "@/lib/use-last-song";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { SearchField } from "@/components/songs/search-field";
+import { SongsNotLoaded } from "@/components/songs/song-grid";
+import { useAccount, useLearner } from "@/lib/auth/use-session";
+import { songOfTheDay } from "@/lib/home";
+import { categoriesQuery, categoryQuery, songListQuery, songsOf } from "@/lib/songs";
+import { useStartedSongs } from "@/lib/use-started-songs";
+import { cn } from "@/lib/utils";
+import { SongRow, SongRowSkeleton } from "./song-row";
+import { ContinueStage, StageSkeleton, TodayStage } from "./stage";
+import { StartedTiles } from "./started-tiles";
 
-const PER_LEVEL = 5;
-const primary =
-  "inline-flex h-(--size-control) items-center gap-2 rounded-pill bg-violet px-6 text-label text-ink transition-colors duration-(--duration-instant) hover:bg-violet/90";
+/** More rows would only repeat the library. */
+const CATEGORY_ROWS = 2;
 
-/** Home (DESIGN.md → Layout → Home). Reviews due and "for your level" follow with accounts and onboarding. */
+/** Home (DESIGN.md → Layout → Home): the song somebody left, or the song of the day, then songs to discover. */
 export function HomeScreen() {
-  const last = useLastSong();
+  const account = useAccount();
+  const name = useLearner()?.displayName;
+  const started = useStartedSongs();
   const query = useInfiniteQuery(songListQuery(undefined));
-  const songs = query.data?.pages[0]?.items ?? [];
-  const today = songOfTheDay(songs, new Date(), last?.slug);
+  const songs = songsOf(query.data?.pages);
+  const { data: categories = [] } = useQuery(categoriesQuery);
+
+  const known = started !== undefined;
+  const knowsUs = Boolean(account) || Boolean(started?.length);
+  const today = songOfTheDay(songs, new Date());
 
   return (
-    <div className="relative flex flex-col gap-12">
-      {today && <AmbientGlow slug={today.slug} />}
-      <div className="relative flex flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-headline text-ink">{last ? "Welcome back" : "Learn German with songs."}</h1>
-          {!last && <p className="text-body text-ink-muted">Each line lights up as it&apos;s sung, and every word explains itself.</p>}
-        </div>
-        {last && <ContinueCard song={last} />}
-        {query.isPending ? (
-          <TodaySkeleton />
-        ) : query.isError ? (
-          <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-frame p-6">
-            <p className="text-body text-ink-muted">We couldn&apos;t load the songs.</p>
-            <button type="button" onClick={() => void query.refetch()} className={primary}>
-              Try again
-            </button>
-          </div>
-        ) : today ? (
-          <TodayCard song={today} />
-        ) : (
-          <p className="text-body text-ink-muted">Songs appear here as soon as they&apos;re published.</p>
-        )}
+    <div className="relative flex flex-col gap-10 md:gap-12">
+      <div className="relative z-10 flex items-center justify-between gap-6">
+        {/* who is here isn't known in the first moment: no wrong welcome */}
+        <h1 className={cn("font-display text-headline text-ink", !known && "invisible")}>
+          {!knowsUs ? "Learn German with songs." : name ? `Welcome back, ${name}` : "Welcome back"}
+        </h1>
+        <SearchField className="w-75 shrink-0 max-md:hidden" />
       </div>
 
-      {query.isPending ? (
-        <ul aria-hidden className={row}>
-          {[0, 1, 2].map((i) => (
-            <li key={i} className={cell}>
-              <SongCardSkeleton />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="relative flex flex-wrap gap-x-6 gap-y-12">
-          {songsByLevel(songs, PER_LEVEL).map(({ level, songs: ofLevel }, i) => (
-            <Rise key={level} index={i}>
-              <section aria-labelledby={`level-${level}`} className="flex flex-col gap-4">
-                <div className="flex min-h-11 items-center justify-between gap-6">
-                  <h2 id={`level-${level}`} className="font-display text-title text-ink">
-                    {level} songs
-                  </h2>
-                  <Link
-                    href={`/library?level=${level}`}
-                    className="inline-flex h-(--size-control) items-center gap-1 rounded-pill px-3 text-label text-violet-light hover:bg-card"
-                  >
-                    See all<span className="sr-only"> {level} songs</span>
-                    <ArrowRight size={16} strokeWidth={1.5} aria-hidden />
-                  </Link>
-                </div>
-                <ul className={row}>
-                  {ofLevel.map((song) => (
-                    <li key={song.slug} className={cell}>
-                      <SongCard song={song} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </Rise>
-          ))}
+      {!known || (started.length === 0 && query.isPending) ? (
+        <StageSkeleton />
+      ) : started.length > 0 ? (
+        <div className="flex flex-col gap-8">
+          <ContinueStage key={started[0].song.id} entry={started[0]} />
+          {started.length > 1 && <StartedTiles entries={started.slice(1)} />}
         </div>
+      ) : (
+        today && <TodayStage song={today} />
+      )}
+
+      {query.isPending ? (
+        <SongRowSkeleton />
+      ) : query.isError ? (
+        <SongsNotLoaded line="We couldn't load the songs." onRetry={() => void query.refetch()} />
+      ) : songs.length === 0 ? (
+        <p className="text-body text-ink-muted">Songs appear here as soon as they&apos;re published.</p>
+      ) : (
+        <>
+          <SongRow title="New songs" href="/library" songs={songs} />
+          {categories.slice(0, CATEGORY_ROWS).map(({ slug, name: title }) => (
+            <CategoryRow key={slug} slug={slug} title={title} />
+          ))}
+        </>
       )}
     </div>
   );
 }
 
-/** Two cards beside each other on phones; from tablets on, cards of one size in a row that wraps. */
-const row = "grid grid-cols-2 gap-4 md:flex md:flex-wrap lg:gap-6";
-const cell = "*:h-full md:w-52";
-
-function Rise({ index, children }: { index: number; children: ReactNode }) {
-  const reduceMotion = useReducedMotion() ?? false;
-  return (
-    <motion.div
-      initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0, transition: { duration: duration.slow, ease: ease.out, delay: staggerDelay(index) } }}
-      className="w-full md:w-auto"
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-function TodayCard({ song }: { song: SongSummary }) {
-  return (
-    <section
-      aria-label="Song of the day"
-      className="flex flex-col gap-6 rounded-lg border border-hairline bg-frame/82 p-4 md:flex-row md:items-center md:gap-8 md:p-6"
-    >
-      <SongCover slug={song.slug} title={song.title} className="w-full shrink-0 rounded-lg max-md:aspect-[3/2] md:w-[280px]" />
-      <div className="flex min-w-0 flex-col items-start gap-4">
-        <p className="text-label text-ink-muted">Song of the day</p>
-        <h2 lang="de" className="max-w-full font-display text-display text-balance text-ink">
-          {song.title}
-        </h2>
-        <SongFacts song={song} />
-        <p className="max-w-[45ch] text-body text-ink-muted">Each line lights up as it&apos;s sung. Look up any word to see what it means.</p>
-        <div className="flex items-center gap-2">
-          <Link href={`/songs/${song.slug}`} prefetch={false} className={primary}>
-            <Play size={18} strokeWidth={1.5} fill="currentColor" aria-hidden />
-            Open the song
-          </Link>
-          <FavouriteButton song={song} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function TodaySkeleton() {
-  return (
-    <div aria-busy="true" aria-label="Loading the songs" className="flex flex-col gap-6 rounded-lg border border-hairline bg-frame p-4 md:flex-row md:items-center md:gap-8 md:p-6">
-      <div className="skeleton aspect-[3/2] w-full shrink-0 rounded-lg md:aspect-square md:w-[280px]" />
-      <div className="flex flex-1 flex-col gap-4">
-        <div className="skeleton h-12 w-2/3 rounded-md" />
-        <div className="skeleton h-5 w-24 rounded-sm" />
-        <div className="skeleton h-11 w-40 rounded-pill" />
-      </div>
-    </div>
-  );
-}
-
-function ContinueCard({ song }: { song: LastSong }) {
-  return (
-    <Link
-      href={`/songs/${song.slug}${CONTINUE_HASH}`}
-      prefetch={false}
-      className="group flex items-center gap-4 rounded-lg border border-hairline bg-card p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
-    >
-      <SongCover slug={song.slug} title={song.title} decorative className="w-20 shrink-0 rounded-md" />
-      <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="text-label text-ink-muted">Continue listening</span>
-        <span className="flex items-center gap-3">
-          <span lang="de" className="truncate font-display text-title text-ink">
-            {song.title}
-          </span>
-          <LevelBadge level={song.level} />
-        </span>
-        <span className="flex items-center gap-3">
-          <span aria-hidden className="h-1 flex-1 overflow-hidden rounded-pill bg-hairline-strong">
-            <span className="block h-full rounded-pill bg-violet-light" style={{ width: `${(song.seconds / song.duration) * 100}%` }} />
-          </span>
-          <span className="font-mono text-mono text-ink-muted">
-            <span aria-hidden>
-              {formatTime(song.seconds)} / {formatTime(song.duration)}
-            </span>
-            <span className="sr-only">
-              {spokenTime(song.seconds)} of {spokenTime(song.duration)}
-            </span>
-          </span>
-        </span>
-      </span>
-      <span aria-hidden className="mr-1 hidden size-(--size-icon) shrink-0 items-center justify-center rounded-pill bg-page/80 text-ink md:flex">
-        <Play size={20} strokeWidth={1.5} fill="currentColor" />
-      </span>
-    </Link>
-  );
+function CategoryRow({ slug, title }: { slug: string; title: string }) {
+  const { data, isError } = useInfiniteQuery(categoryQuery(slug));
+  if (isError) return null; // the library still has these songs
+  if (!data) return <SongRowSkeleton />;
+  return <SongRow title={title} href={`/library?category=${encodeURIComponent(slug)}`} songs={songsOf(data.pages.map((page) => page.songs))} />;
 }

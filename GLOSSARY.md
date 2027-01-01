@@ -181,7 +181,7 @@ A word that comes back, with a line it was heard in: a saved word, or one picked
 A review card whose day has come.
 
 **Completion**:
-A learner played a song to its end at least once.
+A learner played a song to its end at least once. The last five seconds belong to the end.
 
 **Daily goal**:
 What makes a day done: one finished song or three reviewed words.

@@ -7,17 +7,32 @@ import { useSearchParams } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
 import { LEVELS, songListQuery, songsOf, type Level } from "@/lib/songs";
 import { cn } from "@/lib/utils";
+import { SearchField } from "./search-field";
 import { ShowMoreSongs, SongGrid, SongGridSkeleton, SongsNotLoaded } from "./song-grid";
+import { CategorySongs, SearchResults } from "./song-results";
 
 type Tab = Level | "all";
 const TABS: Tab[] = ["all", ...LEVELS];
 const tabLabel = (tab: Tab) => (tab === "all" ? "All levels" : tab);
 
+/** The library, or what the address asks for: a search (?q=) or a category (?category=). */
+export function SongLibrary() {
+  const params = useSearchParams();
+  const text = params.get("q")?.trim();
+  const category = params.get("category");
+  return (
+    <div className="flex flex-col gap-6">
+      <SearchField value={text} className="md:max-w-80" />
+      {text ? <SearchResults text={text} /> : category ? <CategorySongs slug={category} /> : <SongsByLevel />}
+    </div>
+  );
+}
+
 /**
- * The library: level tabs and the song grid. The guest's own level becomes the default tab
+ * Level tabs and the song grid. The guest's own level becomes the default tab
  * with onboarding (FE-6.1); until then it opens on all levels.
  */
-export function SongLibrary() {
+function SongsByLevel() {
   const asked = useSearchParams().get("level");
   const [tab, setTab] = useState<Tab>(LEVELS.find((level) => level === asked) ?? "all");
   const query = useInfiniteQuery(songListQuery(tab === "all" ? undefined : tab));

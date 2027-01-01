@@ -251,7 +251,7 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 - **Card** (`#211735`): elevated content: song cards, option cards, the word card, review cards. Little colour of its own, so der, die and das stay easy on the eyes.
 - **Ink** (`#F5F3F7`): primary text and icons (17.63:1 on `page`, 15.38:1 on `card`).
 - **Ink Muted** (`#B9AEC6`): secondary text, inactive lyric lines, times at rest, placeholders (9.19:1 on `page`, 8.02:1 on `card`).
-- **Hairline** (`rgba(245, 243, 247, 0.12)`): borders and dividers. `page`, `frame` and `card` are close together (1.15:1 at most), so every card and frame has this border.
+- **Hairline** (`rgba(245, 243, 247, 0.12)`): borders and dividers. `page`, `frame` and `card` are close together (1.15:1 at most), so inputs, sheets and frames that lie on them have this border. Song cards, tiles and the stage don't: their covers show where they are.
 - **Hairline Strong** (`rgba(245, 243, 247, 0.22)`): the same border when its card is hovered or selected.
 - **Error** (`#FF6B6B`): form and load errors, always with an alert icon and a sentence (7.01:1 on `page`, 6.62:1 on `frame`, 6.11:1 on `card`). It only appears in forms and messages, never in lyrics, so it can't be mistaken for **die**. A warning is an icon and normal text, without a colour.
 
@@ -332,13 +332,19 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 
 The hero shows an example we wrote, without sound. Before the launch a real song that we may use takes its place. The page never hints at a mobile app: no phone frames, no store buttons.
 
-**Home, top to bottom.**
-1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Learn German with songs."*
-2. **Continue listening**: one wide card with cover, title, progress. It goes on where the learner stopped. Hidden when there is nothing to go on with.
-3. **Song of the day**: one large card with the cover, title (Display), level, length and **Open the song**, with the ambient glow of its cover behind it. The same song for everybody, all day; never the one under Continue listening.
-4. **Reviews waiting**: a card with *"5 moments are waiting for you"* and **Review now**. It appears when review cards are due, so for a new learner after the first finished songs; hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
-5. **Songs by level**: from easy to hard, up to 5 cards each and **See all**, which opens the Library at that level. Levels without songs are left out. The learner's own level comes first once onboarding asks for it (FE-6.1).
-6. **Recently added**: a horizontal row (FE-6.1).
+**Home, top to bottom.** Option 1 of three, chosen by the owner (FE-5.17).
+1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit *"Learn German with songs."*, nothing else. On a PC the search field is at the right; on a phone a search button in the top bar.
+2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Display) and one button.
+   - *Continue listening:* the song that was left last, with **the line where the person stopped**, its nouns in their colours and its translation; the progress with only the time that remains; **Continue**, the heart and ✕.
+   - *Song of the day*, when nobody left a song: level, length and **Start listening**. The same song for everybody, all day.
+   - While the song page opens, three dots take the place of the button's words. While the song is already playing, the button will say **Open** beside a small flowing wave (FE-5.16).
+3. **More started songs**, at most nine: small tiles (cover 56 px, title, progress, ✕), three in a row; phones swipe. ✕ takes a song out at once, and the toast offers **Undo** for 7 s.
+4. **Reviews waiting** (FE-5.8): *"5 moments are waiting for you"* with **Review now**. Hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
+5. **Rows of songs:** "New songs", then up to two categories that have enough songs. Five cards on a PC; phones and tablets swipe and see a part of the next one. **See all** opens the library with that choice.
+
+**Search field.** A `card` pill with a magnifier. "Search" stands still, and after it *song*, *artist* and *level* are typed and deleted in turn (90 ms a letter, then 2.5 s to read). It stops as soon as somebody writes. With reduced motion: *"Search song, artist or level"*.
+
+**Library, for now.** The search field and the level tabs over the grid. A search or a category takes the place of the tabs, with "All songs" as the way back; when nothing is found, *"Did you mean one of these?"* shows the closest titles. The page gets its own design next.
 
 **Song page.**
 - **Header:**
@@ -420,7 +426,7 @@ Motion is part of Deutify's identity: smooth, unhurried, never bouncy, always ti
 - **Pages:** fade in and rise 8 px over `duration-slow` (`ease-out`); leaving pages simply fade out (`ease-in`, 200 ms).
 - **Lists and grids:** items fade in and rise 8 px, staggered.
 - **Song cards:**
-  - hover lifts the cover 4 px and its border becomes `hairline-strong`, over `duration-instant`
+  - hover lifts the cover 4 px, over `duration-instant`
   - the cover zooms 1.03 inside its frame
 - **Sidebar and menu:** the sidebar's width and the page beside it move together over `duration-standard`; the phone's menu slides in over `duration-standard`, the page behind it dims.
 - **Word card:** pops from the looked-up word (scale 0.96 → 1, fade) with `spring-soft`; on phones the bottom sheet slides up over `duration-slow`.
@@ -488,7 +494,7 @@ One song, one sound, two views. What a control needs to be useful decides where 
 - **Play sign:** a `page` circle (36 px, 44 px for fingers) with a play icon in the cover's corner, on hover and keyboard focus. Not amber: nothing plays yet.
 - **Excluded on purpose:** **no artist name**; the artist appears on the song page.
 - **Completed songs:** a small `teal` check on the cover's corner.
-- **Background:** `card`, 12 px padding, 16 px radius, 1 px `hairline` border.
+- **Background:** `card`, 12 px padding, 16 px radius, without a border.
 - **Heart:** the favourite button in the cover's top right corner, 8 px from both edges, always visible.
 - **Height:** all cards in a row are as high as the highest one; level and length stand at the bottom. A title of two lines never pushes its card out of the row.
 - **Behaviour:** the whole card is one link, except the heart.
@@ -590,7 +596,7 @@ Bottom of the sidebar and of the phone's menu, in full on Profile. There a card 
 - **Disabled:** 40 % opacity.
 
 ### Toasts
-Bottom-centre, above the player. `card`, 12 px radius, an icon plus one line. Enter with `spring-soft`, leave after 3 s with a fade. Never for errors that need action; "We couldn't save that. Try again." is fine when the control has already gone back.
+Bottom-centre, above the player. `card`, 12 px radius, an icon plus one line. Enter with `spring-soft`, leave after 3 s with a fade. Never for errors that need action; "We couldn't save that. Try again." is fine when the control has already gone back. With a button in it, such as **Undo**, it stays 7 s.
 - **Hint** (a variant): the same look, shown for 7 s (no countdown), dismissed early by a tap. Each hint is shown until the person has dismissed it or done what it teaches, then never again: a guest's browser remembers it, and a learner's account does, on every device.
 - **The press-and-hold hint** (touch devices): *"Press and hold a word to see what it means."*, when a song opens.
 

@@ -1,5 +1,6 @@
 import { seenHints } from "@/lib/words/hints";
 import { forgetLookups } from "@/lib/words/lookup-limit";
+import { changeGuestSongs, readGuestSongs } from "@/lib/started-songs";
 import { readStored, removeStored, writeStored } from "@/lib/words/storage";
 
 /*
@@ -9,7 +10,13 @@ import { readStored, removeStored, writeStored } from "@/lib/words/storage";
 const SIGNED_IN = "lyricsync.signed-in";
 const TO_SEND = "lyricsync.guest-answers";
 
-export type GuestAnswers = { displayName?: string; hintsSeen: unknown[]; timezone: string };
+export type GuestAnswers = {
+  displayName?: string;
+  hintsSeen: unknown[];
+  timezone: string;
+  completedSongs: string[];
+  startedSongs: { songId: string; positionMs: number; playedAt: string }[];
+};
 
 /** Call it right before leaving for Google, too: the answer comes back as a new page. */
 export function rememberSignIn({ displayName }: { displayName?: string } = {}): void {
@@ -29,10 +36,19 @@ export function forgetSignIn(): void {
 export const guestAnswers = {
   waiting(): GuestAnswers | null {
     const stored = readStored(TO_SEND) as { displayName?: string } | null;
-    return stored && { ...stored, hintsSeen: seenHints(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+    if (!stored) return null;
+    const { started, completed } = readGuestSongs();
+    return {
+      ...stored,
+      hintsSeen: seenHints(),
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      completedSongs: completed,
+      startedSongs: started.map(({ song, seconds, playedAt }) => ({ songId: song.id, positionMs: seconds * 1000, playedAt })),
+    };
   },
   sent(): void {
     removeStored(TO_SEND);
     forgetLookups();
+    changeGuestSongs(() => ({ started: [], removed: [], completed: [] }));
   },
 };

@@ -39,12 +39,14 @@ export function useAccount(): Account | null | undefined {
   return data ?? (isError ? null : data);
 }
 
-async function loadLearner(): Promise<Learner> {
+async function loadLearner(client: QueryClient): Promise<Learner> {
   const answers = guestAnswers.waiting();
   if (answers) {
     try {
       const learner = await sendJson<Learner>("POST", "/api/me/guest-import", answers);
       guestAnswers.sent();
+      // the songs the guest started are the learner's now
+      void client.invalidateQueries({ queryKey: [...LEARNER, "started"] });
       return learner;
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 422) throw error;
@@ -56,12 +58,13 @@ async function loadLearner(): Promise<Learner> {
 
 /** The learner of this account; undefined for guests and while it loads. */
 export function useLearner(): Learner | undefined {
+  const client = useQueryClient();
   const account = useAccount();
   const { data } = useQuery({
     queryKey: [...LEARNER, "profile"],
     enabled: Boolean(account),
     queryFn: async () => {
-      const learner = await loadLearner();
+      const learner = await loadLearner(client);
       learner.hintsSeen.forEach((hint) => markHintSeen(hint as Hint)); // seen on another device
       return learner;
     },

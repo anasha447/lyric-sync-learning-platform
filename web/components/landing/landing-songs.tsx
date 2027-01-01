@@ -48,7 +48,7 @@ export function LandingSongs() {
         <Link
           href="/library"
           prefetch={false}
-          className="group flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-hairline bg-card p-3 font-display text-title text-ink transition-colors duration-(--duration-instant) hover:border-hairline-strong"
+          className="group flex h-full flex-col items-center justify-center gap-3 rounded-lg bg-card p-3 font-display text-title text-ink"
         >
           <span aria-hidden className="inline-flex size-11 items-center justify-center rounded-pill bg-level-fill text-violet-light">
             <ArrowRight size={20} strokeWidth={1.5} className="transition-transform duration-(--duration-instant) group-hover:translate-x-0.5" />

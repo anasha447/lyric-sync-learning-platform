@@ -64,7 +64,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 
 - `A1`, `A2`, `B1`, `B2`. The admin sets a song's level; it is required for *publishing*.
 - The learner picks a level at onboarding ("I'm a beginner (A1)" … "Upper intermediate (B2)") and can change it in settings. Library tabs can be switched freely.
-- A song counts as a *completion* once the learner has played it to the end. Each tab shows progress, e.g. `4 / 12 songs completed`.
+- A song counts as a *completion* once the learner has played it to the end: at least ten seconds of listening, and the last five seconds are reached, because they are often silent. Each tab shows progress, e.g. `4 / 12 songs completed`.
 - After launch: suggest a level from vocabulary difficulty using an openly licensed frequency list; the admin can override.
 
 ---
@@ -160,6 +160,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 | `/songs` | Library with level tabs (`?level=A1`) |
 | `/songs/[slug]` | Player + lyrics |
 | `/review` | Review session |
+| `/library` also with `?q=`, `?category=` or `?level=` | A search, a category or a level |
 | `/vocabulary` | Saved words (search, delete) |
 | `/settings` | Display name, level, learning reasons, timezone, playback defaults, gender colours, export, delete account |
 | `/impressum`, `/datenschutz` | Legal pages |
@@ -460,7 +461,7 @@ Built (BE-6.8); the page is FE-6.8. The admin sees who learns here: a list, and 
 - The number of times is in the learner's own export and is deleted with the account.
 
 ### 7.12 Finding songs
-Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built. The rest is planned; the pages come with Home, Library and the admin panel.
+Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built. Home and the library have search and categories (FE-5.17). The rest is planned.
 
 **Search** (`GET /api/search?q=`)
 - Finds published songs by title, artist and level, also together: "A2 sommer". A level typed into the text wins over the chosen one.

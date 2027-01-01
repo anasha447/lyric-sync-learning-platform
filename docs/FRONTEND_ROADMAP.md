@@ -71,6 +71,7 @@ New name, colours and sizes, before more pages are built in the old look. Rows a
 | **FE-5.14** Name, colours and sizes | Deutify in the wordmark, page titles and emails. Colours named by their job, amber for sound, violet level badges, calm cards. Smaller sizes for a mouse, 44 px and more for fingers; long lyrics take two rows from 15 px down; focus rings in light violet. | Sound and Fill-Not-Text rules, sizes follow the pointer | FE-5.13 |
 | **FE-5.15** Menus | Phone: top bar and a menu from the left instead of the bar at the bottom, a dot for due reviews, Back on the song page. PC: the sidebar opens when the mouse rests on it, stays open until closed and moves the page aside; Ctrl+B. | Navigation, `100dvh` and safe areas | FE-5.14 |
 | **FE-5.16** Two players | One player for the whole site, so the song plays on between pages. Song player on the song page, mini player elsewhere, nothing without a song. The word card pauses and plays on. Title, cover and controls on the lock screen (Media Session). Tried on a real Android phone and iPhone. | The two players | FE-5.15 |
+| **FE-5.17** Home page | The song somebody left at the top with its line, the other started songs, new songs and categories in rows, and search. The player reports the place in a song and when it is finished. | The stage, rows that swipe | FE-5.15 |
 
 ## Sprint 6 · Levels, admin and launch
 

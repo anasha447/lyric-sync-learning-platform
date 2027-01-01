@@ -12,7 +12,7 @@ import { useAutoScroll } from "@/lib/player/use-auto-scroll";
 import { useSongPlayer } from "@/lib/player/use-song-player";
 import type { PublicSong, Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
-import { useRememberSong } from "@/lib/use-last-song";
+import { useRememberSong } from "@/lib/use-started-songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { guestLookUp } from "@/lib/words/lookup-limit";
 import { usePressAndHold } from "@/lib/words/use-press-and-hold";
