@@ -69,18 +69,39 @@ test("another song stops the first one and waits for Play", async ({ page }) => 
   expect(await audioTime(page)).toBe(0);
 });
 
-test("Review pauses the song and hides the player until it's over", async ({ page }) => {
+test("Review and Saved words let the song play on", async ({ page }) => {
   await playTestSong(page);
   await toLibrary(page);
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeAttached();
-  await goTo(page, "Review");
-  await expect(page.getByRole("heading", { level: 1, name: "Review" })).toBeAttached();
-  await expect(playerBar(page)).toHaveCount(0);
-  expect(await isPaused(page)).toBe(true);
-  const at = await audioTime(page);
-  await goTo(page, "Library");
-  await expect(playerBar(page).getByRole("button", { name: "Play", exact: true })).toBeVisible();
-  expect(await audioTime(page)).toBe(at);
+  for (const name of ["Review", "Saved words"]) {
+    await expect(page.getByRole("dialog")).toHaveCount(0); // the phone's menu has closed
+    await goTo(page, name);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeAttached();
+    await expect(playerBar(page).getByRole("button", { name: "Pause" })).toBeVisible();
+    expect(await isPaused(page)).toBe(false);
+  }
+});
+
+test("the song is back at its moment after the page is loaded anew, on the landing page and on Home", async ({ page }) => {
+  await playTestSong(page);
+  await page.evaluate(() => void (document.querySelector("audio")!.currentTime = 30));
+  await page.goto("/");
+  await expect(playerBar(page)).toContainText("Das Testlied");
+  await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(30);
+  await page.goto("/home");
+  await expect(page.getByRole("region", { name: /^(Now playing|Continue listening|Song of the day)$/ })).toContainText("Das Testlied");
+  await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(30);
+  expect(await audioTime(page)).toBeLessThan(60);
+});
+
+test("Repeat plays the song again from the start", async ({ page }) => {
+  await playTestSong(page);
+  await toLibrary(page);
+  await playerBar(page).getByRole("button", { name: "Repeat this song" }).click();
+  await expect(playerBar(page).getByRole("button", { name: "Repeat this song" })).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => void (document.querySelector("audio")!.currentTime = 59.5));
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeLessThan(5);
+  await expect.poll(() => isPaused(page)).toBe(false);
 });
 
 test("the lock screen gets the title, the cover and the controls", async ({ page }) => {
@@ -108,10 +129,10 @@ test("phone: the mini player's buttons fit a finger and don't overlap", async ({
   await playTestSong(page);
   await toLibrary(page);
   const bar = playerBar(page);
-  const parts = [bar.getByRole("link"), bar.getByRole("button", { name: "Pause" }), bar.getByRole("button", { name: "Close the player" }), bar.getByRole("slider")];
-  await expect(parts[2]).toBeVisible();
+  const parts = [bar.getByRole("link"), bar.getByRole("button", { name: "Repeat this song" }), bar.getByRole("button", { name: "Pause" }), bar.getByRole("button", { name: "Close the player" }), bar.getByRole("slider")];
+  await expect(parts[3]).toBeVisible();
   const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
-  for (const box of boxes.slice(0, 3)) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  for (const box of boxes.slice(0, 4)) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   for (const [i, a] of boxes.entries())
     for (const b of boxes.slice(i + 1))
       expect(a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5).toBe(true);

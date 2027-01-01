@@ -9,7 +9,7 @@ import { useAccount } from "@/lib/auth/use-session";
 import { duration, ease } from "@/lib/motion";
 import { useTextWidths } from "@/lib/player/fit-text";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
-import { usePlayerState, type PlayingSong } from "@/lib/player/playing-song";
+import { usePlayerState, usePlayingSong, type PlayingSong } from "@/lib/player/playing-song";
 import type { Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -41,7 +41,8 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
   const [started, setStarted] = useState(() => player.time > 0);
   if (state.playing && !started) setStarted(true);
   const { following, backToSong, follow } = useAutoScroll(started ? activeLine : -1, activeLineRef);
-  const [showTranslations, setShowTranslations] = useState(true);
+  const { translations } = usePlayingSong();
+  const showTranslations = translations.shown;
   const hasTranslations = song.lines.some((line) => line.translation && !line.instrumental);
 
   const texts = useMemo(() => song.lines.map((line) => line.text), [song.lines]);
@@ -168,7 +169,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
               setStarted(true);
               follow();
             }}
-            translations={hasTranslations ? { shown: showTranslations, toggle: () => setShowTranslations((shown) => !shown) } : null}
+            translations={hasTranslations ? translations : null}
           />
 
           {/* what floats above the player: one place, so nothing covers anything else */}

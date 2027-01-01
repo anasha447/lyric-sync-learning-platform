@@ -5,7 +5,7 @@ import type { PublicSong } from "@/lib/songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { Bar, SongName } from "./bar";
 import { PlayButton } from "./play-button";
-import { LoopButton, SpeedButton, TranslationsButton, type Translations } from "./player-toggles";
+import { LoopButton, RepeatButton, SpeedButton, TranslationsButton, type Translations } from "./player-toggles";
 import { WaveTimeline } from "./wave-timeline";
 
 type Props = {
@@ -33,13 +33,14 @@ export function SongPlayerBar({ song, player, state, onToggle, onSeek, translati
     return (
       <Bar kind="song">
         <div className="flex h-(--height-player-bar) flex-col px-4 pt-1.5">
-          <div className="flex h-12 items-center justify-center gap-5">
+          <div className="flex h-12 items-center justify-center gap-4">
             {speed}
             {loop}
             {play}
             {translations ? <TranslationsButton {...translations} /> : <span className="w-(--size-icon)" />}
-            {/* as wide as Speed, so Play stays in the middle */}
-            <span className="w-12" />
+            <span className="flex w-12 justify-center">
+              <RepeatButton player={player} state={state} />
+            </span>
           </div>
           <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} size="finger" />
         </div>
@@ -56,6 +57,7 @@ export function SongPlayerBar({ song, player, state, onToggle, onSeek, translati
       <div className="fade-in flex items-center justify-end gap-1">
         {loop}
         {speed}
+        <RepeatButton player={player} state={state} />
         {translations && <TranslationsButton {...translations} />}
       </div>
     </Bar>

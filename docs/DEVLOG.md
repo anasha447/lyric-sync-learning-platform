@@ -4,7 +4,10 @@
 
 - A song plays on when the learner goes to another page. There, a small player has the title, Play, the timeline and Close; a press on the title leads back to the line
 - The song page has its own bar with speed, loop and translations. On phones it replaces the small player and its sheet
-- A word card pauses the song, and closing it plays on from the same moment. The review page pauses it too
+- A word card pauses the song, and closing it plays on from the same moment. In Review and Saved words the song plays on
+- Home's top song is a player too: it plays without leaving the page and shows the line that is sung, with its translation. The small player only appears when the top one is scrolled away
+- Play on a song card starts the song where the learner is. Repeat plays the whole song again
+- A page that is loaded anew brings the song back at the same moment; it plays on if the browser allows it
 - Title, cover and controls for the lock screen and media keys. Not yet tried on a real phone
 
 **Branch:** `feature/FE-5.16-player`

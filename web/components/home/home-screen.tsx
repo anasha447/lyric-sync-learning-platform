@@ -6,10 +6,12 @@ import { SongsNotLoaded } from "@/components/songs/song-grid";
 import { useAccount, useLearner } from "@/lib/auth/use-session";
 import { songOfTheDay } from "@/lib/home";
 import { categoriesQuery, categoryQuery, songListQuery, songsOf } from "@/lib/songs";
+import { usePlayingSong } from "@/lib/player/playing-song";
+import { summaryOf } from "@/lib/started-songs";
 import { useStartedSongs } from "@/lib/use-started-songs";
 import { cn } from "@/lib/utils";
 import { SongRow, SongRowSkeleton } from "./song-row";
-import { ContinueStage, StageSkeleton, TodayStage } from "./stage";
+import { Stage, StageSkeleton } from "./stage";
 import { StartedTiles } from "./started-tiles";
 
 /** More rows would only repeat the library. */
@@ -26,7 +28,11 @@ export function HomeScreen() {
 
   const known = started !== undefined;
   const knowsUs = Boolean(account) || Boolean(started?.length);
+  // what is heard comes first, wherever it was started: the whole page shows one song
+  const { current } = usePlayingSong();
   const today = songOfTheDay(songs, new Date());
+  const song = current ? summaryOf(current.song) : (started?.[0]?.song ?? today);
+  const others = started?.filter((entry) => entry.song.id !== song?.id) ?? [];
 
   return (
     <div className="relative flex flex-col gap-10 md:gap-12">
@@ -38,15 +44,15 @@ export function HomeScreen() {
         <SearchField className="w-75 shrink-0 max-md:hidden" />
       </div>
 
-      {!known || (started.length === 0 && query.isPending) ? (
+      {!known || (!song && query.isPending) ? (
         <StageSkeleton />
-      ) : started.length > 0 ? (
-        <div className="flex flex-col gap-8">
-          <ContinueStage key={started[0].song.id} entry={started[0]} />
-          {started.length > 1 && <StartedTiles entries={started.slice(1)} />}
-        </div>
       ) : (
-        today && <TodayStage song={today} />
+        song && (
+          <div className="flex flex-col gap-8">
+            <Stage song={song} entry={started.find((entry) => entry.song.id === song.id)} today={song.id === today?.id} />
+            {others.length > 0 && <StartedTiles entries={others} />}
+          </div>
+        )
       )}
 
       {query.isPending ? (

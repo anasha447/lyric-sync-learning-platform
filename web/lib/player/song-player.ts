@@ -12,6 +12,8 @@ export type SongPlayerState = {
   /** The line that is looped, if any. */
   loopLine: number | null;
   speed: Speed;
+  /** The whole song starts again when it ends. */
+  repeat: boolean;
   /** In seconds. */
   duration: number;
 };
@@ -48,7 +50,7 @@ export class SongPlayer {
     fallbackDurationMs: number,
   ) {
     this.state = {
-      playing: false, failed: false, activeLine: -1, lastLine: -1, loopLine: null, speed: 1, duration: fallbackDurationMs / 1000,
+      playing: false, failed: false, activeLine: -1, lastLine: -1, loopLine: null, speed: 1, repeat: false, duration: fallbackDurationMs / 1000,
     };
   }
 
@@ -59,7 +61,7 @@ export class SongPlayer {
     const events: Record<string, () => void> = {
       play: this.onPlayingChanged,
       pause: this.onPlayingChanged,
-      ended: this.onPlayingChanged,
+      ended: this.onEnded,
       error: this.onPlayingChanged,
       durationchange: this.readDuration,
       loadedmetadata: this.update,
@@ -176,6 +178,8 @@ export class SongPlayer {
     this.set({ loopLine: loopLine === null && this.lines.length > 0 ? Math.max(0, lastLine) : null });
   };
 
+  readonly toggleRepeat = () => this.set({ repeat: !this.state.repeat });
+
   readonly cycleSpeed = () => {
     this.set({ speed: nextSpeed(this.state.speed) });
     this.applySpeed();
@@ -239,6 +243,14 @@ export class SongPlayer {
     this.update();
     cancelAnimationFrame(this.frame);
     if (this.state.playing) this.frame = requestAnimationFrame(this.everyFrame);
+  };
+
+  private readonly onEnded = () => {
+    this.onPlayingChanged();
+    // a line that was replayed or looped up to the very end has already jumped back: that isn't the song's end
+    if (!this.state.repeat || !this.audio?.ended) return;
+    this.jump(0);
+    this.play();
   };
 
   private readonly everyFrame = () => {

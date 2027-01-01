@@ -3,7 +3,15 @@ import { SongPlayer } from "./song-player";
 
 /** Behaves like an <audio> element, but its time only moves when a test says so. */
 class FakeAudio extends EventTarget {
-  currentTime = 0;
+  private time = 0;
+  get currentTime() {
+    return this.time;
+  }
+  // like the real one: a jump away from the end isn't the end any more
+  set currentTime(seconds: number) {
+    this.time = seconds;
+    this.ended = false;
+  }
   duration = Number.NaN;
   playbackRate = 1;
   preservesPitch = false;
@@ -67,6 +75,27 @@ beforeEach(() => {
 afterEach(() => detach());
 
 const state = () => player.getState();
+
+describe("repeating the song", () => {
+  it("starts again at the end, only while it's on", () => {
+    player.toggle();
+    audio.finish(6);
+    expect(state().playing).toBe(false);
+    player.toggleRepeat();
+    player.toggle();
+    audio.finish(6);
+    expect(audio.currentTime).toBe(0);
+    expect(state().playing).toBe(true);
+  });
+
+  it("leaves a replayed last line alone", () => {
+    player.toggleRepeat();
+    player.replayLine(2);
+    audio.finish(6);
+    expect(state().playing).toBe(false);
+    expect(audio.currentTime).toBeCloseTo(5.98);
+  });
+});
 
 describe("pausing for a word", () => {
   it("plays on from the same moment, even after the line was replayed", () => {

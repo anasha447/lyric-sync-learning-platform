@@ -334,11 +334,13 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 **Home, top to bottom.** Option 1 of three, chosen by the owner (FE-5.17).
 1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit *"Learn German with songs."*, nothing else. On a PC the search field is at the right; on a phone a search button in the top bar.
-2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Display) and one button.
-   - *Continue listening:* the song that was left last, with **the line where the person stopped**, its nouns in their colours and its translation; the progress with only the time that remains; **Continue**, the heart and ✕.
-   - *Song of the day*, when nobody left a song: level, length and **Start listening**. The same song for everybody, all day.
-   - While the song page opens, three dots take the place of the button's words. While the song is already playing, the button is `card` instead of violet and says **Open** beside a small flowing wave.
-3. **More started songs**, at most nine: small tiles (cover 56 px, title, progress, ✕), three in a row; phones swipe. ✕ takes a song out at once, and the toast offers **Undo** for 7 s.
+2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Headline), the line (Display: the lyrics are what to look at) and one button.
+   - **The stage is a player.** Its button plays and pauses here, without leaving Home: **Start listening**, **Continue** or **Pause**. Beside it: translation, heart and ✕. **All lyrics**, like the cover, leads to the song page.
+   - It shows the loaded song, wherever it was started: *Now playing* with **the line that is sung right now**, its nouns in their colours, its translation and the wave timeline. All players show the same song at the same moment.
+   - Without a loaded song: *Continue listening*, the song that was left last, with the line and the time where the person stopped; or *Song of the day*, the same for everybody, all day.
+   - While a song is being fetched, three dots take the place of the button's icon.
+   - **One player at a time:** while the stage's buttons are on the screen, the mini player waits below the edge. It slides in when they are scrolled away.
+3. **More started songs**, at most nine: small tiles (cover 56 px, title, progress, ✕), three in a row; phones swipe. A press plays the song on the stage. ✕ takes a song out at once, and the toast offers **Undo** for 7 s.
 4. **Reviews waiting** (FE-5.8): *"5 moments are waiting for you"* with **Review now**. Hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
 5. **Rows of songs:** "New songs", then up to two categories that have enough songs. Five cards on a PC; phones and tablets swipe and see a part of the next one. **See all** opens the library with that choice.
 
@@ -412,7 +414,7 @@ Motion is part of Deutify's identity: smooth, unhurried, never bouncy, always ti
    - **Unplayed part:** a straight 2 px line in `ink` at 20 % opacity.
    - **Pause:** the amplitude eases to **0** over `duration-slow` (`ease-out`), so the wave flattens into a **straight line**.
    - **Play again:** the amplitude grows back over the same time.
-   - **Seeking:** a 12 px thumb appears on hover or drag, and the wave follows the thumb.
+   - **Seeking:** a 10 px `sound` thumb appears on hover or drag, and the wave follows the thumb.
    - **Drawing:** SVG, redrawn with `requestAnimationFrame` only while visible and playing.
 4. **The singing line.**
    - The active line grows from Lyric to Lyric Active size and from `ink-muted` to `ink` over `duration-standard`.
@@ -476,23 +478,25 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | speed · loop line · play · translation, below them the timeline with both times; 100 px | small cover (44 px) and title · play · close, below them the timeline; 76 px |
-| **PC, tablet** | cover and title · play · timeline with times · loop line · speed · translation; 76 px | cover and title · play · timeline with times · close; 76 px |
+| **Phone** | speed · loop line · play · repeat · translation, below them the timeline with both times; 100 px | small cover (44 px) and title · repeat · play · a small close, below them the timeline with 12 px of room to the edge; 92 px |
+| **PC, tablet** | cover and title · play · timeline with times · loop line · speed · repeat · translation; 76 px | cover and title · play · timeline with times · repeat · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap, and the bar changes from one view to the other: the learning controls fade, the title and play button stay. Coming back, the lyrics are at the right line.
 - **Loop line ends** when the learner leaves the song page: a line that repeats without its lyrics only confuses. Speed and translation keep their setting.
 - **Two bars, one place:** both have the same height on a PC, with the song, Play and the timeline in the same spots, so they seem to be one bar.
+- **Repeat** plays the whole song again when it ends. Off at first, and for this song only.
 - **A press on the cover or title** of the mini player opens the song page. There is no sheet.
+- **Loading a page anew** ends every sound. The song is back at the same moment and plays on if the browser allows it; if not, it waits for Play.
 - **Close** (✕) stops the song and removes the bar.
 - **No song loaded:** no bar and no space for it. Opening a song loads it without playing; if another one was playing, it stops.
 - **Pausing for a word:** opening the word card pauses the song. Closing it plays on from the same moment, if the song was playing before. **Replay line** in the card doesn't change that moment.
-- **Review:** opening the review page pauses the song and hides the mini player, so it never plays over a card's line. After the review the mini player is back, paused at the same moment.
+- **Review and Saved words:** the song plays on. Only opening a word or an exercise stops it, and then it waits until the learner presses Play.
 - **Other apps and the lock screen:** the song plays on when the phone is locked or another app is open. The lock screen shows cover, title and artist with play, pause and the timeline. It ends when the tab is closed. Without support in the browser, everything else works as before.
 - Replaying a line needs no button: a tap on the line does it.
 
 ### Song card
 - **Layout:** a square cover on top (12 px radius), then the title (Title, up to 2 lines), the **level badge** and the song's length (Mono, `ink-muted`).
-- **Play sign:** a `page` circle (36 px, 44 px for fingers) with a play icon in the cover's corner, on hover and keyboard focus. Not amber: nothing plays yet.
+- **Play button:** a `page` circle (44 px, 48 px for fingers) in the cover's corner. It plays the song without leaving the page. With a mouse it shows on hover and keyboard focus; fingers always see it. While the song plays it is `sound` with a pause icon, and always visible. The rest of the card leads to the song page.
 - **Excluded on purpose:** **no artist name**; the artist appears on the song page.
 - **Completed songs:** a small `teal` check on the cover's corner.
 - **Background:** `card`, 12 px padding, 16 px radius, without a border.

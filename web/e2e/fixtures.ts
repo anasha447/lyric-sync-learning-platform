@@ -62,7 +62,7 @@ const noun = (gender: string, more = {}) => ({ pos: "NOUN", gender, ...more });
 export const wordsSong = {
   ...testSong,
   id: "10000000-0000-0000-0000-000000000002",
-  slug: "words-song",
+  slug: "words-song", audioUrl: "/media/audio/words.wav",
   lines: [
     { index: 0, text: well, startMs: 0, endMs: 1_500, instrumental: false, translation: "By the well, before the gate",
       tokens: tokens(well, [["Am"], ["Brunnen", noun("MASCULINE", { meanings: ["well", "fountain"], plural: "die Brunnen" })], ["vor"], ["dem"], ["Tore", noun("NEUTER", { lemma: "Tor", meanings: ["gate"] })]]) },
@@ -88,7 +88,7 @@ export async function mockApi(page: Page, audioSeconds = 6) {
   await page.route("**/api/songs/words-song", (route) => route.fulfill({ json: wordsSong }));
   await page.route("**/api/songs/missing", (route) => route.fulfill({ status: 404, json: { status: 404 } }));
   const audio = silentWav(audioSeconds);
-  await page.route("**/media/audio/test.wav", (route) => route.fulfill(rangeResponse(audio, route.request().headers().range)));
+  await page.route("**/media/audio/*.wav", (route) => route.fulfill(rangeResponse(audio, route.request().headers().range)));
   return () => songRequests;
 }
 

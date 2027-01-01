@@ -142,7 +142,7 @@ export function WaveTimeline({
         <span
           ref={thumbRef}
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-0 -mt-1.5 -ml-1.5 size-3 rounded-pill bg-ink opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 group-focus-visible:opacity-100 group-data-dragging:opacity-100"
+          className="pointer-events-none absolute top-1/2 left-0 -mt-1.25 -ml-1.25 size-2.5 rounded-pill bg-sound opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 group-focus-visible:opacity-100 group-data-dragging:opacity-100"
         />
       </div>
       {showTimes && <span className="w-10 shrink-0 font-mono text-mono text-ink-muted">{formatTime(duration)}</span>}

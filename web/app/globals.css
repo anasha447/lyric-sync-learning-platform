@@ -28,6 +28,7 @@
 
 @media (width < 48rem) {
   :root {
+    --height-mini-player: 92px; /* room below the timeline, away from the edge */
     --height-player-bar: 100px; /* two rows: the controls, and the timeline below them */
   }
 }
@@ -112,14 +113,6 @@ body {
 @keyframes fade-in {
   from {
     opacity: 0;
-  }
-}
-.small-wave {
-  animation: small-wave 1.2s linear infinite;
-}
-@keyframes small-wave {
-  from {
-    transform: translateX(-24px);
   }
 }
 .play-glow {
