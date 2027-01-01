@@ -5,7 +5,7 @@
 - `GET /api/search?q=` finds published songs, 20 a page; "A2 sommer" looks for a word at one level
 - "fur" and "fuer" find "für"; when nothing is found, the answer has the songs that are written almost the same
 - PostgreSQL does it with its own extension `pg_trgm`: no new service and no new library
-- The spec has the plan for categories, playlists, counted searches and pages for saved words (section 7.12)
+- The spec has the plan for categories, sorting and filters, continue listening, counted searches and pages for saved words (section 7.12)
 
 **Branch:** `feature/BE-7.1-search`
 

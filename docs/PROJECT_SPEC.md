@@ -430,7 +430,7 @@ Built (BE-6.8); the page is FE-6.8. The admin sees who learns here: a list, and 
 - **Two services know half each:** the identity-service the email, the backend the name, level and progress. The backend asks for a whole page of accounts, then reads the names of all of them in one query.
 - **No N+1:** the list costs one question to the identity-service and one query, for 1 learner as for 20. A test compares the queries.
 - **Search by email only.** Searching by name would need the names in the identity-service or the emails in the backend.
-- **How many times** a song was finished is counted since BE-6.8. Songs that were stopped halfway aren't recorded for a person.
+- **How many times** a song was finished is counted since BE-6.8. Songs that were stopped halfway aren't shown.
 - **Never shown:** passwords, Google's id, single review answers.
 - The number of times is in the learner's own export and is deleted with the account.
 
@@ -442,17 +442,26 @@ Search is built (BE-7.1). The rest is planned; the pages come with Home, Library
 - Every word must appear, in the title or the artist. Titles that start with the text come first.
 - Capitals and accents don't matter; "fur", "fuer" and "für" are the same.
 - Nothing found: up to six songs of any level that are written almost like the text, for "Did you mean". PostgreSQL's `pg_trgm` compares them, so there is no search server.
-- The page asks after Enter, not after every letter. An empty search field shows playlists and categories. What others search for is never shown to visitors.
+- The page asks after Enter, not after every letter. An empty search field shows the newest songs and the categories. What others search for is never shown to visitors.
 
 **Categories** (BE-7.2)
 - For example "Before sleep" or "On the way". The admin creates and renames them, and gives a song up to three.
 - Home, Library and search list a category only from three published songs on.
 - A song's own page always shows its categories, and a click opens one even with a single song.
 
-**Playlists** (BE-7.3), filled by the system
-- Latest, Most listened and Most favourited. A new song is in Latest at once.
-- Most listened stays hidden until the player reports listens (FE-6.6).
+**Sorting and filters** (BE-7.3), for the library and for the rows on Home
+- Sort by Latest (the default), Most listened (the last 30 days), Most favourited or Shortest first. The admin's song list can also be sorted by title; learners don't get that.
+- Filter by level, by category and, for signed-in learners, by "not finished yet". Filters and sorting can be combined.
+- Home has no filter menu. It shows rows such as "New songs" and "Short songs"; "See all" opens the library with that choice.
+- Most listened stays hidden until the player reports listens (FE-6.6), and Most favourited until there are enough favourites.
 - A song that was offline doesn't become new again: the day it was first published is kept.
+- "Not finished yet" is personal, so it isn't part of the shared, cached answers.
+
+**Continue listening** (BE-7.5), the first thing on Home
+- Songs a person started but didn't finish, the last played first. Each goes on where they stopped. A finished song leaves the list.
+- Everybody has their own list: a learner's is stored with the account and is the same on every device, a guest's stays in the browser and moves to the account at sign-up.
+- A song can be removed, with "Undo" for a few seconds. It never comes back to the list, also when it is played again. Library and search still have it.
+- This stores songs that were stopped halfway for a person, which we didn't do before. The admin doesn't see them. They are in the export and are deleted with the account.
 
 **What people search for** (STAT-3)
 - The admin sees each text with how often it was searched and how many songs it found, for today, 30 days and in total. Searches that found nothing show which songs are missing.
@@ -559,7 +568,7 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **5 · Accounts** (done) | identity-service, Google login, learner profile, guest merge, the login popup |
 | **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), reviews (BE-5.5), daily goal and the last 7 days (BE-5.8) |
 | **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), better meanings by themselves (BE-6.6), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5), AI check of the lyrics (BE-6.7) |
-| **Backend 3 · Finding songs** | Search (BE-7.1), categories (BE-7.2), playlists (BE-7.3), what people search for (STAT-3), saved words and favourites in pages (BE-7.4) |
+| **Backend 3 · Finding songs** | Search (BE-7.1), categories (BE-7.2), sorting and filters (BE-7.3), continue listening (BE-7.5), what people search for (STAT-3), saved words and favourites in pages (BE-7.4) |
 | **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
 | **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap (LRN-2) |
 | **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
