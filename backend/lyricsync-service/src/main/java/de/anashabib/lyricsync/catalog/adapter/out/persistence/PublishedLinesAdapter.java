@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +22,9 @@ import java.util.UUID;
 /** A plain read without any rules, so there is no use case in between. */
 @Repository
 class PublishedLinesAdapter implements PublishedLines {
+
+    private static final Set<String> ARTICLES = Set.of("der", "die", "das", "den", "dem", "des");
+    private static final Set<String> BEFORE_A_NOUN = Set.of("ADJ", "ADV", "NUM");
 
     private final JdbcTemplate jdbc;
     private final String audioBaseUrl;
@@ -62,15 +66,28 @@ class PublishedLinesAdapter implements PublishedLines {
     @Override
     public Map<UUID, Clip> clips(Collection<UUID> lineIds) {
         Map<UUID, List<MarkedWord>> words = new HashMap<>();
+        Map<UUID, Article> open = new HashMap<>(); // the article whose noun hasn't come yet
         jdbc.query("""
-                SELECT line_id, dictionary_entry_id, char_start, char_end
+                SELECT line_id, dictionary_entry_id, surface, part_of_speech, char_start, char_end
                 FROM catalog.token
-                WHERE line_id = ANY (?) AND dictionary_entry_id IS NOT NULL
+                WHERE line_id = ANY (?)
                 ORDER BY line_id, token_index
                 """, statement -> setIds(statement, lineIds),
                 row -> {
-                    words.computeIfAbsent(row.getObject("line_id", UUID.class), line -> new ArrayList<>())
-                            .add(new MarkedWord(row.getObject("dictionary_entry_id", UUID.class), row.getInt("char_start"), row.getInt("char_end")));
+                    UUID line = row.getObject("line_id", UUID.class);
+                    UUID entry = row.getObject("dictionary_entry_id", UUID.class);
+                    String type = row.getString("part_of_speech");
+                    int start = row.getInt("char_start");
+                    int end = row.getInt("char_end");
+                    if (entry != null) {
+                        words.computeIfAbsent(line, id -> new ArrayList<>())
+                                .add(new MarkedWord(entry, start, end, type.equals("NOUN") ? open.get(line) : null));
+                    }
+                    if (type.equals("DET") && ARTICLES.contains(row.getString("surface").toLowerCase(Locale.GERMAN))) {
+                        open.put(line, new Article(start, end));
+                    } else if (!BEFORE_A_NOUN.contains(type)) {
+                        open.remove(line);
+                    }
                 });
         Map<UUID, Map<UUID, List<String>>> chosen = chosenMeanings(lineIds);
         Map<UUID, Clip> clips = new HashMap<>();

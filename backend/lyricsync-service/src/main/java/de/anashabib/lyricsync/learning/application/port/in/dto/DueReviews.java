@@ -28,7 +28,14 @@ public record DueReviews(int due, boolean more, List<Card> cards) {
                        int startMs, int endMs, List<Place> words) {
     }
 
-    /** From start up to, but without, end. */
-    public record Place(int start, int end) {
+    /**
+     * From start up to, but without, end.
+     *
+     * @param article the der, die, das, den, dem or des of a noun, which is typed with it; null if there is none
+     */
+    public record Place(int start, int end, Article article) {
+    }
+
+    public record Article(int start, int end) {
     }
 }

@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.application.port.out;
 
+import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.learning.domain.model.HeardWord;
 import de.anashabib.lyricsync.learning.domain.model.ReviewCard;
 import de.anashabib.lyricsync.learning.domain.model.ReviewProgress;
@@ -26,14 +27,14 @@ public interface ReviewCardStore {
     Set<UUID> entries(UUID accountId);
 
     /** The longest waiting first. Without picked words that wait for their song. */
-    List<ReviewCard> findDue(UUID accountId, LocalDate today);
+    List<ReviewCard> findDue(UUID accountId, Exercise exercise, LocalDate today);
 
-    Optional<ReviewCard> find(UUID accountId, UUID cardId);
+    Optional<ReviewCard> find(UUID accountId, UUID cardId, Exercise exercise);
 
-    void answer(ReviewCard card, boolean known, ReviewProgress next, LocalDate today, Instant now);
+    void answer(ReviewCard card, Exercise exercise, boolean known, ReviewProgress next, LocalDate today, Instant now);
 
     /** Takes back this day's answer. @return false if there is none */
-    boolean undo(UUID accountId, UUID cardId, LocalDate today);
+    boolean undo(UUID accountId, UUID cardId, Exercise exercise, LocalDate today);
 
     /** @return false if the account has no such card */
     boolean remove(UUID accountId, UUID cardId, Instant now);

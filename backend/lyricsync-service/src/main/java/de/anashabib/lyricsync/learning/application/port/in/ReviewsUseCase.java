@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.application.port.in;
 
+import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
@@ -13,19 +14,19 @@ public interface ReviewsUseCase {
     /**
      * Picks today's new words first. Then missed words, waiting ones and new ones, five new ones at most. Without words that learners can't hear in any line right now.
      */
-    DueReviews due(UUID accountId, int limit);
+    DueReviews due(UUID accountId, Exercise exercise, int limit);
 
     /** Five more new words, also if today's were already picked. */
-    DueReviews more(UUID accountId, int limit);
+    DueReviews more(UUID accountId, Exercise exercise, int limit);
 
     SongsToHear songs(UUID accountId);
 
     /** A word that isn't due any more keeps its day, so a double click counts once. Empty if there is no such word. */
-    Optional<ReviewResult> answer(UUID accountId, UUID cardId, boolean known);
+    Optional<ReviewResult> answer(UUID accountId, UUID cardId, Exercise exercise, boolean known);
 
     /** Takes back today's answer. @return false if there is none */
-    boolean undo(UUID accountId, UUID cardId);
+    boolean undo(UUID accountId, UUID cardId, Exercise exercise);
 
-    /** The word never comes back by itself, only by saving it again. @return false if there is no such word */
+    /** The word leaves every exercise and never comes back by itself, only by saving it again. @return false if there is no such word */
     boolean remove(UUID accountId, UUID cardId);
 }

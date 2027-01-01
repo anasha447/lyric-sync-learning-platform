@@ -12,12 +12,13 @@ public interface ActivityStore {
 
     Set<LocalDate> songDays(UUID accountId, LocalDate start, LocalDate end);
 
-    /** Days without a review are missing. */
+    /** A word practised in two exercises counts once a day. Days without a review are missing. */
     Map<LocalDate, Integer> reviewedWords(UUID accountId, LocalDate start, LocalDate end);
 
     /** Each word once, by its last answer in this time. */
     Answers answers(UUID accountId, LocalDate start, LocalDate end);
 
+    /** Learned in one of the exercises. */
     int learnedWords(UUID accountId);
 
     record Answers(int known, int notYet) {

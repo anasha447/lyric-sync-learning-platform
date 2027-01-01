@@ -33,7 +33,7 @@ class ActivityStoreAdapter implements ActivityStore {
     public Map<LocalDate, Integer> reviewedWords(UUID accountId, LocalDate start, LocalDate end) {
         Map<LocalDate, Integer> words = new HashMap<>();
         ask("""
-                SELECT r.day, count(*) AS words
+                SELECT r.day, count(DISTINCT r.card_id) AS words
                 FROM learning.review_log r JOIN learning.review_card c ON c.id = r.card_id
                 WHERE c.learner_id = :learner AND r.day BETWEEN :start AND :end
                 GROUP BY r.day
@@ -51,14 +51,17 @@ class ActivityStoreAdapter implements ActivityStore {
                 FROM (SELECT DISTINCT ON (r.card_id) r.known
                       FROM learning.review_log r JOIN learning.review_card c ON c.id = r.card_id
                       WHERE c.learner_id = :learner AND r.day BETWEEN :start AND :end
-                      ORDER BY r.card_id, r.day DESC) AS last_answers
+                      ORDER BY r.card_id, r.day DESC, r.reviewed_at DESC) AS last_answers
                 """, accountId, start, end)
                 .query((row, number) -> new Answers(row.getInt("known"), row.getInt("not_yet"))).single();
     }
 
     @Override
     public int learnedWords(UUID accountId) {
-        return jdbc.sql("SELECT count(*) FROM learning.review_card WHERE learner_id = :learner AND due_on IS NULL AND removed_at IS NULL")
+        return jdbc.sql("""
+                        SELECT count(DISTINCT c.id) FROM learning.review_card c JOIN learning.review_progress g ON g.card_id = c.id
+                        WHERE c.learner_id = :learner AND g.due_on IS NULL AND c.removed_at IS NULL
+                        """)
                 .param("learner", accountId).query(Integer.class).single();
     }
 

@@ -265,7 +265,7 @@ class ReviewsApiTest {
     void aLearnedWordCanBeUndoneToo() throws Exception {
         save(anna, lost);
         String card = card(anna, "lost");
-        jdbc.update("UPDATE learning.review_card SET known_in_a_row = 4 WHERE id = ?::uuid", card);
+        jdbc.update("UPDATE learning.review_progress SET known_in_a_row = 4 WHERE card_id = ?::uuid", card);
         answer(anna, card, true).andExpect(jsonPath("$.learned").value(true));
 
         undo(anna, card).andExpect(status().isNoContent());
@@ -327,7 +327,7 @@ class ReviewsApiTest {
         assertThat(dueOn(card)).isEqualTo(there.plusDays(1));
 
         jdbc.update("UPDATE learning.learner SET timezone = 'Etc/GMT+12' WHERE account_id = ?", anna);
-        jdbc.update("UPDATE learning.review_card SET due_on = ? WHERE id = ?::uuid", there, card);
+        jdbc.update("UPDATE learning.review_progress SET due_on = ? WHERE card_id = ?::uuid", there, card);
         due(anna).andExpect(jsonPath("$.due").value(0));
     }
 
@@ -341,7 +341,7 @@ class ReviewsApiTest {
             assertThat(answers).hasSize(1);
         }
 
-        assertThat(jdbc.queryForObject("SELECT known_in_a_row FROM learning.review_card WHERE id = ?::uuid", Integer.class, card)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT known_in_a_row FROM learning.review_progress WHERE exercise = 'CARD' AND card_id = ?::uuid", Integer.class, card)).isEqualTo(1);
     }
 
     @Test
@@ -406,17 +406,80 @@ class ReviewsApiTest {
         answer(anna, third, false);
         daysPass(anna, 1);
         answer(anna, third, true);
-        jdbc.update("UPDATE learning.review_card SET due_on = current_date - 1 WHERE id = ?::uuid", second);
+        jdbc.update("UPDATE learning.review_progress SET due_on = current_date - 1 WHERE card_id = ?::uuid", second);
         answer(anna, second, false);
         daysPass(anna, 1);
         week(anna).andExpect(jsonPath("$.summary").isEmpty());
 
         daysPass(anna, 1);
-        jdbc.update("UPDATE learning.review_card SET known_in_a_row = 5, due_on = NULL WHERE id = ?::uuid", third);
+        jdbc.update("UPDATE learning.review_progress SET known_in_a_row = 5, due_on = NULL WHERE card_id = ?::uuid", third);
         week(anna).andExpect(jsonPath("$.summary.known").value(2)).andExpect(jsonPath("$.summary.notYet").value(1))
                 .andExpect(jsonPath("$.learned").value(1));
         daysPass(anna, 3);
         week(anna).andExpect(jsonPath("$.summary").isEmpty()); // nothing was reviewed in the newest three days
+    }
+
+    @Test
+    void cardsAndGapsKeepTheirOwnProgress() throws Exception {
+        save(anna, lost);
+        String word = card(anna, "lost");
+        answer(anna, word, true).andExpect(status().isOk());
+        due(anna).andExpect(jsonPath("$.due").value(0));
+        gaps(anna).andExpect(jsonPath("$.due").value(1)).andExpect(jsonPath("$.cards[0].id").value(word))
+                .andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
+
+        answerGap(anna, word, false).andExpect(status().isOk());
+        week(anna).andExpect(jsonPath("$.today.reviewedWords").value(1)); // one word, practised twice
+        mockMvc.perform(delete(REVIEWS + word + "/answer?exercise=gaps").with(as(anna, "MEMBER"))).andExpect(status().isNoContent());
+        gaps(anna).andExpect(jsonPath("$.due").value(1));
+        due(anna).andExpect(jsonPath("$.due").value(0));
+
+        remove(anna, word).andExpect(status().isNoContent());
+        gaps(anna).andExpect(jsonPath("$.due").value(0));
+        mockMvc.perform(get(REVIEWS + "due?exercise=quiz").with(as(anna, "MEMBER"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aWordSavedAgainStartsAgainInBothExercises() throws Exception {
+        save(anna, lost);
+        String word = card(anna, "lost");
+        answer(anna, word, true);
+        answerGap(anna, word, true);
+        remove(anna, word);
+        save(anna, lost);
+
+        due(anna).andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
+        gaps(anna).andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
+    }
+
+    @Test
+    void aNounInAGapHasItsArticleAlsoWithAnAdjectiveBetween() throws Exception {
+        UUID other = song("PUBLISHED");
+        UUID text = line(other, 0, "Auf dem alten Berg geht die Sonne", null);
+        sung(text, 0, "Auf", "ADP", 0, null);
+        sung(text, 1, "dem", "DET", 4, null);
+        sung(text, 2, "alten", "ADJ", 8, null);
+        UUID mountain = sung(text, 3, "Berg", "NOUN", 14, word("Berg"));
+        UUID goes = sung(text, 4, "geht", "VERB", 19, word("gehen"));
+        sung(text, 5, "die", "PRON", 24, null);
+        UUID sun = sung(text, 6, "Sonne", "NOUN", 28, word("Sonne"));
+        for (UUID token : List.of(mountain, goes, sun)) {
+            save(anna, token);
+        }
+
+        gaps(anna).andExpect(jsonPath("$.cards[?(@.lemma == 'Berg')].line.words[0].article.start").value(4))
+                .andExpect(jsonPath("$.cards[?(@.lemma == 'Berg')].line.words[0].article.end").value(7))
+                .andExpect(jsonPath("$.cards[?(@.lemma == 'gehen')].line.words[0].article.start").isEmpty())
+                .andExpect(jsonPath("$.cards[?(@.lemma == 'Sonne')].line.words[0].article.start").isEmpty()); // no article here
+    }
+
+    @Test
+    void aWordThatIsNoLongerInItsLineHasNoGap() throws Exception {
+        save(anna, lost);
+        jdbc.update("UPDATE catalog.token SET dictionary_entry_id = NULL, match_status = 'UNMATCHED' WHERE line_id = ? AND dictionary_entry_id = ?", firstLine, word("lost"));
+
+        gaps(anna).andExpect(jsonPath("$.due").value(0));
+        due(anna).andExpect(jsonPath("$.due").value(1));
     }
 
     @Test
@@ -501,6 +564,24 @@ class ReviewsApiTest {
                 .content("{\"known\": " + known + "}").with(as(account, "MEMBER")));
     }
 
+    private ResultActions gaps(UUID account) throws Exception {
+        return mockMvc.perform(get(REVIEWS + "due?exercise=gaps").with(as(account, "MEMBER"))).andExpect(status().isOk());
+    }
+
+    private ResultActions answerGap(UUID account, String card, boolean known) throws Exception {
+        return mockMvc.perform(post(REVIEWS + card + "/answer?exercise=gaps").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"known\": " + known + "}").with(as(account, "MEMBER")));
+    }
+
+    private UUID sung(UUID lineId, int index, String surface, String type, int start, UUID entryId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO catalog.token (id, line_id, token_index, surface, lemma, part_of_speech, morph, char_start, char_end, dictionary_entry_id, match_status)
+                VALUES (?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, ?)
+                """, id, lineId, index, surface, surface, type, start, start + surface.length(), entryId, entryId == null ? "UNMATCHED" : "MATCHED");
+        return id;
+    }
+
     private ResultActions undo(UUID account, String card) throws Exception {
         return mockMvc.perform(delete(REVIEWS + card + "/answer").with(as(account, "MEMBER")));
     }
@@ -526,14 +607,15 @@ class ReviewsApiTest {
                 """, days, days, account);
         // in two steps, because two days next to each other would be equal for a moment
         jdbc.update("UPDATE learning.review_log SET day = day + 10000 WHERE card_id IN (SELECT id FROM learning.review_card WHERE learner_id = ?)", account);
-        jdbc.update("UPDATE learning.review_card SET due_on = due_on - ?, created_at = created_at - make_interval(days => ?) WHERE learner_id = ?", days, days, account);
+        jdbc.update("UPDATE learning.review_card SET created_at = created_at - make_interval(days => ?) WHERE learner_id = ?", days, account);
+        jdbc.update("UPDATE learning.review_progress SET due_on = due_on - ? WHERE card_id IN (SELECT id FROM learning.review_card WHERE learner_id = ?)", days, account);
         jdbc.update("UPDATE learning.played_song SET played_on = played_on - ? WHERE learner_id = ?", days, account);
         jdbc.update("UPDATE learning.song_day SET day = day - ? WHERE learner_id = ?", days, account);
         jdbc.update("UPDATE learning.learner SET created_at = created_at - make_interval(days => ?) WHERE account_id = ?", days, account);
     }
 
     private LocalDate dueOn(String card) {
-        return jdbc.queryForObject("SELECT due_on FROM learning.review_card WHERE id = ?::uuid", LocalDate.class, card);
+        return jdbc.queryForObject("SELECT due_on FROM learning.review_progress WHERE exercise = 'CARD' AND card_id = ?::uuid", LocalDate.class, card);
     }
 
     private UUID tokenOf(String lemma) {

@@ -100,6 +100,8 @@ class OwnDataApiTest {
                 .andExpect(jsonPath("$.favourites[0].title").value("Der Lindenbaum"))
                 .andExpect(jsonPath("$.startedSongs[0].positionMs").value(3000))
                 .andExpect(jsonPath("$.playedSongs[0].title").value("Der Lindenbaum"))
+                .andExpect(jsonPath("$.reviews[0].exercises[0].knownInARow").value(1))
+                .andExpect(jsonPath("$.reviews[0].exercises[1].knownInARow").value(0))
                 .andExpect(jsonPath("$.reviews[0].answers[0].known").value(true));
     }
 
@@ -107,7 +109,7 @@ class OwnDataApiTest {
     void everyTableAboutALearnerIsInTheFile() {
         // a new table has to be added to the export (StoredActivityReaderAdapter), and then here
         assertThat(jdbc.queryForList("SELECT tablename FROM pg_tables WHERE schemaname = 'learning'", String.class))
-                .containsExactlyInAnyOrder("learner", "song_completion", "song_day", "saved_word", "sighting", "review_card", "review_log", "favourite", "started_song", "played_song",
+                .containsExactlyInAnyOrder("learner", "song_completion", "song_day", "saved_word", "sighting", "review_card", "review_progress", "review_log", "favourite", "started_song", "played_song",
                         "deleted_account"); // about nobody who is still here
     }
 
