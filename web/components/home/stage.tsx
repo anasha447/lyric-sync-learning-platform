@@ -7,7 +7,9 @@ import { useState, type MouseEvent, type ReactNode } from "react";
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { SongFacts } from "@/components/songs/song-card";
 import { SongCover } from "@/components/songs/song-cover";
+import { useIsLoaded } from "@/lib/player/playing-song";
 import { formatTime, spokenTime } from "@/lib/player/controls";
+import { WAVE, wavePath } from "@/lib/player/wave";
 import { songQuery, type Line, type SongSummary } from "@/lib/songs";
 import { continueAt, lineAt, type StartedSong } from "@/lib/started-songs";
 import { cn } from "@/lib/utils";
@@ -21,6 +23,7 @@ export function ContinueStage({ entry }: { entry: StartedSong }) {
   // the same answer as on the song page, so "Continue" opens without asking again
   const { data, isPending } = useQuery(songQuery(song.slug));
   const line = data && lineAt(data.lines, seconds);
+  const loaded = useIsLoaded(song.id);
   const left = Math.max(0, song.durationMs / 1000 - seconds);
   return (
     <Stage song={song} label="Continue listening">
@@ -33,7 +36,13 @@ export function ContinueStage({ entry }: { entry: StartedSong }) {
         </span>
       </div>
       <Actions>
-        <OpenSong href={continueAt(entry)}>Continue</OpenSong>
+        {loaded ? (
+          <OpenSong href={`/songs/${song.slug}`} playing={loaded.playing} onOpen={loaded.resume}>
+            {loaded.playing ? "Open" : "Continue"}
+          </OpenSong>
+        ) : (
+          <OpenSong href={continueAt(entry)}>Continue</OpenSong>
+        )}
         <FavouriteButton song={song} />
         <RemoveStarted entry={entry} />
       </Actions>
@@ -85,17 +94,23 @@ function Actions({ children }: { children: ReactNode }) {
   return <div className="flex w-full items-center gap-2">{children}</div>;
 }
 
-function OpenSong({ href, children }: { href: string; children: ReactNode }) {
+/** `playing`: this song is heard right now, so the button is calm and shows the wave instead of ▶. */
+function OpenSong({ href, playing = false, onOpen, children }: { href: string; playing?: boolean; onOpen?: () => void; children: ReactNode }) {
   const [opening, setOpening] = useState(false);
   const onClick = (event: MouseEvent) => {
-    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) setOpening(true); // not for a new tab
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab
+    setOpening(true);
+    onOpen?.();
   };
   return (
     <Link
       href={href}
       prefetch={false}
       onClick={onClick}
-      className="inline-flex h-(--size-control) min-w-36 items-center justify-center gap-2 rounded-pill bg-violet px-6 text-label text-ink transition-[filter,scale] duration-(--duration-instant) hover:brightness-107 active:scale-[0.97] active:brightness-90 max-md:flex-1"
+      className={cn(
+        "inline-flex h-(--size-control) min-w-36 items-center justify-center gap-2 rounded-pill px-6 text-label text-ink transition-[filter,scale] duration-(--duration-instant) hover:brightness-107 active:scale-[0.97] active:brightness-90 max-md:flex-1",
+        playing ? "bg-card" : "bg-violet",
+      )}
     >
       {opening ? (
         <>
@@ -108,11 +123,20 @@ function OpenSong({ href, children }: { href: string; children: ReactNode }) {
         </>
       ) : (
         <>
-          <Play size={16} strokeWidth={1.5} fill="currentColor" aria-hidden />
+          {playing ? <SmallWave /> : <Play size={16} strokeWidth={1.5} fill="currentColor" aria-hidden />}
           {children}
         </>
       )}
     </Link>
+  );
+}
+
+/** The player's wave, flowing in its place. */
+function SmallWave() {
+  return (
+    <svg width="24" height="12" viewBox="0 0 24 12" className="overflow-hidden rounded-pill" aria-hidden>
+      <path d={wavePath(48, 6, WAVE.amplitude, 0)} className="small-wave stroke-sound" fill="none" strokeWidth="2.5" strokeLinecap="round" />
+    </svg>
   );
 }
 

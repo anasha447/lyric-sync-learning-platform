@@ -34,6 +34,8 @@ export class SongPlayer {
   private frame = 0;
   /** Where a replayed line ends, while one plays. */
   private stopAtMs: number | null = null;
+  /** Where the song was when it paused for a word, and whether it was playing. */
+  private held: { seconds: number; playing: boolean } | null = null;
   /** The learner pressed Play and didn't pause since; an error doesn't change that. */
   private wanted = false;
   private state: SongPlayerState;
@@ -94,10 +96,45 @@ export class SongPlayer {
   }
 
   readonly toggle = () => {
-    this.stopAtMs = null;
-    if (this.state.playing) this.pause();
-    else this.play();
+    if (this.state.playing) {
+      this.stopAtMs = null;
+      this.held = null;
+      this.pause();
+    } else this.resume();
   };
+
+  /** Plays on; after a word, from the moment the song paused for it. */
+  readonly resume = () => {
+    this.stopAtMs = null;
+    if (this.held) this.jump(this.held.seconds * 1000);
+    this.held = null;
+    this.update();
+    if (!this.state.playing) this.play();
+  };
+
+  /** Pauses for a word; a second word keeps the first one's moment. */
+  readonly pauseForWord = () => {
+    this.held ??= { seconds: this.time, playing: this.state.playing };
+    this.stopAtMs = null;
+    this.pause();
+  };
+
+  /** The word is closed: back to that moment, playing on if the song was playing (DESIGN.md → The two players). */
+  readonly resumeAfterWord = () => {
+    const { held } = this;
+    if (!held) return;
+    if (held.playing) {
+      this.resume();
+      return;
+    }
+    this.held = null;
+    this.stopAtMs = null;
+    this.pause(); // a line may still be replaying
+    this.jump(held.seconds * 1000);
+    this.update();
+  };
+
+  readonly stopLoop = () => this.set({ loopLine: null });
 
   readonly pause = () => {
     this.wanted = false;
@@ -106,6 +143,7 @@ export class SongPlayer {
 
   readonly seekTo = (seconds: number) => {
     this.stopAtMs = null;
+    this.held = null;
     // seeking away from the looped line ends the loop
     const looped = this.loopedLine();
     if (looped && (seconds * 1000 < looped.startMs || seconds * 1000 >= looped.endMs)) this.set({ loopLine: null });
@@ -118,6 +156,7 @@ export class SongPlayer {
     const line = this.lines[index];
     if (!line) return;
     this.stopAtMs = null;
+    this.held = null;
     if (this.state.loopLine !== null) this.set({ loopLine: index });
     this.playFrom(line);
   };

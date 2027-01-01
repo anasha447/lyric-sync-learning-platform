@@ -337,7 +337,7 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Display) and one button.
    - *Continue listening:* the song that was left last, with **the line where the person stopped**, its nouns in their colours and its translation; the progress with only the time that remains; **Continue**, the heart and ✕.
    - *Song of the day*, when nobody left a song: level, length and **Start listening**. The same song for everybody, all day.
-   - While the song page opens, three dots take the place of the button's words. While the song is already playing, the button will say **Open** beside a small flowing wave (FE-5.16).
+   - While the song page opens, three dots take the place of the button's words. While the song is already playing, the button is `card` instead of violet and says **Open** beside a small flowing wave.
 3. **More started songs**, at most nine: small tiles (cover 56 px, title, progress, ✕), three in a row; phones swipe. ✕ takes a song out at once, and the toast offers **Undo** for 7 s.
 4. **Reviews waiting** (FE-5.8): *"5 moments are waiting for you"* with **Review now**. Hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
 5. **Rows of songs:** "New songs", then up to two categories that have enough songs. Five cards on a PC; phones and tablets swipe and see a part of the next one. **See all** opens the library with that choice.
@@ -465,7 +465,7 @@ When `prefers-reduced-motion: reduce` is set:
 A 44 px circle (48 px for fingers), `sound` fill, `on-sound` icon. Morph and glow: see Motion. Space bar toggles play anywhere on the song page. Accessible name changes: "Play" / "Pause".
 
 ### Wave timeline (signature)
-32 px tall hit area (44 px for fingers), drawing area 8 px. Times in `mono` on both sides: elapsed in `ink`, total in `ink-muted`; the phone's mini player leaves them out.
+32 px tall hit area (44 px for fingers, 24 px in the phone's mini player, where the row above needs the room), drawing area 8 px. Times in `mono` on both sides: elapsed in `ink`, total in `ink-muted`; the phone's mini player leaves them out.
 - **Click or drag:** seeks.
 - **Keyboard:** ←/→ seek ±5 s, Home/End jump to start/end.
 - **Screen readers:** `role="slider"` with `aria-valuetext="1 minute 24 seconds of 3 minutes 5 seconds"`.
@@ -476,11 +476,12 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | speed · loop line · play · translation, below them the timeline with both times; 92 px | small cover (44 px) and title · play · close, below them the timeline; 72 px |
-| **PC, tablet** | cover and title · play · timeline with times · loop line · speed · translation; 76 px | cover and title · play · timeline with times · close; 72 px |
+| **Phone** | speed · loop line · play · translation, below them the timeline with both times; 100 px | small cover (44 px) and title · play · close, below them the timeline; 76 px |
+| **PC, tablet** | cover and title · play · timeline with times · loop line · speed · translation; 76 px | cover and title · play · timeline with times · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap, and the bar changes from one view to the other: the learning controls fade, the title and play button stay. Coming back, the lyrics are at the right line.
 - **Loop line ends** when the learner leaves the song page: a line that repeats without its lyrics only confuses. Speed and translation keep their setting.
+- **Two bars, one place:** both have the same height on a PC, with the song, Play and the timeline in the same spots, so they seem to be one bar.
 - **A press on the cover or title** of the mini player opens the song page. There is no sheet.
 - **Close** (✕) stops the song and removes the bar.
 - **No song loaded:** no bar and no space for it. Opening a song loads it without playing; if another one was playing, it stops.

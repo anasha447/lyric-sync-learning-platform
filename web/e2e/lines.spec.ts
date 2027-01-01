@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audioTime, mockApi, openControls } from "./fixtures";
+import { audioTime, mockApi, playerBar } from "./fixtures";
 
 // DESIGN.md → Components → Lyric line and Mini player (FE-3.7)
 
@@ -47,12 +47,11 @@ test("PC: a click on the words waits for the word card; the translation and ▶ 
   await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(4.5);
 });
 
-test("with Loop on, the loop moves to the line you jump to", async ({ page }, testInfo) => {
+test("with Loop on, the loop moves to the line you jump to", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
-  const controls = await openControls(page, testInfo);
+  const controls = playerBar(page);
   await controls.getByRole("button", { name: "Loop this line" }).click();
-  if (testInfo.project.name === "phone") await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Play from: Zweite Zeile" }).focus();
   await page.keyboard.press("Enter");
@@ -94,17 +93,16 @@ test("the player stays in place while the page opens", async ({ page }) => {
   expect(bottoms).toHaveLength(1);
 });
 
-test("phone: the mini player shows the timeline, and tapping it seeks", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "phone", "the mini player is the phone layout");
+test("phone: a tap on the timeline seeks", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "touch");
   const slider = page.getByRole("region", { name: "Player" }).getByRole("slider", { name: "Song position" });
   await expect(slider).toBeVisible();
   const box = (await slider.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
 
-  // the strip's touch area may reach into the gap below the player, never off the screen
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
 
-  // tap the middle of the strip, three quarters along; make sure that point really is the slider
+  // three quarters along; make sure that point really is the slider
   const [x, y] = [box.x + box.width * 0.75, box.y + box.height / 2];
   const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("[role='slider']")?.getAttribute("aria-label"), [x, y]);
   expect(hit).toBe("Song position");
@@ -114,9 +112,8 @@ test("phone: the mini player shows the timeline, and tapping it seeks", async ({
 
 test("phone: with translations off, tapping a line's words shows its translation", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", "touch");
-  const controls = await openControls(page, testInfo);
+  const controls = playerBar(page);
   await controls.getByRole("button", { name: "Show translations" }).click();
-  await page.keyboard.press("Escape");
   await expect(lyrics(page).getByText("Second line")).toHaveCount(0);
 
   await lineItem(page, "Zweite Zeile").getByText("Zweite Zeile").tap();

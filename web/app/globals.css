@@ -8,6 +8,7 @@
   --sidebar-space: var(--width-sidebar-collapsed);
   /* The phone's own bar at the bottom edge, which must not lie over a control. */
   --space-bottom: env(safe-area-inset-bottom, 0px);
+  --player-space: 0px; /* what the player covers: nothing without a song */
   background: var(--color-page);
   color: var(--color-ink);
 }
@@ -23,6 +24,18 @@
     --text-lyric-active: 1.3125rem;
     --text-lyric: 1rem;
   }
+}
+
+@media (width < 48rem) {
+  :root {
+    --height-player-bar: 100px; /* two rows: the controls, and the timeline below them */
+  }
+}
+:root:has([data-player="song"]) {
+  --player-space: var(--height-player-bar);
+}
+:root:has([data-player="mini"]) {
+  --player-space: var(--height-mini-player);
 }
 
 /* Fingers need more room than a mouse (DESIGN.md → Layout → Sizes follow the pointer). */
@@ -92,6 +105,23 @@ body {
  * over duration-standard; while playing, the inner layer breathes between 50 % and 100 %
  * over 2.4 s. Opacity on two layers, so fading out never fights the breathing.
  */
+/* a player's own controls, when the page changes and the bar stays */
+.fade-in {
+  animation: fade-in var(--duration-standard) var(--ease-out);
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.small-wave {
+  animation: small-wave 1.2s linear infinite;
+}
+@keyframes small-wave {
+  from {
+    transform: translateX(-24px);
+  }
+}
 .play-glow {
   opacity: 0;
   transition: opacity var(--duration-standard) var(--ease-out);

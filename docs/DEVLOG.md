@@ -1,5 +1,14 @@
 # Development Log
 
+## 2027-01-02 — FE-5.16: One player for the whole site
+
+- A song plays on when the learner goes to another page. There, a small player has the title, Play, the timeline and Close; a press on the title leads back to the line
+- The song page has its own bar with speed, loop and translations. On phones it replaces the small player and its sheet
+- A word card pauses the song, and closing it plays on from the same moment. The review page pauses it too
+- Title, cover and controls for the lock screen and media keys. Not yet tried on a real phone
+
+**Branch:** `feature/FE-5.16-player`
+
 ## 2027-01-01 — FE-5.17: Home page with the song you left
 
 - Home starts with the song somebody left and the line where they stopped; on a first visit with the song of the day

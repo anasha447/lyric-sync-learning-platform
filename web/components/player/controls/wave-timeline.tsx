@@ -27,10 +27,10 @@ export function WaveTimeline({
   duration: number;
   playing: boolean;
   onSeek: (seconds: number) => void;
-  /** "mini": the phone mini player's strip, without times; its 44 px touch area overlaps the row above. */
-  size?: "bar" | "sheet" | "mini";
+  /** "finger": with room for a finger. "strip": the phone's mini player, without times. */
+  size?: "bar" | "finger" | "strip";
 }) {
-  const showTimes = size !== "mini";
+  const showTimes = size !== "strip";
   const reduceMotion = useReducedMotion() ?? false;
   const trackRef = useRef<HTMLDivElement>(null);
   const playedRef = useRef<SVGPathElement>(null);
@@ -132,7 +132,7 @@ export function WaveTimeline({
         onKeyDown={onKeyDown}
         className={cn(
           "group relative flex min-w-0 flex-1 cursor-pointer touch-none items-center rounded-sm",
-          size === "bar" ? "h-8" : "h-11",
+          { bar: "h-8", finger: "h-11", strip: "h-6" }[size],
         )}
       >
         <svg width="100%" height={DRAW_HEIGHT} className="overflow-visible" aria-hidden>

@@ -100,6 +100,8 @@ export function useRemoveStarted(onProblem: () => void) {
 const COUNTS_AFTER_SECONDS = 10;
 /** The last seconds are often silent, and many people stop there. */
 const OVER_BEFORE_END_SECONDS = 5;
+/** A finished song that plays from here is listened to again. */
+const STARTS_AGAIN_SECONDS = 5;
 const GUEST_SAVES_EVERY_SECONDS = 5;
 
 /**
@@ -117,7 +119,7 @@ export function useRememberSong(song: PublicSong, player: SongPlayer): void {
     if (place !== null) {
       player.seekTo(place);
       // the click on "Continue" is the learner's own Play; after a reload the browser may refuse it
-      player.toggle();
+      player.resume();
     }
   }, [song, player]);
 
@@ -150,6 +152,7 @@ export function useRememberSong(song: PublicSong, player: SongPlayer): void {
       now = seconds;
       if (!player.getState().playing) return;
       if (step > 0 && step < 2) playedFor += step; // a jump isn't listening
+      if (finished && seconds < STARTS_AGAIN_SECONDS) [finished, playedFor, savedAt] = [false, 0, null];
       if (playedFor < COUNTS_AFTER_SECONDS || finished) return;
       if (seconds >= player.getState().duration - OVER_BEFORE_END_SECONDS) finish();
       // the browser's own storage is cheap; the server hears the first time, on pause and at the end

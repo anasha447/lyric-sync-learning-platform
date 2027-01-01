@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { audioTime, mockApi, openControls, testSong } from "./fixtures";
+import { audioTime, mockApi, playerBar, testSong } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await mockApi(page);
@@ -20,8 +20,8 @@ test("play, pause and the space bar", async ({ page }) => {
   expect(await page.evaluate(() => document.querySelector("audio")!.paused)).toBe(true);
 });
 
-test("the timeline seeks with the keyboard and tells screen readers where it is", async ({ page }, testInfo) => {
-  const controls = await openControls(page, testInfo);
+test("the timeline seeks with the keyboard and tells screen readers where it is", async ({ page }) => {
+  const controls = playerBar(page);
   const slider = controls.getByRole("slider", { name: "Song position" });
   await slider.focus();
   await expect(slider).toBeFocused();
@@ -35,15 +35,15 @@ test("the timeline seeks with the keyboard and tells screen readers where it is"
   await expect(slider).toHaveAttribute("aria-valuetext", /^0 seconds of/);
 });
 
-test("clicking the timeline seeks", async ({ page }, testInfo) => {
-  const controls = await openControls(page, testInfo);
+test("clicking the timeline seeks", async ({ page }) => {
+  const controls = playerBar(page);
   const box = (await controls.getByRole("slider", { name: "Song position" }).boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect.poll(() => audioTime(page)).toBeCloseTo(3, 0);
 });
 
-test("speed cycles 1, 0.85, 0.75 with the pitch kept", async ({ page }, testInfo) => {
-  const controls = await openControls(page, testInfo);
+test("speed cycles 1, 0.85, 0.75 with the pitch kept", async ({ page }) => {
+  const controls = playerBar(page);
   const speed = controls.getByRole("button", { name: /^Speed/ });
   await expect(speed).toHaveText("1×");
   await speed.click();
@@ -55,10 +55,10 @@ test("speed cycles 1, 0.85, 0.75 with the pitch kept", async ({ page }, testInfo
   await expect(speed).toHaveText("1×");
 });
 
-test("translations can be hidden", async ({ page }, testInfo) => {
+test("translations can be hidden", async ({ page }) => {
   const lyrics = page.getByRole("list", { name: "Lyrics" });
   await expect(lyrics.getByText("First line")).toBeVisible();
-  const controls = await openControls(page, testInfo);
+  const controls = playerBar(page);
   const toggle = controls.getByRole("button", { name: "Show translations" });
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await toggle.click();
@@ -66,10 +66,10 @@ test("translations can be hidden", async ({ page }, testInfo) => {
   await expect(lyrics.getByText("First line")).toHaveCount(0);
 });
 
-test("looping a line plays it again instead of moving on", async ({ page }, testInfo) => {
+test("looping a line plays it again instead of moving on", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
-  const controls = await openControls(page, testInfo);
+  const controls = playerBar(page);
   const loop = controls.getByRole("button", { name: "Loop this line" });
   await loop.click();
   await expect(loop).toHaveAttribute("aria-pressed", "true");
@@ -86,18 +86,6 @@ test("looping a line plays it again instead of moving on", async ({ page }, test
     expect(t).toBeGreaterThanOrEqual(line.startMs / 1000 - 0.05);
     expect(t).toBeLessThan(line.endMs / 1000 + 0.3);
   }
-});
-
-test("phone: the mini player opens a sheet that Escape closes", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "phone", "the sheet is the phone layout");
-  const opener = page.getByRole("button", { name: /Open the player/ });
-  await opener.click();
-  const sheet = page.getByRole("dialog", { name: "Player" });
-  await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Close the player" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(sheet).toHaveCount(0);
-  await expect(opener).toBeFocused();
 });
 
 test("the wave eases into a straight line on pause", async ({ page }) => {
@@ -121,30 +109,18 @@ test("the wave eases into a straight line on pause", async ({ page }) => {
   expect(heights.at(-1)!.height).toBeLessThan(0.05);
 });
 
-test("phone: Tab stays inside the open player sheet", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "phone", "the sheet is the phone layout");
-  const sheet = await openControls(page, testInfo);
-  const inside = () => sheet.evaluate((element) => element.contains(document.activeElement));
-  for (const key of ["Tab", "Shift+Tab"]) {
-    for (let i = 0; i < 8; i++) {
-      await page.keyboard.press(key);
-      expect(await inside()).toBe(true);
-    }
-  }
-});
-
 test("Loop works before the song has started, and takes the first line", async ({ page }) => {
   const loop = page.getByRole("region", { name: "Player" }).getByRole("button", { name: "Loop this line" });
   await loop.click();
   await expect(page.getByRole("list", { name: "Lyrics" }).getByRole("listitem").first()).toContainText("(looping)");
 });
 
-test("phone: the mini player has Loop and Speed, and nothing in it overlaps", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "phone", "the mini player is the phone layout");
-  const mini = page.getByRole("region", { name: "Player" });
+test("phone: every control is large enough for a finger, and nothing overlaps", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "two rows are the phone layout");
+  const bar = playerBar(page);
   const parts = [
-    mini.getByRole("button", { name: /Open the player/ }), mini.getByRole("button", { name: "Loop this line" }),
-    mini.getByRole("button", { name: /^Speed/ }), mini.getByRole("button", { name: "Play", exact: true }), mini.getByRole("slider"),
+    bar.getByRole("button", { name: "Loop this line" }),
+    bar.getByRole("button", { name: /^Speed/ }), bar.getByRole("button", { name: "Play", exact: true }), bar.getByRole("slider"), bar.getByRole("button", { name: "Show translations" }),
   ];
   const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
   for (const [i, a] of boxes.entries()) {
@@ -154,6 +130,6 @@ test("phone: the mini player has Loop and Speed, and nothing in it overlaps", as
       expect(apart).toBe(true);
     }
   }
-  await mini.getByRole("button", { name: /^Speed/ }).click();
-  await expect(mini.getByRole("button", { name: /^Speed/ })).toHaveText("0.85×");
+  await bar.getByRole("button", { name: /^Speed/ }).click();
+  await expect(bar.getByRole("button", { name: /^Speed/ })).toHaveText("0.85×");
 });

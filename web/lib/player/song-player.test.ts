@@ -68,6 +68,51 @@ afterEach(() => detach());
 
 const state = () => player.getState();
 
+describe("pausing for a word", () => {
+  it("plays on from the same moment, even after the line was replayed", () => {
+    player.toggle();
+    audio.reach(2.5);
+    player.pauseForWord();
+    expect(state().playing).toBe(false);
+    player.replayLine(1);
+    audio.reach(3);
+    expect(state().playing).toBe(false);
+    player.resumeAfterWord();
+    expect(audio.currentTime).toBe(2.5);
+    expect(state().playing).toBe(true);
+  });
+
+  it("stays paused when the song was paused before, and ends a replay", () => {
+    audio.reach(1.5);
+    player.pauseForWord();
+    player.replayLine(2);
+    player.resumeAfterWord();
+    expect(audio.currentTime).toBe(1.5);
+    expect(state().playing).toBe(false);
+  });
+
+  it("keeps the first moment when a second word follows", () => {
+    player.toggle();
+    audio.reach(1.2);
+    player.pauseForWord();
+    player.pauseForWord();
+    player.resumeAfterWord();
+    expect(state().playing).toBe(true);
+    expect(audio.currentTime).toBe(1.2);
+  });
+
+  it("is over once the learner plays, pauses, seeks or chooses a line", () => {
+    for (const choose of [() => player.toggle(), () => player.seekTo(5), () => player.playFromLine(2)]) {
+      player.pauseForWord();
+      choose();
+      const { currentTime, paused } = audio;
+      player.resumeAfterWord();
+      expect([audio.currentTime, audio.paused]).toEqual([currentTime, paused]);
+      player.pause();
+    }
+  });
+});
+
 describe("following the song", () => {
   it("knows the line being sung, and the last one that started", () => {
     expect(state()).toMatchObject({ activeLine: -1, lastLine: -1 });
