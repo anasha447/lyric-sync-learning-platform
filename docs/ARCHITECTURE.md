@@ -107,7 +107,7 @@ Rules ([ADR-0002](adr/0002-modular-monolith.md)):
 - Queries go through public APIs, state changes travel as events. Events between modules go through the Modulith event publication registry, a transactional outbox, so they survive crashes.
 - Two tests fail the build when a rule is broken: `ModularityTest` (`ApplicationModules.verify()`, module boundaries) and `HexagonalArchitectureTest` (ArchUnit, layers inside each module). The domain may depend only on the JDK and its own domain packages.
 - `HexagonalArchitectureTest` also keeps the packages sorted: enums, ports and repositories. `domain/lrc` stays one package on purpose: most of its classes are hidden from the rest of the app.
-- `./mvnw verify` also writes module diagrams and canvases (PlantUML, AsciiDoc) to `backend/target/spring-modulith-docs`.
+- `./mvnw verify` also writes module diagrams and canvases (PlantUML, AsciiDoc) to `backend/lyricsync-service/target/spring-modulith-docs`.
 
 ## 4. Ingestion
 
@@ -249,9 +249,10 @@ The setup is in [`deploy/`](../deploy/README.md), apart from the local stack: ow
 
 ```
 /
-├── backend/            Spring Boot + Modulith
-├── identity-service/
-├── nlp-service/        FastAPI + spaCy
+├── backend/
+│   ├── lyricsync-service/   Spring Boot + Modulith: catalog, dictionary, learning, statistics
+│   ├── identity-service/    Spring Boot: accounts and login
+│   └── nlp-service/         FastAPI + spaCy
 ├── web/                (Sprint 3)
 ├── docs/               spec, architecture, ADRs, devlog
 ├── compose.yaml        local stack (OPS-2.4)

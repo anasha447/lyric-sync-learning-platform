@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: maven
-    directories: [/backend, /identity-service]
+    directories: [/backend/lyricsync-service, /backend/identity-service]
     schedule:
       interval: weekly
       day: monday
@@ -27,7 +27,7 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: docker
-    directories: [/backend, /identity-service]
+    directories: [/backend/lyricsync-service, /backend/identity-service]
     schedule:
       interval: weekly
       day: monday
@@ -78,7 +78,7 @@ updates:
         patterns: ["eslint*", "@eslint/*", "typescript*", "vitest", "jsdom", "@testing-library/*", "@playwright/*", "globals", "@types/node"]
 
   - package-ecosystem: uv
-    directory: /nlp-service
+    directory: /backend/nlp-service
     schedule:
       interval: weekly
       day: monday

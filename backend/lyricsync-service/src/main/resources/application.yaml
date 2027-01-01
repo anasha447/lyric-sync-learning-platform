@@ -32,7 +32,7 @@ spring:
   docker:
     compose:
       # `./mvnw spring-boot:run` starts Postgres and RabbitMQ from the root compose file
-      file: ../compose.yaml
+      file: ../../compose.yaml
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     username: ${RABBITMQ_USER:lyricsync}

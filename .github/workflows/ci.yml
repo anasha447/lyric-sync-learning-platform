@@ -37,13 +37,13 @@ jobs:
         with:
           filters: |
             backend:
-              - 'backend/**'
+              - 'backend/lyricsync-service/**'
               - '.github/workflows/ci.yml'
             identity:
-              - 'identity-service/**'
+              - 'backend/identity-service/**'
               - '.github/workflows/ci.yml'
             nlp:
-              - 'nlp-service/**'
+              - 'backend/nlp-service/**'
               - '.github/workflows/ci.yml'
             web:
               - 'web/**'
@@ -61,7 +61,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: backend
+        working-directory: backend/lyricsync-service
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -69,7 +69,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: backend/lyricsync-service/pom.xml
       - name: Unit and integration tests (Testcontainers)
         run: ./mvnw -B verify
 
@@ -104,7 +104,7 @@ jobs:
       - name: Build image (not pushed yet)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: backend
+          context: backend/lyricsync-service
           load: true
           tags: |
             ${{ steps.meta.outputs.tags }}
@@ -139,7 +139,7 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: backend
+          context: backend/lyricsync-service
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -153,7 +153,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: identity-service
+        working-directory: backend/identity-service
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -161,7 +161,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: identity-service/pom.xml
+          cache-dependency-path: backend/identity-service/pom.xml
       - name: Unit and integration tests (Testcontainers)
         run: ./mvnw -B verify
 
@@ -196,7 +196,7 @@ jobs:
       - name: Build image (not pushed yet)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: identity-service
+          context: backend/identity-service
           load: true
           tags: |
             ${{ steps.meta.outputs.tags }}
@@ -231,7 +231,7 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: identity-service
+          context: backend/identity-service
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -245,14 +245,14 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: nlp-service
+        working-directory: backend/nlp-service
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: '0.13.9'
           enable-cache: true
-          cache-dependency-glob: nlp-service/uv.lock
+          cache-dependency-glob: backend/nlp-service/uv.lock
       - name: Install the locked packages (with the spaCy model from GitHub)
         run: uv sync --locked
       - run: uv run ruff check .
@@ -290,7 +290,7 @@ jobs:
       - name: Build image (not pushed yet)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: nlp-service
+          context: backend/nlp-service
           load: true
           tags: |
             ${{ steps.meta.outputs.tags }}
@@ -329,7 +329,7 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: nlp-service
+          context: backend/nlp-service
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -380,21 +380,21 @@ jobs:
       - name: Build the backend image from this commit
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: backend
+          context: backend/lyricsync-service
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/lyricsync-backend:e2e
           cache-from: type=gha,scope=backend
       - name: Build the nlp image from this commit
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: nlp-service
+          context: backend/nlp-service
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/lyricsync-nlp:e2e
           cache-from: type=gha,scope=nlp
       - name: Build the identity image from this commit
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: identity-service
+          context: backend/identity-service
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/lyricsync-identity:e2e
           cache-from: type=gha,scope=identity

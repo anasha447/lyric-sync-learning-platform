@@ -55,7 +55,7 @@ services:
   backend:
     # the image CI publishes; `docker compose --profile app build backend` builds it locally instead
     image: ghcr.io/anasha447/lyricsync-backend:${BACKEND_TAG:-main}
-    build: ./backend
+    build: ./backend/lyricsync-service
     profiles: [app]
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/lyricsync
@@ -113,7 +113,7 @@ services:
   identity:
     # accounts and login tokens; `docker compose --profile app build identity` builds it locally
     image: ghcr.io/anasha447/lyricsync-identity:${IDENTITY_TAG:-main}
-    build: ./identity-service
+    build: ./backend/identity-service
     profiles: [app]
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/lyricsync
@@ -165,7 +165,7 @@ services:
   nlp:
     # the image CI publishes; `docker compose --profile app build nlp` builds it locally instead
     image: ghcr.io/anasha447/lyricsync-nlp:${NLP_TAG:-main}
-    build: ./nlp-service
+    build: ./backend/nlp-service
     profiles: [app]
     environment:
       RABBITMQ_HOST: rabbitmq
