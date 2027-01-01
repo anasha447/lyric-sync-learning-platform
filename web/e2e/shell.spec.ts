@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test("navigates between sections and marks the current one", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Feel the song. Remember the words." })).toBeVisible();
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { level: 1, name: "Learn German with songs." })).toBeVisible();
 
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await nav.getByRole("link", { name: "Library" }).click();
@@ -19,7 +19,7 @@ test("navigates between sections and marks the current one", async ({ page }, te
 });
 
 test("nothing scrolls sideways", async ({ page }) => {
-  for (const path of ["/", "/library", "/favourites", "/review", "/vocabulary", "/profile"]) {
+  for (const path of ["/", "/home", "/library", "/favourites", "/review", "/vocabulary", "/profile"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -28,7 +28,7 @@ test("nothing scrolls sideways", async ({ page }) => {
 });
 
 test("keyboard: skip link first, then every nav item is reachable", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/home");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
@@ -89,7 +89,7 @@ test("the sidebar opens for the keyboard, and a guest signs up from it", async (
 });
 
 test("the page background is page from the first paint", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/home");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe("rgb(18, 8, 31)");
 });
@@ -99,5 +99,5 @@ test("unknown pages show the 404 with a way home", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This page isn't playing." })).toBeVisible();
   await page.getByRole("link", { name: "Go home" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/home$/);
 });

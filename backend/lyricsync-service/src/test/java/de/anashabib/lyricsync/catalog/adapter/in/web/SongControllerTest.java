@@ -189,7 +189,8 @@ class SongControllerTest {
     @Test
     void listsPublishedSongsForALevel() throws Exception {
         when(browse.listPublished(new LibraryFilter(CefrLevel.B1, null, SongOrder.LATEST), 1)).thenReturn(new SongPage<>(
-                List.of(new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000, null)),
+                List.of(new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000, null,
+                        List.of(new Category(new UUID(0, 9), new Slug("before-sleep"), "Before sleep")))),
                 1, 20, 21));
 
         mockMvc.perform(get("/api/songs").param("level", "b1").param("page", "1"))
@@ -197,6 +198,7 @@ class SongControllerTest {
                 .andExpect(header().string("Cache-Control", containsString("max-age=60")))
                 .andExpect(jsonPath("$.items[0].slug").value("die-gedanken-sind-frei"))
                 .andExpect(jsonPath("$.items[0].artist").value("Traditional"))
+                .andExpect(jsonPath("$.items[0].categories[0].name").value("Before sleep"))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.totalItems").value(21))
                 .andExpect(jsonPath("$.totalPages").value(2));
@@ -204,8 +206,8 @@ class SongControllerTest {
 
     @Test
     void aBrowserThatHasTheListGetsA304UntilTheListChanges() throws Exception {
-        SongSummary first = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000, null);
-        SongSummary second = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000002"), "die-loreley", "Die Loreley", "Traditional", CefrLevel.B1, 60_000, null);
+        SongSummary first = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000001"), "die-gedanken-sind-frei", "Die Gedanken sind frei", "Traditional", CefrLevel.B1, 60_000, null, List.of());
+        SongSummary second = new SongSummary(UUID.fromString("00000000-0000-0000-0000-000000000002"), "die-loreley", "Die Loreley", "Traditional", CefrLevel.B1, 60_000, null, List.of());
         when(browse.listPublished(NEWEST, 0)).thenReturn(new SongPage<>(List.of(first), 0, 20, 1));
         String tag = mockMvc.perform(get("/api/songs"))
                 .andExpect(header().string("Cloudflare-CDN-Cache-Control", containsString("max-age=86400")))

@@ -46,7 +46,7 @@ public class PublishedSongQueryAdapter implements PublishedSongQueryPort {
     @Transactional(readOnly = true)
     public SongPage<SongSummary> findPublished(LibraryFilter filter, Map<UUID, Long> scores, int page, int size) {
         List<SongSummary> songs = asking(filter, scores,
-                "SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key " + MATCHING
+                "SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key, " + SongSummaryRows.CATEGORIES + " " + MATCHING
                         + orderOf(filter) + " LIMIT :size OFFSET :skip")
                 .param("size", size).param("skip", (long) page * size)
                 .query(SongSummaryRows::read).list();

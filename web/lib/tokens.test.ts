@@ -47,7 +47,7 @@ describe("theme.css matches DESIGN.md", () => {
     expect(themeVar(`radius-${name}`)).toBe(value);
   });
 
-  it("finds every text style", () => expect(textSizes).toHaveLength(11));
+  it("finds every text style", () => expect(textSizes).toHaveLength(13));
 
   it.each(textSizes)("text %s", (name, size, phoneSize) => {
     expect(themeVar(`text-${name}`)).toBe(size);

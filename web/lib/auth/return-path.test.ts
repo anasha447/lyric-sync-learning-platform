@@ -9,10 +9,10 @@ describe("returnPath", () => {
 
   it.each([null, "", "https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "songs", "/api/auth/google"])(
     "goes home instead of to %j",
-    (path) => expect(returnPath(path)).toBe("/"),
+    (path) => expect(returnPath(path)).toBe("/home"),
   );
 
   it.each(["/login", "/login?google=failed", "/signup", "/reset-password", "/verify-email"])("doesn't open the popup again for %s", (path) =>
-    expect(returnPath(path)).toBe("/"),
+    expect(returnPath(path)).toBe("/home"),
   );
 });

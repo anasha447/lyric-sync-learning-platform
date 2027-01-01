@@ -65,6 +65,8 @@ export type SongSummary = {
   artist: string;
   level: Level | null;
   durationMs: number;
+  /** By name, at most three. A copy of the list from before they existed, in a cache, has none. */
+  categories?: { slug: string; name: string }[];
 };
 
 /** The songs of all loaded pages. One published meanwhile moves the others down, so the last of a page can come again. */

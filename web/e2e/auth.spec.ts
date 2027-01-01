@@ -181,7 +181,7 @@ test("Google comes back into the popup, over the page the learner came from", as
 
   await page.goto("/login?google=cancelled&returnTo=https%3A%2F%2Fevil.example");
   await expect(popup(page, "Log in").getByRole("alert")).toHaveText("You stopped the login with Google. Nothing has changed.");
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/home");
 });
 
 test("Continue with Google leaves with the way back", async ({ page }) => {
@@ -199,7 +199,7 @@ test("the links in our mails open the popup, and their secret leaves the address
   const auth = await mockAuth(page);
   await page.goto("/reset-password#token=secret");
   const reset = popup(page, "Set a new password");
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/home");
   await reset.getByLabel("New password", { exact: true }).fill(PASSWORD);
   await reset.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
   await reset.getByRole("button", { name: "Save and log in" }).click();
@@ -240,4 +240,17 @@ test("a learner stays signed in and can sign out; guests cost no request", async
   await expect(profile(page).getByText("Guest")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("lyricsync.signed-in"))).toBeNull();
   expect(auth.sent("/api/auth/refresh")).toHaveLength(1);
+});
+
+test("whoever logs in on the landing page, or already is, goes to Home", async ({ page }) => {
+  await mockAuth(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Log in" }).click();
+  await popup(page, "Log in").getByLabel("Email").fill("anna@example.com");
+  await popup(page, "Log in").getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await popup(page, "Log in").getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL("/home");
+  await page.goto("/");
+  await expect(page).toHaveURL("/home");
 });

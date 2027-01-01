@@ -29,6 +29,20 @@ typography:
     fontWeight: 700
     lineHeight: 1.1
     letterSpacing: "-0.02em"
+  section:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "2.125rem"
+    fontSizePhone: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
+  statement:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1.625rem"
+    fontSizePhone: "1.375rem"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   display:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.875rem"
@@ -61,22 +75,22 @@ typography:
     fontWeight: 500
     lineHeight: 1.4
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   reading:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   translation:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.3
@@ -196,6 +210,16 @@ The system has two modes:
 
 A quiet violet night, with warm amber for sound and teal for meaning. Violet and amber are the colours of the Deutify logo.
 
+### Logo
+A D with headphones and an amber wave. D and headphones share **one light from the top left**, across the whole logo. The shape and the direction of the light never change; the colours follow the background:
+
+| | Violet, from top left to bottom right | Wave | Weakest contrast |
+|---|---|---|---|
+| **On dark** | `#EBDDFF` → `#B98AF0` → `#9A55E8` | `#F59E0B` | 4.5:1 |
+| **On light** (emails, print, the later light theme) | `#A566EC` → `#8A37D2` → `#5B1E9E` | `#D97706` | 3.0:1 |
+
+The violets that aren't in the palette are for the logo only. Files: `web/public/brand/`, as SVG, with WebP copies where SVG isn't possible. The D alone is for places under 32 px, such as the browser tab.
+
 In CSS each colour is a variable named by its job (`--color-page`, `--color-frame`, `--color-card`, `--color-sound`, …; Tailwind makes `bg-page` and the like from them). A theme changes the variables, nothing else. Components use only these names, never a colour's look ("plum") and never a raw value.
 
 ### Primary
@@ -237,25 +261,25 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 ## Typography
 
 **Display Font:** Plus Jakarta Sans (fallback: system-ui, sans-serif)
-**Body Font:** Inter (fallback: system-ui, sans-serif)
+**Body Font:** Figtree (fallback: system-ui, sans-serif)
 **Mono Font:** JetBrains Mono (fallback: ui-monospace, monospace)
 
-**Character:** Plus Jakarta Sans is geometric with warm round shapes: confident for headings and big enough to sing along to. Inter carries everything you read quickly: translations, navigation, forms. JetBrains Mono keeps every number in its place.
+**Character:** Plus Jakarta Sans is geometric with warm round shapes: confident for headings and big enough to sing along to. Figtree carries everything you read quickly: translations, navigation, forms. It is round and friendly like the headings, so small texts keep our warm voice. JetBrains Mono keeps every number in its place.
 
 All three are **self-hosted** (`@fontsource-variable`), never loaded from Google's servers: a German court ruled that this leaks visitors' IP addresses (GDPR). `font-display: swap`, with only the weights listed below loaded. All three support German characters (ä, ö, ü, ß, ẞ).
 
 ### Hierarchy
-- **Hero** (700, 46 px; phone 36 px): the landing page only.
+- **Hero** (700, 46 px; phone 36 px), **Section** (700, 34 px; phone 24 px) and **Statement** (700, 26 px; phone 22 px): the landing page only.
 - **Display** (700, 30 px; phone 29 px): the song title on the song page from tablets on, onboarding questions, the song of the day.
 - **Headline** (700, 22 px; phone 21 px): page titles ("Your A2 songs"), section heads on Home, the song title on a phone.
 - **Title** (600, 15 px): song card titles, card headings, option cards.
 - **Lyric Active** (600, 25 px; phone 21 px): the line being sung.
 - **Lyric** (500, 18 px; phone 16 px): every other lyric line, in `ink-muted`.
-- **Body** (Inter 400, 14 px): everything in the app that isn't one of the others.
-- **Reading** (Inter 400, 16 px): long texts (Privacy, Impressum), at most 65ch per line, and **text fields on touch devices**: iPhones zoom into a field with smaller text.
-- **Translation** (Inter 400, 14 px): under each lyric line, in `teal-light`.
+- **Body** (Figtree 400, 14 px): everything in the app that isn't one of the others.
+- **Reading** (Figtree 400, 16 px): long texts (Privacy, Impressum), at most 65ch per line, and **text fields on touch devices**: iPhones zoom into a field with smaller text.
+- **Translation** (Figtree 400, 14 px): under each lyric line, in `teal-light`.
 - **Long lines:** a lyric too wide for its row is set smaller until it fits, but never below 15 px. If it still doesn't fit, it goes back to its normal size and takes two even rows. Its place is kept from the start, so nothing moves when it is sung. A PC has room for almost every line on one row; on phones two rows are normal. Translations never shrink; they wrap.
-- **Label** (Inter 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
+- **Label** (Figtree 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
 - **Mono** (JetBrains Mono 500, 0.8125rem, `font-variant-numeric: tabular-nums`): times (`1:24 / 3:05`), counters, review counts.
 
 ### Named Rules
@@ -293,8 +317,19 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 
 **Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop). Up to 3 songs get larger cards (3 columns from tablets on), so the page doesn't look empty.
 
+**Landing page.** The public front door at `/`, without the sidebar and the phone's navigation. Content is at most 1144 px wide (1080 px without its edges), with 56 px above and below each section (32 px on a phone). Somebody who is signed in goes straight to Home.
+1. **Header:** the logo with the name, "Songs" (not on a phone) and **Sign up**, plain like the link beside it, because most visitors have no account yet. It opens the popup, which also leads to "Log in".
+2. **Hero:** *"Learn German with songs."* (Hero), one sentence, **Start listening** (48 px, leads to Home), *"Listen and learn for free."*, four lyric lines and the large wave over a 56 px play button. On a 1440 × 900 screen all of it fits without scrolling. A violet and a teal light lie behind it.
+3. **The large wave** runs across the whole page: calm at both edges, tallest above the play button, the same on both sides. The line **stands still**, also when paused; only the amber moves over it, from left to right, and then starts again at the left. It runs from the first moment: one round takes 16 s, on a phone 26 s. The button stops it. With reduced motion it waits for a press on ▶.
+   **The lyrics** run with it: the active line keeps its place, with one line above and two below, and the four lines move through it in a loop. Place, size and colour glide together over `duration-slow`, as on the song page.
+4. **Every word explains itself** with a word card, **Replay the moment** with a review card. Both are examples: their buttons feel like real ones, but do nothing.
+5. **Pick a song to listen to:** four songs of the library, from different categories and with different covers as far as the library allows. The song card shows the category between level and length. A fifth, narrower card, **See more**, leads to the Library. Phones swipe and see a part of the next card.
+6. **A statement** (*"A language belongs in your heart, not just your head."*), centred, without a box, then a last **Start listening**.
+
+The hero shows an example we wrote, without sound. Before the launch a real song that we may use takes its place. The page never hints at a mobile app: no phone frames, no store buttons.
+
 **Home, top to bottom.**
-1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Feel the song. Remember the words."* with *"Learn German with songs"* below it.
+1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Learn German with songs."*
 2. **Continue listening**: one wide card with cover, title, progress. It goes on where the learner stopped. Hidden when there is nothing to go on with.
 3. **Song of the day**: one large card with the cover, title (Display), level, length and **Open the song**, with the ambient glow of its cover behind it. The same song for everybody, all day; never the one under Continue listening.
 4. **Reviews waiting**: a card with *"5 moments are waiting for you"* and **Review now**. It appears when review cards are due, so for a new learner after the first finished songs; hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
@@ -582,7 +617,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 - **Review:**
   - one card at a time (`card`); the front shows the German word and its line, with a button that plays only this line. **Back** and **Next** beside it move without answering
   - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
-  - on the back two buttons, **Not yet** and **I know it**, with the day the word comes back beneath in `mono`; then **Undo** in the toast. **Remove this word** is a quiet text button
+  - on the back two buttons, **Hard** and **Easy**, with the day the word comes back beneath in `mono`; then **Undo** in the toast. **Remove this word** is a quiet text button
   - the summary at the end: *"Nice work, Anas: 12 reviewed"*
 - **Vocabulary:** a list of saved words (gender-coloured lemma with its article, meanings, sightings count), search, sort.
 - **Profile / Settings:**

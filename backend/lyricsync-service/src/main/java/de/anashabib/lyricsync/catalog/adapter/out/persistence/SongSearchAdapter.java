@@ -23,12 +23,12 @@ class SongSearchAdapter implements SongSearchPort {
     private static final double SIMILAR = 0.45; // chosen with the examples in SongSearchAdapterTest
 
     private static final String PUBLISHED = """
-            FROM (SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key,
+            FROM (SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key, %s,
                          catalog.search_text(s.title) AS plain_title, catalog.search_text(a.name) AS plain_artist,
                          catalog.search_text(:text) AS typed
                   FROM catalog.song s JOIN catalog.artist a ON a.id = s.artist_id
                   WHERE s.status = 'PUBLISHED') song
-            """;
+            """.formatted(SongSummaryRows.CATEGORIES);
     private static final String MATCHING = PUBLISHED + """
             WHERE (cardinality(:levels::text[]) = 0 OR cefr_level = ANY (:levels::text[]))
               AND NOT EXISTS (SELECT 1 FROM unnest(:words::text[]) word

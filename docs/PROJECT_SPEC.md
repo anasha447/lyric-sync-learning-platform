@@ -45,7 +45,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 | F4 | **Loop line + slow speed** | Loop the current line; speeds 1× / 0.85× / 0.75× with pitch preserved. |
 | F5 | **Separable verbs** | In "Ich **rufe** dich **an**", either part highlights its *partner token* and shows **anrufen**. |
 | F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (the line it was heard in). Saving the same word from another song adds a sighting. |
-| F7 | **Review with song audio** | Cards with the German word and its line; a click turns them. "I know it" or "Not yet" decides when a word comes back (section 5.3). Words come from what the learner saved, and from the songs they played. |
+| F7 | **Review with song audio** | Cards with the German word and its line; a click turns them. "Easy" or "Hard" decides when a word comes back (section 5.3). Words come from what the learner saved, and from the songs they played. |
 | F8 | **Line translation on request** | Per line, or for the whole song. |
 | F9 | **Levels and onboarding** | Library tabs A1–B2. A four-step *onboarding* on the first visit asks for a *display name* (optional), the level, *learning reasons* and daily minutes. |
 | F10 | **Admin ingestion + review** | Upload audio + `.lrc`, preview the sync, the pipeline analyses the song, the admin fixes *unmatched* tokens and edits translations, then publishes. |
@@ -99,7 +99,7 @@ Library → song card → Song page
 Nav badge "12 due" → /review
   → Front: the German word + the line it was heard in, ▶ plays only this line; Back / Next move without answering
   → Click → the card turns: translation, gender, plural or verb forms, the translated line
-  → "Not yet" / "I know it" → the card leaves; Undo; "Remove this word"
+  → "Hard" / "Easy" → the card leaves; Undo; "Remove this word"
   → Session summary + today's goal
 ```
 **Which words.** A song gives words once the learner played it for ten seconds; it needn't be finished (ADR-0018).
@@ -113,7 +113,7 @@ Nav badge "12 due" → /review
 
 **A session** has up to ten cards, five of them new at most: first the words missed last time, then the others that wait, then new ones. A card names only its song ("From Sowieso").
 
-**When.** "Not yet": once more at the end of the session, and tomorrow, and the word starts again. "I know it": the word rests for 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. After its rest
+**When.** "Hard": once more at the end of the session, and tomorrow, and the word starts again. "Easy": the word rests for 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. After its rest
 
 - a **saved** word comes back by itself;
 - a **picked** word waits until its song is played again. The app suggests the song: "Play Sowieso again? 4 words are waiting in it."
@@ -153,7 +153,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 ### 6.2 Routes
 | Route | Purpose |
 |-------|---------|
-| `/` | Landing |
+| `/` | Landing page; leads to `/home` for somebody who is signed in |
 | `/signup`, `/login`, `/verify-email`, `/reset-password` | Open the login popup over the page the learner came from, or over Home. Mails and Google lead here |
 | `/onboarding` | Four steps: name, level, why German, daily minutes (guest or learner) |
 | `/home` | Welcome, continue listening, reviews due, songs for your level, recently added |
@@ -200,7 +200,7 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 
 **Fill the gap in Review** (LRN-4, `/review/gaps`)
 - The learner hears a line and types the hidden word. A form of *der/die/das* before a noun is hidden too and typed with it; if only the article is wrong, the page says so.
-- First mistake: the first letter. Second: the answer is shown and must be typed; that counts as "Not yet". *Skip* too. The gap stays until it is solved.
+- First mistake: the first letter. Second: the answer is shown and must be typed; that counts as "Hard". *Skip* too. The gap stays until it is solved.
 - Buttons for *ä ö ü ß* stand below the field. Typing is as forgiving as below.
 
 **Fill the gap while listening** (LRN-2, an option on the song page)
@@ -269,7 +269,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/auth/account` | identity | What it stores about the account, without password and tokens. The backend asks for it with the learner's own token |
 | `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
 | `GET /api/auth/accounts?email=&page=`, `/totals`, `/{id}` | identity | ADMIN; the accounts, newest first, 20 a page, with whether the email is confirmed and `signsInWith`. The backend asks with the admin's own token. The role is read from the database, so a former admin is out at once |
-| `GET /api/songs?level=&category=&sort=&page=` | backend | Published songs only, each with `coverUrl`; `sort` is `latest` (default), `most-listened`, `most-favourited` or `shortest`; `orders` lists those worth offering now; cacheable (section 7.7) |
+| `GET /api/songs?level=&category=&sort=&page=` | backend | Published songs only, each with `coverUrl` and `categories` (`slug`, `name`); `sort` is `latest` (default), `most-listened`, `most-favourited` or `shortest`; `orders` lists those worth offering now; cacheable (section 7.7) |
 | `GET /api/search?q=&level=&page=` | backend | Published songs by title, artist and level, 20 a page; `similar` when nothing was found (section 7.12); cacheable |
 | `GET /api/categories` | backend | Categories with at least three published songs: `slug`, `name`, `songs` (how many); cacheable |
 | `GET /api/categories/{slug}?page=` | backend | One category with a page of its songs, the newest first; also with a single song |

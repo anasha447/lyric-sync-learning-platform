@@ -4,6 +4,13 @@ Every frontend ticket from Sprint 3 to launch, in build order. Each ticket follo
 
 The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012), in `web/`. Stack: TypeScript, Tailwind, shadcn/ui, TanStack Query, Motion, Lucide icons, self-hosted fonts.
 
+**Page by page.** Each page is designed first (three options at 1440 and 390 px, the owner chooses) and then built, in this order: landing page, Home with the left menu (FE-5.15), Library, song page with the player across pages (FE-5.16), Review (FE-5.7), Vocabulary, Favourites, Profile and settings, admin panel.
+
+**What we take from other learning sites** (looked at on 2027-01-01, for structure only, never for colours or texts)
+- *For v1:* ← / → for the previous and next line, R repeats it, ? lists the keys; a "Following the song" label; "Words in this song" (5 to 10, after FE-5.7); a thin teal line under saved words (FE-5.7); the time left on the Continue card.
+- *Later:* a daily missing word without a score; sharing a line as a picture, if the song's licence allows it.
+- *Not for us:* streaks, leaderboards, ratings, comments, an endless feed, three columns on the song page, times beside the lines, talking to an AI, paid plans, offer banners.
+
 **Definition of done for every ticket**
 - Built only from design tokens; no raw colours, sizes or timings.
 - Checked at 390 px and 1440 px, keyboard only, and with `prefers-reduced-motion`.
@@ -73,7 +80,7 @@ New name, colours and sizes, before more pages are built in the old look. Rows a
 | **FE-6.2** Admin songs | Song list with statuses and failure reasons, upload form (audio, `.lrc` or pasted text, title, artist, level, license and note, **cover and cover note**), sync preview with the real player, duration read from the audio file. **A warning when the analysis is done and words have no meaning**, with a link to them. **Places the AI marked in the lyrics**, one decision per mark: play the line, then take a suggestion, type the right words or the whole line, or ignore it. "Continue" once for the whole song. No button that accepts all. Work-tool style. | Dense tables, no glow | BE-6.2, BE-6.7 |
 | **FE-6.3** Token review | The word list of a song with **words without a meaning highlighted**. Link a word to another entry, here or in the whole song, mark names and sounds, choose up to three of the entry's meanings and their order for this line, edit line translations, publish (needs a level and no unmatched words). **Cases:** confirm all that agree at once; where our rule and the AI differ, both answers and their reasons. | Work-tool style | BE-6.3, BE-6.5 |
 | **FE-6.4** Privacy pages | Impressum, Datenschutz (naming Cloudflare, R2, Resend, Grafana as processors, and that the admin can see the list of learners), credits footer (Wiktionary CC BY-SA), data export and account deletion in Settings. | Read mode, 65ch | BE-6.4 |
-| **FE-6.5** Landing page | The public front door in **Persuade** mode: a full-bleed cover glow, the live wave as the hero, one line of promise, "Start listening" into onboarding, three short sections. No invented testimonials. | Bolder within the same tokens | FE-3.x, FE-6.1 |
+| **FE-6.5** Landing page | The public front door in **Persuade** mode, as in DESIGN.md → Layout → Landing page. "Start listening" leads to Home, and into onboarding once FE-6.1 is there. Home moves to `/home`. Figtree and the new logo come with it. No invented testimonials. | Bolder within the same tokens | FE-3.x, FE-6.1 |
 | **FE-6.6** Reporting listens | The player reports listens, full listens, word lookups and line replays in one small message; nothing visible for the learner. | None | STAT-1 |
 | **FE-6.7** Statistics page | Listens per song (today, 30 days, total), share of full listens, most looked-up words, words without a meaning, most replayed lines. | Work-tool style, plain tables | STAT-2, FE-6.2 |
 | **FE-6.8** Learners page | Totals per level and reason, the list with search by email, and one learner's details next to it, loaded on click: account, level, reasons, last active day, finished songs with how many times. | Work-tool style; only for looking | BE-6.8, FE-6.2 |

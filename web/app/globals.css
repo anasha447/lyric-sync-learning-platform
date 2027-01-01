@@ -14,6 +14,8 @@
 @media (width < 48rem) {
   :root {
     --text-hero: 2.25rem;
+    --text-section: 1.5rem;
+    --text-statement: 1.375rem;
     --text-display: 1.8125rem;
     --text-headline: 1.3125rem;
     --text-lyric-active: 1.3125rem;

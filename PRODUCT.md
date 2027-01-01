@@ -16,7 +16,7 @@ A **guest** can listen, read line translations and look up 5 words a day without
 Deutify turns German songs into lessons: the lyrics light up line by line in time with the music, every word can be looked up for its meaning, base form and gender, and saved words come back in spaced-repetition reviews that replay the exact line they were heard in. Success is a learner who comes back daily, remembers words because they remember the song, and moves up a level.
 
 ## Positioning
-*"Feel the song. Remember the words."* Always together with *"Learn German with songs"*, so a new visitor knows at once what this is: on the landing page and on Home at a first visit.
+*"Learn German with songs."* The headline of the landing page and of Home at a first visit, so a new visitor knows at once what this is. Under the landing page's button: *"Listen and learn for free."*
 
 The review replays the learner's own moment: the same song, the same line, the same voice. Vocabulary apps show a word on a card; Deutify brings back the bar of music it was learned in. The whole product is built around listening first, not around a course.
 
@@ -30,7 +30,7 @@ The review replays the learner's own moment: the same song, the same line, the s
   Answers live in the browser until sign-up, then move to the learner. All of them can be changed in Settings.
 - **Home:** a welcome line using the display name, continue listening, the song of the day, reviews due, songs for the learner's level, recently added.
 - **A song:** play it, read along, jump to a line, loop it, slow it down, look up words, save them. It plays on while the learner visits other pages, uses another app or locks the phone; looking up a word pauses it, closing the card plays it on.
-- **Review:** see the word and hear its line, turn the card, say "I know it" or "Not yet".
+- **Review:** see the word and hear its line, turn the card, say "Easy" or "Hard".
 - **Admin:** upload audio, `.lrc` lyrics, a cover and its note; check the sync; fix words; publish.
 
 ## Capabilities and Constraints
@@ -46,7 +46,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 
 ## Brand Commitments
 - Name: **Deutify**, with a capital D. The code, the repository and the servers keep the first name, lyricsync (ADR-0017); a learner never sees it.
-- Logo: violet and amber (the file is still to come). Until then the name stands as text.
+- Logo: a D with headphones and an amber wave, in violet lit from the top left (DESIGN.md → Logo). One version for dark backgrounds, one for light ones.
 - **Persona:** a friend who shows you a song you end up playing on repeat, and explains what the lyrics mean along the way.
 - **Voice:** warm, calm, short and encouraging; speaks to the learner as "you".
   - Clear names for finding things (**Review**, **Vocabulary**, "Save to review", "Replay line"); warm words in sentences. On Home, due review cards are *"5 moments are waiting for you"*.

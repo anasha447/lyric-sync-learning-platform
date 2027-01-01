@@ -33,8 +33,8 @@ export function HomeScreen() {
       {today && <AmbientGlow slug={today.slug} />}
       <div className="relative flex flex-col gap-6">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-headline text-ink">{last ? "Welcome back" : "Feel the song. Remember the words."}</h1>
-          {!last && <p className="text-body text-ink-muted">Learn German with songs</p>}
+          <h1 className="font-display text-headline text-ink">{last ? "Welcome back" : "Learn German with songs."}</h1>
+          {!last && <p className="text-body text-ink-muted">Each line lights up as it&apos;s sung, and every word explains itself.</p>}
         </div>
         {last && <ContinueCard song={last} />}
         {query.isPending ? (

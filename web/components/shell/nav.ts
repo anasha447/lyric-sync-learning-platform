@@ -8,7 +8,7 @@ export type NavGroup = { label?: string; items: (NavItem & { color: string })[] 
 export const sidebarGroups: NavGroup[] = [
   {
     items: [
-      { href: "/", label: "Home", icon: House, color: "text-violet-light" },
+      { href: "/home", label: "Home", icon: House, color: "text-violet-light" },
       { href: "/library", label: "Library", icon: Library, color: "text-violet-light" },
       { href: "/favourites", label: "Favourites", icon: Heart, color: "text-teal-light" },
     ],
@@ -24,14 +24,13 @@ export const sidebarGroups: NavGroup[] = [
 
 /** Bottom tab bar on phones: Vocabulary moves into Profile, next to the account block. */
 export const tabItems: NavItem[] = [
-  { href: "/", label: "Home", icon: House },
+  { href: "/home", label: "Home", icon: House },
   { href: "/library", label: "Library", icon: Library, also: "/favourites" },
   { href: "/review", label: "Review", icon: Layers },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
-/** "/" matches only Home; other items also match their sub-pages (/library/a2). */
+/** An item also stands for its sub-pages (/library/a2). */
 export function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

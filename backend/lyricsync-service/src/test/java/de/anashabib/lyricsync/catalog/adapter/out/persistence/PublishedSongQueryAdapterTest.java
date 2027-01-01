@@ -86,6 +86,8 @@ class PublishedSongQueryAdapterTest {
                 SELECT s.id, c.id FROM catalog.song s, catalog.category c WHERE s.slug IN ('haenschen-klein', 'die-gedanken-sind-frei')""");
 
         assertThat(find(null, "before-sleep", SongOrder.LATEST).totalItems()).isEqualTo(2);
+        assertThat(find(null, null, SongOrder.LATEST).items()).extracting(song -> song.categories().stream().map(Category::name).toList())
+                .containsExactly(List.of("Before sleep"), List.of("Before sleep"), List.of());
         assertThat(find(CefrLevel.B1, "before-sleep", SongOrder.LATEST).items()).extracting(SongSummary::slug).containsExactly("die-gedanken-sind-frei");
         assertThat(find(null, "no-such-category", SongOrder.LATEST).items()).isEmpty();
     }
