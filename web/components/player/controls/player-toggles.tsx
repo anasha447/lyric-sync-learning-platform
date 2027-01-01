@@ -1,45 +1,27 @@
 "use client";
 
-import { Languages, Repeat1 } from "lucide-react";
+import { Languages, Repeat } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
 
 export type Translations = { shown: boolean; toggle: () => void };
 
-/**
- * Loop line, speed and translations. A pressed toggle gets a filled card pill as well as
- * the violet-light colour, so its state never depends on colour alone.
- */
-export function PlayerToggles({
-  player,
-  state,
-  translations,
-}: {
-  player: SongPlayer;
-  state: SongPlayerState;
-  /** Null for a song without translations. */
-  translations: Translations | null;
-}) {
+/** A pressed toggle gets a filled card pill as well as the violet-light colour, so its state never depends on colour alone. */
+export function TranslationsButton({ shown, toggle }: Translations) {
   return (
-    <div className="flex items-center gap-1">
-      <LoopButton player={player} state={state} />
-      <SpeedButton player={player} state={state} />
-      {translations && (
-        <ToggleButton label="Show translations" pressed={translations.shown} onClick={translations.toggle}>
-          <Languages size={20} strokeWidth={1.5} aria-hidden />
-        </ToggleButton>
-      )}
-    </div>
+    <ToggleButton label="Show translations" pressed={shown} onClick={toggle}>
+      <Languages size={20} strokeWidth={1.5} aria-hidden />
+    </ToggleButton>
   );
 }
 
 type ControlProps = { player: SongPlayer; state: SongPlayerState };
 
-export function LoopButton({ player, state }: ControlProps) {
+export function RepeatButton({ player, state }: ControlProps) {
   return (
-    <ToggleButton label="Loop this line" pressed={state.loopLine !== null} onClick={player.toggleLoop}>
-      <Repeat1 size={20} strokeWidth={1.5} aria-hidden />
+    <ToggleButton label="Repeat this song" pressed={state.repeat} onClick={player.toggleRepeat}>
+      <Repeat size={20} strokeWidth={1.5} aria-hidden />
     </ToggleButton>
   );
 }

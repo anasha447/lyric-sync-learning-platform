@@ -9,36 +9,34 @@ import { useAccount } from "@/lib/auth/use-session";
 import { duration, ease } from "@/lib/motion";
 import { useTextWidths } from "@/lib/player/fit-text";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
-import { useSongPlayer } from "@/lib/player/use-song-player";
-import type { PublicSong, Word } from "@/lib/songs";
+import { usePlayerState, usePlayingSong, type PlayingSong } from "@/lib/player/playing-song";
+import type { Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
-import { useRememberSong } from "@/lib/use-started-songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { guestLookUp } from "@/lib/words/lookup-limit";
 import { usePressAndHold } from "@/lib/words/use-press-and-hold";
 import { wordAfterLogin } from "@/lib/words/word-after-login";
 import { headword } from "@/lib/words/words";
-import { Player } from "./controls/player-bar";
+import { SongPlayerBar } from "./controls/song-player-bar";
 import { LineView, type LineState } from "./line-view";
 import { WordCard, type LookedUp } from "./words/word-card";
 import { WordHint } from "./words/word-hint";
 
 /**
- * The song's header and lines, lit up in time with the one <audio> element, plus the player that
- * controls it: the bar on tablet and desktop, the mini player and sheet on phones.
+ * The song's header and lines, lit up in time with the sound (playing-song.tsx), plus the song player.
  */
-export function LyricsPlayer({ song }: { song: PublicSong }) {
-  const { player, state } = useSongPlayer(song.lines, song.durationMs);
+export function LyricsPlayer({ song, player }: PlayingSong) {
+  const state = usePlayerState(player);
   const { activeLine, lastLine } = state;
-  const audioRef = useRef<HTMLAudioElement>(null);
-  useEffect(() => player.attach(audioRef.current), [player]);
-  useRememberSong(song, player);
+  // the song plays on without its lyrics, also when a word was open
+  useEffect(() => () => player.resumeAfterWord(), [player]);
   const activeLineRef = useRef<HTMLElement | null>(null);
   // the song has begun: it played, or the learner jumped into it. Before that, the page rests at the top
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useState(() => player.time > 0);
   if (state.playing && !started) setStarted(true);
   const { following, backToSong, follow } = useAutoScroll(started ? activeLine : -1, activeLineRef);
-  const [showTranslations, setShowTranslations] = useState(true);
+  const { translations } = usePlayingSong();
+  const showTranslations = translations.shown;
   const hasTranslations = song.lines.some((line) => line.translation && !line.instrumental);
 
   const texts = useMemo(() => song.lines.map((line) => line.text), [song.lines]);
@@ -64,10 +62,13 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
   // from here on, the lyrics can move aside for the panel without leaving the page (DESIGN.md → Word card)
   const veryWide = useMediaQuery("(min-width: 1320px)");
   const [lookedUp, setLookedUp] = useState<LookedUp | null>(null);
-  const closeCard = useCallback(() => setLookedUp(null), []);
+  const closeCard = useCallback(() => {
+    setLookedUp(null);
+    player.resumeAfterWord();
+  }, [player]);
   const lookUp = useCallback(
     (lineIndex: number, word: Word, button: HTMLElement) => {
-      player.pause();
+      player.pauseForWord();
       // a word without a meaning has nothing to give, so it doesn't use up a lookup
       const allowed = signedIn || word.meanings.length === 0 || guestLookUp(headword(word));
       setLookedUp({ word, line: song.lines[lineIndex].tokens, lineIndex, button, allowed });
@@ -100,6 +101,11 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
   const stateOf = (index: number): LineState =>
     index === activeLine ? "active" : index <= lastLine ? "done" : "upcoming";
 
+  const toggle = useCallback(() => {
+    player.toggle();
+    setLookedUp(null);
+  }, [player]);
+
   // Space plays and pauses anywhere on the song page, unless a control has focus
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -107,18 +113,16 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
       const target = event.target as HTMLElement | null;
       if (target?.closest("button, a, input, textarea, select, [role='slider'], [contenteditable]")) return;
       event.preventDefault();
-      player.toggle();
+      toggle();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [player]);
+  }, [toggle]);
 
   return (
     <>
       <SongHeader song={song} started={started} />
       <div className="relative flex flex-col items-center">
-        <audio ref={audioRef} src={song.audioUrl} preload="metadata" />
-
         {/* room above the first line, so it can rest in the middle too */}
         <div aria-hidden className={cn("transition-[height] duration-(--duration-slow) ease-out", started ? "h-[25vh] md:h-[40vh]" : "h-0")} />
         <ol
@@ -134,7 +138,6 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
               line={line}
               width={textWidths[i]}
               state={stateOf(i)}
-              looped={state.loopLine === i}
               showTranslation={showTranslations || revealed?.line === i}
               onPlay={(revealTranslation) => playFrom(i, revealTranslation)}
               onLookUp={(word, button) => (word.id === lookedUp?.word.id ? closeCard() : lookUp(i, word, button))}
@@ -148,20 +151,22 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
         <div aria-hidden className="h-[50vh]" />
 
         <OutsidePage>
-          <Player
+          <SongPlayerBar
             song={song}
             player={player}
             state={state}
+            onToggle={toggle}
             onSeek={(seconds) => {
               player.seekTo(seconds);
+              setLookedUp(null);
               setStarted(true);
               follow();
             }}
-            translations={hasTranslations ? { shown: showTranslations, toggle: () => setShowTranslations((shown) => !shown) } : null}
+            translations={hasTranslations ? translations : null}
           />
 
           {/* what floats above the player: one place, so nothing covers anything else */}
-          <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--space-bottom)+var(--height-mini-player)+24px)] z-20 flex flex-col items-center gap-2 md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--sidebar-space)">
+          <div className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--space-bottom)+var(--player-space)+16px)] z-20 flex flex-col items-center gap-2 md:left-(--sidebar-space)">
             {state.failed && (
               <div
                 role="alert"
@@ -204,7 +209,7 @@ export function LyricsPlayer({ song }: { song: PublicSong }) {
               onClose={closeCard}
               onSignIn={(step) => {
                 wordAfterLogin.keep(lookedUp.word.id);
-                closeCard();
+                setLookedUp(null); // still paused for this word, which opens again after the login
                 openAuth({ name: step });
               }}
               onReplay={() => {

@@ -9,9 +9,9 @@ export type SongPlayerState = {
   activeLine: number;
   /** The last line that started, kept through gaps; -1 before the first. */
   lastLine: number;
-  /** The line that is looped, if any. */
-  loopLine: number | null;
   speed: Speed;
+  /** The whole song starts again when it ends. */
+  repeat: boolean;
   /** In seconds. */
   duration: number;
 };
@@ -23,7 +23,7 @@ type TickListener = (seconds: number) => void;
 const STOP_BEFORE_END_MS = 20;
 
 /**
- * The one place that touches the <audio> element: playing, seeking, speed, looping and replaying
+ * The one place that touches the <audio> element: playing, seeking, speed, repeating and replaying
  * a line, and which line is being sung. It knows nothing about React; use-song-player.ts connects it.
  *
  * `subscribe` tells about a new state, such as the next line. `onTick` tells about every moment, up
@@ -34,6 +34,8 @@ export class SongPlayer {
   private frame = 0;
   /** Where a replayed line ends, while one plays. */
   private stopAtMs: number | null = null;
+  /** Where the song was when it paused for a word, and whether it was playing. */
+  private held: { seconds: number; playing: boolean } | null = null;
   /** The learner pressed Play and didn't pause since; an error doesn't change that. */
   private wanted = false;
   private state: SongPlayerState;
@@ -46,7 +48,7 @@ export class SongPlayer {
     fallbackDurationMs: number,
   ) {
     this.state = {
-      playing: false, failed: false, activeLine: -1, lastLine: -1, loopLine: null, speed: 1, duration: fallbackDurationMs / 1000,
+      playing: false, failed: false, activeLine: -1, lastLine: -1, speed: 1, repeat: false, duration: fallbackDurationMs / 1000,
     };
   }
 
@@ -57,13 +59,13 @@ export class SongPlayer {
     const events: Record<string, () => void> = {
       play: this.onPlayingChanged,
       pause: this.onPlayingChanged,
-      ended: this.onPlayingChanged,
+      ended: this.onEnded,
       error: this.onPlayingChanged,
       durationchange: this.readDuration,
       loadedmetadata: this.update,
       seeked: this.update,
       // Animation frames stop in background tabs, but the audio plays on. This event (about 4 times
-      // a second) keeps the line and the loop correct even then.
+      // a second) keeps the line correct even then.
       timeupdate: this.update,
     };
     for (const [name, listener] of Object.entries(events)) audio.addEventListener(name, listener);
@@ -94,9 +96,42 @@ export class SongPlayer {
   }
 
   readonly toggle = () => {
+    if (this.state.playing) {
+      this.stopAtMs = null;
+      this.held = null;
+      this.pause();
+    } else this.resume();
+  };
+
+  /** Plays on; after a word, from the moment the song paused for it. */
+  readonly resume = () => {
     this.stopAtMs = null;
-    if (this.state.playing) this.pause();
-    else this.play();
+    if (this.held) this.jump(this.held.seconds * 1000);
+    this.held = null;
+    this.update();
+    if (!this.state.playing) this.play();
+  };
+
+  /** Pauses for a word; a second word keeps the first one's moment. */
+  readonly pauseForWord = () => {
+    this.held ??= { seconds: this.time, playing: this.state.playing };
+    this.stopAtMs = null;
+    this.pause();
+  };
+
+  /** The word is closed: back to that moment, playing on if the song was playing (DESIGN.md → The two players). */
+  readonly resumeAfterWord = () => {
+    const { held } = this;
+    if (!held) return;
+    if (held.playing) {
+      this.resume();
+      return;
+    }
+    this.held = null;
+    this.stopAtMs = null;
+    this.pause(); // a line may still be replaying
+    this.jump(held.seconds * 1000);
+    this.update();
   };
 
   readonly pause = () => {
@@ -106,36 +141,29 @@ export class SongPlayer {
 
   readonly seekTo = (seconds: number) => {
     this.stopAtMs = null;
-    // seeking away from the looped line ends the loop
-    const looped = this.loopedLine();
-    if (looped && (seconds * 1000 < looped.startMs || seconds * 1000 >= looped.endMs)) this.set({ loopLine: null });
+    this.held = null;
     this.jump(seconds * 1000);
     this.update();
   };
 
-  /** Plays from a line's exact start. With Loop on, the loop moves to that line (DESIGN.md → Song page). */
+  /** Plays from a line's exact start. (DESIGN.md → Song page) */
   readonly playFromLine = (index: number) => {
     const line = this.lines[index];
     if (!line) return;
     this.stopAtMs = null;
-    if (this.state.loopLine !== null) this.set({ loopLine: index });
+    this.held = null;
     this.playFrom(line);
   };
 
-  /** Plays a line once, then pauses (DESIGN.md → Word card). Replaying another line ends the loop. */
+  /** Plays a line once, then pauses (DESIGN.md → Word card). */
   readonly replayLine = (index: number) => {
     const line = this.lines[index];
     if (!line) return;
-    if (this.state.loopLine !== index) this.set({ loopLine: null });
     this.stopAtMs = line.endMs;
     this.playFrom(line);
   };
 
-  /** Loops the line being sung, the last one sung, or before the song the first one; or stops looping. */
-  readonly toggleLoop = () => {
-    const { loopLine, lastLine } = this.state;
-    this.set({ loopLine: loopLine === null && this.lines.length > 0 ? Math.max(0, lastLine) : null });
-  };
+  readonly toggleRepeat = () => this.set({ repeat: !this.state.repeat });
 
   readonly cycleSpeed = () => {
     this.set({ speed: nextSpeed(this.state.speed) });
@@ -183,10 +211,6 @@ export class SongPlayer {
     this.audio.playbackRate = this.state.speed;
   }
 
-  private loopedLine(): TimedLine | null {
-    return this.state.loopLine === null ? null : this.lines[this.state.loopLine];
-  }
-
   private readonly readDuration = () => {
     const seconds = this.audio?.duration ?? 0;
     if (Number.isFinite(seconds) && seconds > 0) this.set({ duration: seconds });
@@ -202,12 +226,20 @@ export class SongPlayer {
     if (this.state.playing) this.frame = requestAnimationFrame(this.everyFrame);
   };
 
+  private readonly onEnded = () => {
+    this.onPlayingChanged();
+    // a line that was replayed up to the very end has already jumped back: that isn't the song's end
+    if (!this.state.repeat || !this.audio?.ended) return;
+    this.jump(0);
+    this.play();
+  };
+
   private readonly everyFrame = () => {
     this.update();
     this.frame = requestAnimationFrame(this.everyFrame);
   };
 
-  /** Stops a replayed line, restarts a looped one, and finds the line being sung. */
+  /** Stops a replayed line, and finds the line being sung. */
   private readonly update = () => {
     const audio = this.audio;
     if (!audio) return;
@@ -217,12 +249,6 @@ export class SongPlayer {
       this.stopAtMs = null;
       this.pause();
       this.jump(end - STOP_BEFORE_END_MS);
-    }
-    const looped = this.loopedLine();
-    if (looped && (ms() >= looped.endMs || audio.ended)) {
-      const { ended } = audio;
-      this.jump(looped.startMs);
-      if (ended) this.play();
     }
     const lastLine = lastLineStarted(this.lines, ms());
     const line = this.lines[lastLine];

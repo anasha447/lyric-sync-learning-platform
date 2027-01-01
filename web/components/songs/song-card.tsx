@@ -1,15 +1,15 @@
-import { Play } from "lucide-react";
 import Link from "next/link";
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { LevelBadge } from "@/components/level-badge";
 import { formatTime, spokenTime } from "@/lib/player/controls";
 import type { SongSummary } from "@/lib/songs";
 import { cn } from "@/lib/utils";
+import { CoverPlayButton } from "./cover-play-button";
 import { SongCover } from "./song-cover";
 
 /**
  * Cover, title, level and length; deliberately no artist (DESIGN.md → Components → Song card).
- * The whole card is one link; the heart lies above it, because a button can't be inside a link. Hover lifts the cover 4 px, zooms it 1.03 inside its frame.
+ * The card leads to the song page; Play and the heart lie above that link, because a button can't be inside one. Hover lifts the cover 4 px, zooms it 1.03 inside its frame.
  */
 export function SongCard({ song, category }: { song: SongSummary; category?: string }) {
   return (
@@ -27,12 +27,6 @@ export function SongCard({ song, category }: { song: SongSummary; category?: str
               decorative
               className="transition-transform duration-(--duration-instant) ease-out group-hover:scale-[1.03]"
             />
-            <span
-              aria-hidden
-              className="absolute right-2 bottom-2 flex size-(--size-icon) items-center justify-center rounded-pill bg-page/80 text-ink opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 group-focus-visible:opacity-100"
-            >
-              <Play size={20} strokeWidth={1.5} fill="currentColor" />
-            </span>
           </div>
         </div>
         <p lang="de" className="line-clamp-2 font-display text-title text-ink">
@@ -40,6 +34,10 @@ export function SongCard({ song, category }: { song: SongSummary; category?: str
         </p>
         <SongFacts song={song} category={category} className="mt-auto" />
       </Link>
+      {/* as high as the cover, so the button sits in its corner */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 flex aspect-square items-end justify-end p-2 transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1">
+        <CoverPlayButton song={song} />
+      </div>
       <FavouriteButton
         song={song}
         onCover

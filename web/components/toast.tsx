@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         role="status"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--space-bottom)+var(--height-mini-player)+24px)] z-40 flex justify-center md:bottom-[calc(var(--height-player-bar)+16px)] md:left-(--sidebar-space)"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--space-bottom)+var(--player-space)+16px)] z-40 flex justify-center md:left-(--sidebar-space)"
       >
         <AnimatePresence>
           {toast && (

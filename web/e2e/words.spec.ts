@@ -63,6 +63,21 @@ test("looking up a word pauses the song and shows what it means", async ({ page 
   expect(await audioTime(page)).toBe(paused);
 });
 
+test("closing the card plays on from the word, also after Replay line", async ({ page }) => {
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page)).toBeGreaterThan(0.1);
+  await lookUp(page, "Brunnen");
+  await expect(card(page, /der Brunnen/)).toBeVisible();
+  const paused = await audioTime(page);
+  await page.getByRole("button", { name: "Replay line" }).click();
+  await expect.poll(() => isPaused(page)).toBe(false);
+  await page.getByRole("button", { name: "Close the word card" }).click();
+  await page.waitForTimeout(200);
+  expect(await isPaused(page)).toBe(false);
+  expect(await audioTime(page)).toBeGreaterThanOrEqual(paused);
+  expect(await audioTime(page)).toBeLessThan(paused + 1.2);
+});
+
 test("either half of a split verb shows the whole verb and highlights both", async ({ page }) => {
   await lookUp(page, "an");
   await expect(card(page, "anrufen")).toContainText("rufe … an");

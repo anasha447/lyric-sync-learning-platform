@@ -5,6 +5,7 @@ import { MotionConfig } from "motion/react";
 import { AuthDialogProvider } from "@/components/auth/auth-dialog";
 import { FavouriteAfterLogin } from "@/components/favourites/favourite-after-login";
 import { ToastProvider } from "@/components/toast";
+import { PlayingSongProvider } from "@/lib/player/playing-song";
 import { useState, type ReactNode } from "react";
 import { makeQueryClient } from "@/lib/query-client";
 
@@ -16,7 +17,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user">
         <ToastProvider>
           <AuthDialogProvider>
-            {children}
+            <PlayingSongProvider>{children}</PlayingSongProvider>
             <FavouriteAfterLogin />
           </AuthDialogProvider>
         </ToastProvider>

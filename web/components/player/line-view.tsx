@@ -1,4 +1,4 @@
-import { Play, Repeat1 } from "lucide-react";
+import { Play } from "lucide-react";
 import { Fragment, type MouseEvent, type Ref } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
 import { lyricRoom, lyricSize } from "@/lib/player/fit-text";
@@ -23,7 +23,6 @@ export function LineView({
   width,
   state,
   showTranslation,
-  looped = false,
   onPlay,
   onLookUp,
   lookedUpId,
@@ -34,8 +33,6 @@ export function LineView({
   width: number;
   state: LineState;
   showTranslation: boolean;
-  /** The line the learner is looping: marked with an icon, not colour alone. */
-  looped?: boolean;
   /** Plays from this line; `revealTranslation` when a tap on its words should show the translation. */
   onPlay?: (revealTranslation: boolean) => void;
   /** A click or key on a word that opens its card; press and hold is handled around all lines. */
@@ -93,7 +90,7 @@ export function LineView({
       <p className="flex items-end justify-center" style={{ minHeight: lyricRoom(width) }}>
         <span
           data-size
-          style={{ fontSize: lyricSize(active ? "--text-lyric-active" : "--text-lyric", width, looped ? "28px" : undefined) }}
+          style={{ fontSize: lyricSize(active ? "--text-lyric-active" : "--text-lyric", width) }}
           className={cn(
             "font-display text-balance transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
             active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted",
@@ -125,12 +122,6 @@ export function LineView({
               ))
             )}
           </span>
-          {looped && (
-            <span className="ml-2 inline-flex translate-y-0.5 text-violet-light" title="Looping this line">
-              <Repeat1 size={18} strokeWidth={1.5} aria-hidden />
-              <span className="sr-only"> (looping)</span>
-            </span>
-          )}
         </span>
       </p>
       </div>

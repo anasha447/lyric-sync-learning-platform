@@ -29,7 +29,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 
   Answers live in the browser until sign-up, then move to the learner. All of them can be changed in Settings.
 - **Home:** a welcome line using the display name, continue listening, the song of the day, reviews due, songs for the learner's level, recently added.
-- **A song:** play it, read along, jump to a line, loop it, slow it down, look up words, save them. It plays on while the learner visits other pages, uses another app or locks the phone; looking up a word pauses it, closing the card plays it on.
+- **A song:** play it, read along, jump to a line to hear it again, slow it down, look up words, save them. It plays on while the learner visits other pages, uses another app or locks the phone; looking up a word pauses it, closing the card plays it on.
 - **Review:** see the word and hear its line, turn the card, say "Easy" or "Hard".
 - **Admin:** upload audio, `.lrc` lyrics, a cover and its note; check the sync; fix words; publish.
 

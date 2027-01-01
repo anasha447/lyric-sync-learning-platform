@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audioTime, goTo, mockApi, silentWav, testSong, wordsSong } from "./fixtures";
+import { audioTime, goTo, mockApi, playerBar, silentWav, testSong, wordsSong } from "./fixtures";
 
 const summary = (slug: string, title: string, level: string, id = slug) => ({ id, slug, title, artist: "Someone Famous", level, durationMs: 185_000 });
 const list = (items: unknown[]) => ({ items, page: 0, size: 20, totalItems: items.length, totalPages: 1 });
@@ -23,14 +23,14 @@ async function startSongs(page: Page, songs: { song: object; seconds: number }[]
   }, JSON.stringify({ started, removed: [], completed: [] }));
 }
 
-const stage = (page: Page) => page.getByRole("region", { name: "Continue listening" });
+const stage = (page: Page) => page.getByRole("region", { name: /^(Continue listening|Now playing)$/ });
 const tiles = (page: Page) => page.getByRole("list", { name: "More songs you started" }).getByRole("listitem");
 
 test("a first visit shows the song of the day, new songs and a category", async ({ page }) => {
   await mockLibrary(page);
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1, name: "Learn German with songs." })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Song of the day" }).getByRole("link", { name: "Start listening" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Song of the day" }).getByRole("button", { name: "Start listening" })).toBeVisible();
   await expect(stage(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: "New songs" }).getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("main")).not.toContainText("Someone Famous");
@@ -53,10 +53,61 @@ test("the song somebody left waits with its line and goes on from there", async 
   await expect(stage(page).getByText("Linde", { exact: true })).toHaveClass(/text-gender-die/);
   await expect(page.getByRole("region", { name: "Song of the day" })).toHaveCount(0);
 
-  await stage(page).getByRole("link", { name: "Continue" }).click();
+  await stage(page).getByRole("link", { name: "All lyrics" }).click();
   await expect(page).toHaveURL(/\/songs\/words-song#at=4$/);
   await expect(page.getByRole("button", { name: "Pause" }).filter({ visible: true }).first()).toBeVisible();
   expect(await audioTime(page)).toBeGreaterThanOrEqual(4);
+});
+
+test("Continue plays here: the line, the time and both players are one song", async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 560 }); // low enough to scroll the stage away
+  await mockLibrary(page);
+  await startSongs(page, [{ song: test1, seconds: 2 }, { song: words, seconds: 1 }]);
+  await page.goto("/home");
+  await expect(stage(page)).toContainText("Second line"); // the song has arrived
+  await stage(page).getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Now playing" }).getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+  expect(await audioTime(page)).toBeGreaterThanOrEqual(2);
+  await expect(stage(page)).toContainText("Letzte Zeile", { timeout: 15_000 }); // it moved on with the sound
+
+  // at the top there is one player; below it the bar takes over, at the same moment
+  await expect(playerBar(page)).toHaveCount(0);
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 1_500);
+  await expect(playerBar(page)).toBeVisible();
+  await playerBar(page).getByRole("slider").focus();
+  await page.keyboard.press("Home");
+  await page.evaluate(() => document.querySelector("audio")!.pause());
+  await expect(playerBar(page).getByRole("slider")).toHaveAttribute("aria-valuenow", "0");
+  await stage(page).getByRole("button", { name: "Continue", exact: true }).scrollIntoViewIfNeeded();
+  await expect(playerBar(page)).toHaveCount(0);
+  await expect(stage(page)).toContainText("Erste Zeile");
+  await expect(stage(page).getByRole("slider")).toHaveAttribute("aria-valuenow", "0");
+
+  // a tile plays here as well, and the two songs change places
+  await tiles(page).first().getByRole("button", { name: /^Continue/ }).click();
+  await expect(stage(page)).toContainText(wordsSong.lines[0].text);
+  await expect(tiles(page).first()).toContainText(testSong.title);
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test("Play on a new song's card starts it on the stage, and the translation can be hidden", async ({ page }) => {
+  await mockLibrary(page);
+  await page.goto("/home");
+  const card = page.getByRole("region", { name: "New songs" }).getByRole("listitem").filter({ hasText: testSong.title }).first();
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole("link").hover();
+  await card.getByRole("button", { name: /^Play/ }).click();
+  await expect(card.getByRole("button", { name: /^Pause/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
+  const now = page.getByRole("region", { name: "Now playing" });
+  await expect(now.getByRole("heading")).toHaveText(testSong.title);
+  await expect(now).toContainText(/(First|Second) line/);
+  await now.getByRole("button", { name: "Show translations" }).click();
+  await expect(now).not.toContainText(/(First|Second) line/);
+  await expect(now).toContainText("Zeile");
 });
 
 test("a started song can be removed, and Undo brings it back", async ({ page }) => {
@@ -115,7 +166,7 @@ test("a learner's songs come from the account, and the player reports to it", as
   });
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Anas" })).toBeVisible();
-  await stage(page).getByRole("link", { name: "Continue" }).click();
+  await stage(page).getByRole("button", { name: "Continue", exact: true }).click();
   // ten seconds of listening count; the last five belong to the end
   await expect.poll(() => sent, { timeout: 30_000 }).toEqual([
     `PUT /api/continue-listening/${testSong.id}`,

@@ -3,7 +3,15 @@ import { SongPlayer } from "./song-player";
 
 /** Behaves like an <audio> element, but its time only moves when a test says so. */
 class FakeAudio extends EventTarget {
-  currentTime = 0;
+  private time = 0;
+  get currentTime() {
+    return this.time;
+  }
+  // like the real one: a jump away from the end isn't the end any more
+  set currentTime(seconds: number) {
+    this.time = seconds;
+    this.ended = false;
+  }
   duration = Number.NaN;
   playbackRate = 1;
   preservesPitch = false;
@@ -67,6 +75,72 @@ beforeEach(() => {
 afterEach(() => detach());
 
 const state = () => player.getState();
+
+describe("repeating the song", () => {
+  it("starts again at the end, only while it's on", () => {
+    player.toggle();
+    audio.finish(6);
+    expect(state().playing).toBe(false);
+    player.toggleRepeat();
+    player.toggle();
+    audio.finish(6);
+    expect(audio.currentTime).toBe(0);
+    expect(state().playing).toBe(true);
+  });
+
+  it("leaves a replayed last line alone", () => {
+    player.toggleRepeat();
+    player.replayLine(2);
+    audio.finish(6);
+    expect(state().playing).toBe(false);
+    expect(audio.currentTime).toBeCloseTo(5.98);
+  });
+});
+
+describe("pausing for a word", () => {
+  it("plays on from the same moment, even after the line was replayed", () => {
+    player.toggle();
+    audio.reach(2.5);
+    player.pauseForWord();
+    expect(state().playing).toBe(false);
+    player.replayLine(1);
+    audio.reach(3);
+    expect(state().playing).toBe(false);
+    player.resumeAfterWord();
+    expect(audio.currentTime).toBe(2.5);
+    expect(state().playing).toBe(true);
+  });
+
+  it("stays paused when the song was paused before, and ends a replay", () => {
+    audio.reach(1.5);
+    player.pauseForWord();
+    player.replayLine(2);
+    player.resumeAfterWord();
+    expect(audio.currentTime).toBe(1.5);
+    expect(state().playing).toBe(false);
+  });
+
+  it("keeps the first moment when a second word follows", () => {
+    player.toggle();
+    audio.reach(1.2);
+    player.pauseForWord();
+    player.pauseForWord();
+    player.resumeAfterWord();
+    expect(state().playing).toBe(true);
+    expect(audio.currentTime).toBe(1.2);
+  });
+
+  it("is over once the learner plays, pauses, seeks or chooses a line", () => {
+    for (const choose of [() => player.toggle(), () => player.seekTo(5), () => player.playFromLine(2)]) {
+      player.pauseForWord();
+      choose();
+      const { currentTime, paused } = audio;
+      player.resumeAfterWord();
+      expect([audio.currentTime, audio.paused]).toEqual([currentTime, paused]);
+      player.pause();
+    }
+  });
+});
 
 describe("following the song", () => {
   it("knows the line being sung, and the last one that started", () => {
@@ -137,58 +211,6 @@ describe("playing", () => {
   });
 });
 
-describe("looping a line", () => {
-  beforeEach(() => {
-    player.playFromLine(0);
-    player.toggleLoop();
-  });
-
-  it("starts the line again at its end", () => {
-    audio.reach(2.01);
-    expect(audio.currentTime).toBe(1);
-    expect(state()).toMatchObject({ loopLine: 0, activeLine: 0 });
-  });
-
-  it("moves to a line the learner plays from", () => {
-    player.playFromLine(2);
-    audio.reach(4.5);
-    expect(audio.currentTime).toBe(4.5);
-    expect(state().loopLine).toBe(2);
-  });
-
-  it("ends when the learner seeks out of the line, not inside it", () => {
-    player.seekTo(1.5);
-    expect(state().loopLine).toBe(0);
-    player.seekTo(5);
-    expect(state().loopLine).toBeNull();
-  });
-
-  it("goes on after a pause", () => {
-    player.toggle();
-    player.toggle();
-    audio.reach(2.01);
-    expect(audio.currentTime).toBe(1);
-  });
-
-  it("keeps playing when the looped line ends with the file", () => {
-    player.playFromLine(2);
-    audio.finish(6);
-    expect(audio.currentTime).toBe(4);
-    expect(state().playing).toBe(true);
-  });
-
-  it("before the first line, takes the first line", () => {
-    player.toggleLoop();
-    player.seekTo(0);
-    player.toggleLoop();
-    expect(state().loopLine).toBe(0);
-    audio.reach(0.5); // the intro still plays
-    expect(audio.currentTime).toBe(0.5);
-    audio.reach(2.01);
-    expect(audio.currentTime).toBe(1);
-  });
-});
-
 describe("replaying a line", () => {
   it("plays it once and stays on it", () => {
     player.replayLine(1);
@@ -198,16 +220,6 @@ describe("replaying a line", () => {
     player.toggle();
     audio.reach(3.5);
     expect(state().playing).toBe(true);
-  });
-
-  it("ends the loop of another line, and stops even if its own line is looped", () => {
-    player.playFromLine(0);
-    player.toggleLoop();
-    player.replayLine(0);
-    audio.reach(2.01);
-    expect(state()).toMatchObject({ playing: false, loopLine: 0 });
-    player.replayLine(1);
-    expect(state().loopLine).toBeNull();
   });
 
   it("is forgotten when the learner seeks", () => {

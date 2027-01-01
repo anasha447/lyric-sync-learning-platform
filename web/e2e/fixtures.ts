@@ -1,4 +1,4 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /** A silent 16-bit mono WAV, so tests play real audio without shipping a file. */
 export function silentWav(seconds: number, sampleRate = 8_000): Buffer {
@@ -62,7 +62,7 @@ const noun = (gender: string, more = {}) => ({ pos: "NOUN", gender, ...more });
 export const wordsSong = {
   ...testSong,
   id: "10000000-0000-0000-0000-000000000002",
-  slug: "words-song",
+  slug: "words-song", audioUrl: "/media/audio/words.wav",
   lines: [
     { index: 0, text: well, startMs: 0, endMs: 1_500, instrumental: false, translation: "By the well, before the gate",
       tokens: tokens(well, [["Am"], ["Brunnen", noun("MASCULINE", { meanings: ["well", "fountain"], plural: "die Brunnen" })], ["vor"], ["dem"], ["Tore", noun("NEUTER", { lemma: "Tor", meanings: ["gate"] })]]) },
@@ -79,7 +79,7 @@ export const wordsSong = {
 };
 
 /** Serves the test song, a 404 for "missing", and the audio; returns how often the song was fetched. */
-export async function mockApi(page: Page) {
+export async function mockApi(page: Page, audioSeconds = 6) {
   let songRequests = 0;
   await page.route("**/api/songs/test-song", (route) => {
     songRequests++;
@@ -87,8 +87,8 @@ export async function mockApi(page: Page) {
   });
   await page.route("**/api/songs/words-song", (route) => route.fulfill({ json: wordsSong }));
   await page.route("**/api/songs/missing", (route) => route.fulfill({ status: 404, json: { status: 404 } }));
-  const audio = silentWav(6);
-  await page.route("**/media/audio/test.wav", (route) => route.fulfill(rangeResponse(audio, route.request().headers().range)));
+  const audio = silentWav(audioSeconds);
+  await page.route("**/media/audio/*.wav", (route) => route.fulfill(rangeResponse(audio, route.request().headers().range)));
   return () => songRequests;
 }
 
@@ -112,25 +112,8 @@ function rangeResponse(body: Buffer, range: string | undefined) {
 /** The audio's current time in seconds. */
 export const audioTime = (page: Page) => page.evaluate(() => document.querySelector("audio")!.currentTime);
 
-/** Where the controls are: the player bar, or on phones the sheet opened from the mini player. */
-export async function openControls(page: Page, testInfo: TestInfo) {
-  if (testInfo.project.name === "phone") {
-    await page.getByRole("button", { name: /Open the player/ }).click();
-    const sheet = page.getByRole("dialog", { name: "Player" });
-    // the sheet slides up over duration-slow: wait until it stops moving before measuring anything in it
-    let lastY = Number.NaN;
-    await expect
-      .poll(async () => {
-        const y = (await sheet.boundingBox())?.y ?? Number.NaN;
-        const settled = y === lastY;
-        lastY = y;
-        return settled;
-      })
-      .toBe(true);
-    return sheet;
-  }
-  return page.getByRole("region", { name: "Player" });
-}
+/** The player along the bottom: the song player on the song page, the mini player elsewhere. */
+export const playerBar = (page: Page) => page.getByRole("region", { name: "Player" });
 
 /** Phones: opens the menu. A tap does nothing until the page has started, so it is tried again. */
 export async function openMenu(page: Page) {

@@ -52,12 +52,12 @@ function useCardFocus({ lookedUp, onClose }: Props) {
   return { cardRef, close };
 }
 
-/** A press anywhere else closes the card; another word replaces it, and that's the word's own click. */
+/** A press anywhere else closes the card; another word replaces it, and the player closes it itself. */
 function useCloseOnPressOutside(cardRef: RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement;
-      if (!cardRef.current?.contains(target) && !target.closest("[data-word]")) onClose();
+      if (!cardRef.current?.contains(target) && !target.closest("[data-word], [data-player]")) onClose();
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
