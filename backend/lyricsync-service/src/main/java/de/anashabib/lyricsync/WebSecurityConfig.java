@@ -61,7 +61,7 @@ class WebSecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll() // the answer to a request that was already checked
                         .requestMatchers(HttpMethod.GET, "/api/songs", "/api/songs/*", "/api/search",
                                 "/api/categories", "/api/categories/*", "/media/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/listens").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/listens", "/api/searches").permitAll()
                         // Traefik doesn't pass these on from the internet, and production has no API docs
                         .requestMatchers(HttpMethod.GET, "/actuator/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

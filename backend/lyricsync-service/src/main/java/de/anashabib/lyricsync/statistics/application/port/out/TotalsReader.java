@@ -20,6 +20,12 @@ public interface TotalsReader {
     /** By line. */
     Map<UUID, Long> replays(UUID songId, LocalDate since);
 
+    /** The most frequent texts first. */
+    List<Searched> searches(LocalDate since, int most);
+
+    record Searched(String text, long times) {
+    }
+
     record Listens(long today, long month, long total, long full) {
     }
 

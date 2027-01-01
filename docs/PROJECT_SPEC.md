@@ -277,6 +277,7 @@ POST /api/admin/songs (multipart)
 | `POST`, `DELETE /api/reviews/{id}/answer` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
 | `GET /api/progress` | backend | `levels`: completed and published songs of A1 to B2, and `completedSongs` (ids). Only songs that are published now; never part of the cached song answers |
+| `POST /api/searches` | backend | Guests too: `{ text }`, 1 to 80 characters; counts one search, always 204 |
 | `POST /api/listens` | backend | Guests too: `{ songId, listened, finished, lookups: [{ tokenId, times }], replays: [{ lineId, times }] }`, one message per listen. Words and lines of other songs are left out |
 | `POST /api/progress/songs/{id}/complete` | backend | `id` from `GET /api/songs`. Counts once for the progress; how often it was finished is counted too |
 | `GET /api/me/week` | backend | `today` (`done`, `songFinished`, `reviewedWords`, `wordsNeeded`), `days` (seven, each `DONE`, `MISSED`, `OPEN` or `NOT_YET_HERE`), `learned`, and `summary` of the newest three finished days or `null` |
@@ -298,6 +299,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/admin/dictionary?word=` | backend | ADMIN; the entries a spelling can belong to, with all their meanings |
 | `GET /api/admin/statistics/songs?sort=` | backend | ADMIN; listens today, in the last 30 days and in total, and how many of 100 reached the end. `TODAY`, `LAST_30_DAYS`, `TOTAL`, `FULL_SHARE` or `TITLE` |
 | `GET /api/admin/statistics/words?period=` | backend | ADMIN; the 20 most looked-up words, and the 20 that still have no meaning, with their songs. `TODAY`, `LAST_30_DAYS` or `TOTAL` |
+| `GET /api/admin/statistics/searches?period=` | backend | ADMIN; the 20 most frequent search texts, and the 20 most frequent that find nothing now, each with how often and how many songs it finds |
 | `GET /api/admin/statistics/songs/{id}/lines?period=` | backend | ADMIN; the 20 most replayed lines of a song, with text and translation |
 | `PATCH /api/admin/tokens/{id}` | backend | ADMIN; `{ entryId, meanings, wholeSong }`, or `withoutEntry` for a name or a sound. Up to three meanings of the entry, in the order to show; they belong to the word in this line. Kept when the song is analysed again |
 | `GET /api/admin/songs/{id}/cases` | backend | ADMIN; proven Akkusativ and Dativ by line, with the rule, the reason, the AI's `secondOpinion` (`AKKUSATIV`, `DATIV`, `OTHER`, `UNSURE` or empty: no answer) and the decision; `open` counts those without one |
@@ -477,7 +479,10 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 
 **What people search for** (STAT-3)
 - The admin sees each text with how often it was searched and how many songs it found, for today, 30 days and in total. Searches that found nothing show which songs are missing.
-- Like all statistics: totals per day, never who searched, deleted after 12 months. Text that looks like an email address or a phone number isn't saved. The privacy page mentions it.
+- The songs are counted when the admin looks, so a song that was added since then isn't missing any more.
+- The page reports a search once, when the person has stopped typing or opens a result (`POST /api/searches`). Counting in `GET /api/search` would be wrong: Cloudflare answers many searches, and the page already asks while somebody types.
+- Like all statistics: totals per day, never who searched. Unlike them, deleted after 12 months, because people can type anything. Text that looks like an email address or a phone number isn't saved. A name can't be recognised, so the privacy page must say that search texts are counted.
+- At most 5,000 different texts a day, so nobody can fill the disk.
 
 **Pages for saved words and favourites** (BE-7.4): 20 at a time, like the library.
 
@@ -516,6 +521,7 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 
 **statistics** (totals, nothing about a person)
 - `song_listens` (day, song_id, listens, full_listens)
+- `searches` (day, text, times)
 - `word_lookups` (day, song_id, entry_id (empty: no meaning), word, times)
 - `line_replays` (day, song_id, line_id, times)
 

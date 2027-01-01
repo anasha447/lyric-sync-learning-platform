@@ -25,7 +25,7 @@ http:
       middlewares: [per-visitor-uploads]
       service: backend
     listens:
-      rule: Path(`/api/listens`)
+      rule: Path(`/api/listens`) || Path(`/api/searches`)   # both are short messages that guests can send
       priority: 1000
       entryPoints: [web]
       middlewares: [per-visitor-listens, small-message]

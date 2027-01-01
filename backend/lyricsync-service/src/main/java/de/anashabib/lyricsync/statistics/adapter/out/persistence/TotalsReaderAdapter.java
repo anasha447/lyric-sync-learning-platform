@@ -55,6 +55,14 @@ class TotalsReaderAdapter implements TotalsReader {
     }
 
     @Override
+    public List<Searched> searches(LocalDate since, int most) {
+        return jdbc.query("""
+                SELECT text, sum(times) AS times FROM statistics.searches WHERE day >= ?
+                GROUP BY text ORDER BY times DESC, text LIMIT ?
+                """, (row, number) -> new Searched(row.getString("text"), row.getLong("times")), since, most);
+    }
+
+    @Override
     public Map<UUID, Long> replays(UUID songId, LocalDate since) {
         Map<UUID, Long> lines = new HashMap<>();
         jdbc.query("""

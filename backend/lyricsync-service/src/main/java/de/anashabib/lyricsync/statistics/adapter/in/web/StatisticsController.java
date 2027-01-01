@@ -3,6 +3,7 @@ package de.anashabib.lyricsync.statistics.adapter.in.web;
 import de.anashabib.lyricsync.statistics.application.port.in.StatisticsUseCase;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.LineStatistics;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.Period;
+import de.anashabib.lyricsync.statistics.application.port.in.dto.SearchStatistics;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.SongOrder;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.SongStatistics;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.WordStatistics;
@@ -33,6 +34,11 @@ class StatisticsController {
     @GetMapping("/words")
     WordStatistics words(@RequestParam(defaultValue = "TOTAL") Period period) {
         return statistics.words(period);
+    }
+
+    @GetMapping("/searches")
+    SearchStatistics searches(@RequestParam(defaultValue = "TOTAL") Period period) {
+        return statistics.searches(period);
     }
 
     @GetMapping("/songs/{id}/lines")

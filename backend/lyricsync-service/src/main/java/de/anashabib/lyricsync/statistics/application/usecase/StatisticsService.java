@@ -3,9 +3,12 @@ package de.anashabib.lyricsync.statistics.application.usecase;
 import de.anashabib.lyricsync.catalog.AllSongs;
 import de.anashabib.lyricsync.catalog.AllSongs.LineText;
 import de.anashabib.lyricsync.catalog.AllSongs.Title;
+import de.anashabib.lyricsync.catalog.LibrarySearch;
 import de.anashabib.lyricsync.statistics.application.port.in.StatisticsUseCase;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.LineStatistics;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.Period;
+import de.anashabib.lyricsync.statistics.application.port.in.dto.SearchStatistics.Search;
+import de.anashabib.lyricsync.statistics.application.port.in.dto.SearchStatistics;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.SongOrder;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.SongStatistics;
 import de.anashabib.lyricsync.statistics.application.port.in.dto.WordStatistics;
@@ -35,10 +38,12 @@ import static java.util.stream.Collectors.toSet;
 class StatisticsService implements StatisticsUseCase {
 
     private static final int MOST = 20;
+    private static final int SEARCHES_TO_CHECK = 200; // each one is searched again
     private static final Listens NONE = new Listens(0, 0, 0, 0);
 
     private final TotalsReader totals;
     private final AllSongs songs;
+    private final LibrarySearch library;
 
     @Override
     public List<SongStatistics> songs(SongOrder order) {
@@ -84,6 +89,15 @@ class StatisticsService implements StatisticsUseCase {
                                 .map(place -> new WordStatistics.Song(place.id(), titles.get(place.id()))).toList()))
                 .sorted(Comparator.comparingLong(MissingWord::times).reversed().thenComparing(MissingWord::word))
                 .limit(MOST).toList();
+    }
+
+    /** The songs are counted now and not when somebody searched: a song that was added since then isn't missing any more. */
+    @Override
+    public SearchStatistics searches(Period period) {
+        List<Search> mostFrequent = totals.searches(StatisticsDay.startOf(period), SEARCHES_TO_CHECK).stream()
+                .map(searched -> new Search(searched.text(), searched.times(), library.songsFor(searched.text()))).toList();
+        return new SearchStatistics(mostFrequent.stream().limit(MOST).toList(),
+                mostFrequent.stream().filter(search -> search.songs() == 0).limit(MOST).toList());
     }
 
     @Override

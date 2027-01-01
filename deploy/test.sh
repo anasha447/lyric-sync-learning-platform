@@ -52,8 +52,8 @@ listens=$(burst $tunnel 203.0.113.9 /api/listens --post-data=x)
 [ "$listens" -gt 300 ] || fail "counting listens has no limit of its own (refused: $listens of 400)"
 docker run --rm --network "${project}_edge" --ip $tunnel --entrypoint sh traefik:v3.7.17 -c '
   head -c 30000 /dev/zero | tr "\0" x > /tmp/big
-  wget -S -qO /dev/null --post-file=/tmp/big --header "X-Forwarded-For: 203.0.113.10" http://traefik/api/listens 2>&1 | grep -q " 413 "' ||
-  fail "a huge message about a listen isn't refused"
+  wget -S -qO /dev/null --post-file=/tmp/big --header "X-Forwarded-For: 203.0.113.10" http://traefik/api/searches 2>&1 | grep -q " 413 "' ||
+  fail "a huge message about a search isn't refused"
 other=$(docker run --rm --network "${project}_edge" --ip $tunnel --entrypoint sh traefik:v3.7.17 -c \
   'wget -S -qO /dev/null --header "X-Forwarded-For: 203.0.113.8" http://traefik/api/songs 2>&1 | grep -c " 200 "' || true)
 [ "$other" = 1 ] || fail "another visitor pays for the first one"
