@@ -11,7 +11,9 @@ import de.anashabib.lyricsync.catalog.application.port.in.CheckWordsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.SearchSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSearchResult;
 import de.anashabib.lyricsync.learning.application.port.in.ExportUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.LearnerUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.ProgressUseCase;
@@ -73,6 +75,7 @@ class WebSecurityTest {
 
     @Autowired MockMvc mockMvc;
     @MockitoBean BrowseSongsUseCase browse;
+    @MockitoBean SearchSongsUseCase search;
     @MockitoBean IngestSongUseCase ingest;
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean EditSongUseCase edit;
@@ -105,6 +108,10 @@ class WebSecurityTest {
         when(browse.listPublished(any(), anyInt())).thenReturn(new SongPage(List.of(), 0, 0, 0));
 
         mockMvc.perform(get("/api/songs").with(with(expired()))).andExpect(status().isOk());
+
+        when(search.search(any(), any(), anyInt())).thenReturn(new SongSearchResult(new SongPage(List.of(), 0, 20, 0), List.of()));
+        mockMvc.perform(get("/api/search?q=mond")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/search?q=mond").with(with(expired()))).andExpect(status().isOk());
     }
 
     @Test
