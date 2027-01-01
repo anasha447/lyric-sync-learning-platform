@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 
 class SearchSongsServiceTest {
 
-    private static final SongSummary MOON = new SongSummary(UUID.randomUUID(), "guter-mond", "Guter Mond", "Traditional", CefrLevel.A2, 60_000, null);
+    private static final SongSummary MOON = new SongSummary(UUID.randomUUID(), "guter-mond", "Guter Mond", "Traditional", CefrLevel.A2, 60_000, null, List.of());
 
     private final SongSearchPort songs = mock(SongSearchPort.class);
     private final SearchSongsService service = new SearchSongsService(songs);

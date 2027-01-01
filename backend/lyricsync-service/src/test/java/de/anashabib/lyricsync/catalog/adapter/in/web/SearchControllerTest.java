@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = "app.storage.public-base-url=https://media.example.org/")
 class SearchControllerTest {
 
-    private static final SongSummary MOON = new SongSummary(new UUID(0, 1), "guter-mond", "Guter Mond", "Traditional", CefrLevel.A2, 60_000, null);
+    private static final SongSummary MOON = new SongSummary(new UUID(0, 1), "guter-mond", "Guter Mond", "Traditional", CefrLevel.A2, 60_000, null, List.of());
 
     @Autowired MockMvc mockMvc;
     @MockitoBean SearchSongsUseCase search;
@@ -46,7 +46,7 @@ class SearchControllerTest {
                 .andExpect(header().string("Cache-Tag", "library"))
                 .andExpect(content().json("""
                         {"items": [{"id": "00000000-0000-0000-0000-000000000001", "slug": "guter-mond", "title": "Guter Mond",
-                                    "artist": "Traditional", "level": "A2", "durationMs": 60000, "coverUrl": null}],
+                                    "artist": "Traditional", "level": "A2", "durationMs": 60000, "coverUrl": null, "categories": []}],
                          "page": 1, "size": 20, "totalItems": 21, "totalPages": 2, "similar": []}""", JsonCompareMode.STRICT));
     }
 
