@@ -146,6 +146,23 @@ test("search leads to the songs, and suggests others when nothing is found", asy
   await expect(page.getByRole("region", { name: "No songs for “brunen”" })).toContainText("Did you mean one of these?");
 });
 
+test("the search field types what can be searched, until somebody writes", async ({ page }, testInfo) => {
+  test.slow();
+  await mockLibrary(page);
+  await page.goto(testInfo.project.name === "phone" ? "/library" : "/home");
+  const search = page.getByRole("search").filter({ visible: true });
+  for (const word of ["song", "artist", "level"]) await expect(search.getByText(`Search ${word}`, { exact: true })).toBeVisible({ timeout: 15_000 }); // one round takes about 11 s
+  await search.getByRole("searchbox").fill("A2");
+  await expect(search.getByText(/^Search/)).toBeHidden();
+});
+
+test("with reduced motion the search words stand still", async ({ page }) => {
+  await mockLibrary(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/library");
+  await expect(page.getByText("Search song, artist or level")).toBeVisible();
+});
+
 test("without songs Home offers to try again", async ({ page }) => {
   let down = true;
   await page.route(/\/api\/songs\?/, (route) => (down ? route.fulfill({ status: 400, json: {} }) : route.fulfill({ json: list([well]) })));

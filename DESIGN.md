@@ -333,7 +333,7 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 The hero shows an example we wrote, without sound. Before the launch a real song that we may use takes its place. The page never hints at a mobile app: no phone frames, no store buttons.
 
 **Home, top to bottom.** Option 1 of three, chosen by the owner (FE-5.17).
-1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit *"Learn German with songs."* and one sentence. On a PC the search field is at the right; on a phone a search button in the top bar.
+1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit *"Learn German with songs."*, nothing else. On a PC the search field is at the right; on a phone a search button in the top bar.
 2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Display) and one button.
    - *Continue listening:* the song that was left last, with **the line where the person stopped**, its nouns in their colours and its translation; the progress with only the time that remains; **Continue**, the heart and ✕.
    - *Song of the day*, when nobody left a song: level, length and **Start listening**. The same song for everybody, all day.
@@ -341,6 +341,8 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 3. **More started songs**, at most nine: small tiles (cover 56 px, title, progress, ✕), three in a row; phones swipe. ✕ takes a song out at once, and the toast offers **Undo** for 7 s.
 4. **Reviews waiting** (FE-5.8): *"5 moments are waiting for you"* with **Review now**. Hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
 5. **Rows of songs:** "New songs", then up to two categories that have enough songs. Five cards on a PC; phones and tablets swipe and see a part of the next one. **See all** opens the library with that choice.
+
+**Search field.** A `card` pill with a magnifier. "Search" stands still, and after it *song*, *artist* and *level* are typed and deleted in turn (90 ms a letter, then 2.5 s to read). It stops as soon as somebody writes. With reduced motion: *"Search song, artist or level"*.
 
 **Library, for now.** The search field and the level tabs over the grid. A search or a category takes the place of the tabs, with "All songs" as the way back; when nothing is found, *"Did you mean one of these?"* shows the closest titles. The page gets its own design next.
 

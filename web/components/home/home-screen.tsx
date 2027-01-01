@@ -32,12 +32,9 @@ export function HomeScreen() {
     <div className="relative flex flex-col gap-10 md:gap-12">
       <div className="relative z-10 flex items-center justify-between gap-6">
         {/* who is here isn't known in the first moment: no wrong welcome */}
-        <div className={cn("flex flex-col gap-1", !known && "invisible")}>
-          <h1 className="font-display text-headline text-ink">
-            {!knowsUs ? "Learn German with songs." : name ? `Welcome back, ${name}` : "Welcome back"}
-          </h1>
-          {!knowsUs && <p className="text-body text-ink-muted">Each line lights up as it&apos;s sung, and every word explains itself.</p>}
-        </div>
+        <h1 className={cn("font-display text-headline text-ink", !known && "invisible")}>
+          {!knowsUs ? "Learn German with songs." : name ? `Welcome back, ${name}` : "Welcome back"}
+        </h1>
         <SearchField className="w-75 shrink-0 max-md:hidden" />
       </div>
 
