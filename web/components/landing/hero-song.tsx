@@ -1,15 +1,24 @@
 "use client";
 
-import { AnimatePresence, motion, useInView } from "motion/react";
+import { useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { PlayButton } from "@/components/player/controls/play-button";
-import { EXAMPLE, exampleLines } from "@/lib/landing/example";
+import { EXAMPLE, exampleLines, type Place } from "@/lib/landing/example";
 import { heroWavePath, PHONE_WAVE, WIDE_WAVE } from "@/lib/landing/hero-wave";
-import { duration, ease } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
-const glide = { duration: duration.slow, ease: ease.out };
+/** Place, size and colour change together, as on the song page. */
+const glide = "duration-(--duration-slow) ease-out";
+
+/**
+ * The track the lines glide on. --row: a small line and its gap; --active: the active line with its
+ * translation and gap; --small: how much smaller the other lines are (Lyric against Lyric Active).
+ */
+const track =
+  "relative mt-4 h-[calc(3*var(--row)+var(--active))] w-full [--active:calc(1.3*var(--text-lyric-active)+4px+1.45*var(--text-translation)+var(--gap))] [--gap:10px] [--row:calc(1.4*var(--text-lyric)+var(--gap))] [--small:0.762] md:mt-6.5 md:[--gap:12px] md:[--small:0.72]";
+
+const heightOf = (place: Place) => (place <= 0 ? `calc(${place + 1} * var(--row))` : `calc(${place} * var(--row) + var(--active))`);
 
 /**
  * The example song. It runs in a loop from the start: the amber moves over the wave, which stands
@@ -44,35 +53,33 @@ export function HeroSong() {
 
   return (
     <>
-      <div className="relative flex flex-col items-center gap-2.5 pt-4 md:gap-3 md:pt-6.5">
-        <AnimatePresence mode="popLayout" initial={false}>
-          {lines.map(({ key, active, line: { text: [before, noun, after], colour, translation } }) => (
-            <motion.div
+      <div className={track}>
+        {lines.map(({ key, place, line: { text: [before, noun, after], colour, translation } }) => {
+          const active = place === 0;
+          return (
+            <div
               key={key}
-              layout={reduceMotion ? false : "position"}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={glide}
+              aria-hidden={!active}
               data-active={active || undefined}
-              className="flex flex-col gap-1"
+              style={{ transform: `translateY(${heightOf(place)})` }}
+              className={cn("absolute inset-x-0 top-0 transition-[transform,opacity]", glide, (place === -2 || place === 3) && "opacity-0")}
             >
               <p
                 lang="de"
-                className={cn("font-display transition-colors duration-(--duration-slow)", active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted")}
+                className={cn(
+                  "origin-top font-display text-lyric-active transition-[scale,color,font-weight]",
+                  glide,
+                  active ? "text-ink" : "scale-(--small) font-medium text-ink-muted",
+                )}
               >
                 {before}
-                <span className={active ? colour : undefined}>{noun}</span>
+                <span className={cn("transition-colors", glide, active && colour)}>{noun}</span>
                 {after}
               </p>
-              {active && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={glide} className="text-translation text-teal-light">
-                  {translation}
-                </motion.p>
-              )}
-            </motion.div>
-          ))}
-        </AnimatePresence>
+              <p className={cn("mt-1 text-translation text-teal-light transition-opacity", glide, !active && "opacity-0")}>{translation}</p>
+            </div>
+          );
+        })}
       </div>
       <div ref={wave} aria-hidden className="relative mt-1.5 h-16 w-full md:h-21">
         <Wave className="stroke-ink/20" />

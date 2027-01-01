@@ -32,7 +32,8 @@ test("four songs of the library, from different categories first", async ({ page
   await mockSongs(page);
   await page.goto("/");
   const cards = page.getByRole("region", { name: "Pick a song to listen to" }).getByRole("listitem");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5); // and the way to all of them
+  await expect(cards.last().getByRole("link", { name: "See more" })).toHaveAttribute("href", "/library");
   for (const category of ["Late night", "Acoustic", "Morning"]) await expect(cards.filter({ hasText: category }).first()).toBeVisible();
   await cards.filter({ hasText: "Acoustic" }).getByRole("link").click();
   await expect(page).toHaveURL(/\/songs\/die-gedanken$/);

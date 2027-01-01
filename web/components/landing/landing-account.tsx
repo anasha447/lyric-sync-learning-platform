@@ -23,7 +23,7 @@ export function LandingAccount() {
         event.preventDefault();
         openAuth({ name: "sign-up" });
       }}
-      className="inline-flex h-11 items-center rounded-pill border border-violet-light/50 px-5 font-display text-title text-ink transition-colors duration-(--duration-instant) hover:border-violet-light"
+      className="inline-flex h-11 items-center font-display text-title text-ink transition-colors duration-(--duration-instant) hover:text-violet-light"
     >
       Sign up
     </a>

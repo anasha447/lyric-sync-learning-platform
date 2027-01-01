@@ -15,12 +15,15 @@ export const EXAMPLE = {
 
 const COUNT = EXAMPLE.lines.length;
 
+/** Where a line can stand: 0 is the active one. The first and the last place are invisible: there lines leave and arrive. */
+const PLACES = [-2, -1, 0, 1, 2, 3] as const;
+export type Place = (typeof PLACES)[number];
+
 /**
- * What stands on the screen after `rounds` rounds (2.5: in the middle of the third): one line above
- * the active one and two below. The active line keeps its place; the lines move through it, for ever.
- * `key` counts on, so a line that comes back at the bottom isn't the one that left at the top.
+ * Who stands where after `rounds` rounds (2.5: in the middle of the third). The active line keeps its
+ * place; the lines move through it, for ever. `key` counts on, so each line can glide to its next place.
  */
 export function exampleLines(rounds: number) {
   const now = Math.floor(rounds * COUNT);
-  return [-1, 0, 1, 2].map((place) => ({ key: now + place, active: place === 0, line: EXAMPLE.lines[(now + place + COUNT) % COUNT] }));
+  return PLACES.map((place) => ({ key: now + place, place, line: EXAMPLE.lines[(now + place + COUNT) % COUNT] }));
 }
