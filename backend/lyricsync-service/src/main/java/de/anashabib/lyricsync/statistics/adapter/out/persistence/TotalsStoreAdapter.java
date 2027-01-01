@@ -22,6 +22,7 @@ import java.util.UUID;
 class TotalsStoreAdapter implements TotalsStore {
 
     private static final int BATCH = 100;
+    private static final int MOST_TEXTS_A_DAY = 5000;
 
     private final JdbcTemplate jdbc;
 
@@ -48,6 +49,22 @@ class TotalsStoreAdapter implements TotalsStore {
             statement.setString(4, row.getKey().text());
             statement.setInt(5, row.getValue());
         });
+    }
+
+    @Override
+    public void addSearch(LocalDate day, String text) {
+        jdbc.update("""
+                INSERT INTO statistics.searches AS total (day, text, times)
+                SELECT ?, ?, 1
+                WHERE (SELECT count(*) FROM statistics.searches WHERE day = ?) < ?
+                   OR EXISTS (SELECT FROM statistics.searches WHERE day = ? AND text = ?)
+                ON CONFLICT (day, text) DO UPDATE SET times = total.times + 1
+                """, day, text, day, MOST_TEXTS_A_DAY, day, text);
+    }
+
+    @Override
+    public void deleteSearchesBefore(LocalDate day) {
+        jdbc.update("DELETE FROM statistics.searches WHERE day < ?", day);
     }
 
     @Override

@@ -140,7 +140,7 @@ class ListensApiTest {
     void theTablesHaveNoPlaceForAPerson() {
         assertThat(jdbc.queryForList("""
                 SELECT DISTINCT column_name::text FROM information_schema.columns WHERE table_schema = 'statistics'
-                """, String.class)).containsExactlyInAnyOrder("day", "song_id", "listens", "full_listens", "entry_id", "word", "times", "line_id");
+                """, String.class)).containsExactlyInAnyOrder("day", "song_id", "listens", "full_listens", "entry_id", "word", "times", "line_id", "text");
     }
 
     private ResultActions send(String json) throws Exception {

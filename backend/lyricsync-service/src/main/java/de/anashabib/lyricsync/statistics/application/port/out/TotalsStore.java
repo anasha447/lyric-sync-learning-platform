@@ -13,6 +13,11 @@ public interface TotalsStore {
 
     void addReplays(LocalDate day, UUID songId, Map<UUID, Integer> timesByLine);
 
+    /** A day has room for a few thousand different texts, so nobody can fill the disk. After that, only known ones count. */
+    void addSearch(LocalDate day, String text);
+
+    void deleteSearchesBefore(LocalDate day);
+
     /** @param entryId null for a word without a meaning; then text is what the song says, otherwise the base form */
     record Word(UUID entryId, String text) {
     }

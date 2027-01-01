@@ -1,5 +1,15 @@
 # Development Log
 
+## 2027-01-01 — STAT-3: What people search for
+
+- The admin sees the most frequent search texts and the ones that find no song, for today, 30 days and in total
+- Only totals per day are stored, never who searched; texts are deleted after 12 months (migration V28)
+- Text with an @ or with six digits or more isn't kept, because it can be an email address or a phone number
+- The page will report a finished search itself, because Cloudflare answers many searches without the backend
+- Traefik limits these messages together with the listens
+
+**Branch:** `feature/STAT-3-search-counts`
+
 ## 2027-01-01 — BE-7.5: Continue listening
 
 - Each learner has a list of the songs they started but didn't complete, the last played first, with the place where they stopped

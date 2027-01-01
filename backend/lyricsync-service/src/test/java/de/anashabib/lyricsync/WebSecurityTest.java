@@ -25,6 +25,7 @@ import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.WeekUseCase;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import de.anashabib.lyricsync.statistics.application.port.in.CountListenUseCase;
+import de.anashabib.lyricsync.statistics.application.port.in.CountSearchUseCase;
 import de.anashabib.lyricsync.statistics.application.port.in.StatisticsUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -88,6 +89,7 @@ class WebSecurityTest {
     @MockitoBean CheckCasesUseCase cases;
     @MockitoBean CheckLyricsUseCase lyrics;
     @MockitoBean CountListenUseCase listens;
+    @MockitoBean CountSearchUseCase searches;
     @MockitoBean StatisticsUseCase statistics;
     @MockitoBean LearnerUseCase learners;
     @MockitoBean ExportUseCase exports;
