@@ -11,6 +11,7 @@ colors:
   violet-light: "#B98AF0"
   teal: "#32989A"
   teal-light: "#4FC1C3"
+  meaning: "#CFC3E3"
   ink: "#F5F3F7"
   ink-muted: "#B9AEC6"
   gender-der: "#6EA8FE"
@@ -65,11 +66,24 @@ typography:
     lineHeight: 1.3
   lyric-active:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "2.875rem"
+    fontSizePhone: "1.9375rem"
+    fontWeight: 700
+    lineHeight: 1.22
+    letterSpacing: "-0.015em"
+  lyric:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1.5625rem"
+    fontSizePhone: "1.3125rem"
+    fontWeight: 500
+    lineHeight: 1.22
+  example-active:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.5625rem"
     fontSizePhone: "1.3125rem"
     fontWeight: 600
     lineHeight: 1.3
-  lyric:
+  example:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontSizePhone: "1rem"
@@ -85,11 +99,18 @@ typography:
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
+  translation-active:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontSizePhone: "1.1875rem"
+    fontWeight: 400
+    lineHeight: 1.4
   translation:
     fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "1.125rem"
+    fontSizePhone: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.45
+    lineHeight: 1.4
   label:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.8125rem"

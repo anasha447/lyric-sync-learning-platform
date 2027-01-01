@@ -16,7 +16,7 @@ const glide = "duration-(--duration-slow) ease-out";
  * translation and gap; --small: how much smaller the other lines are (Lyric against Lyric Active).
  */
 const track =
-  "relative mt-4 h-[calc(3*var(--row)+var(--active))] w-full [--active:calc(1.3*var(--text-lyric-active)+4px+1.45*var(--text-translation)+var(--gap))] [--gap:10px] [--row:calc(1.4*var(--text-lyric)+var(--gap))] [--small:0.762] md:mt-6.5 md:[--gap:12px] md:[--small:0.72]";
+  "relative mt-4 h-[calc(3*var(--row)+var(--active))] w-full [--active:calc(1.3*var(--text-example-active)+4px+1.4*var(--text-translation)+var(--gap))] [--gap:10px] [--row:calc(1.4*var(--text-example)+var(--gap))] [--small:0.762] md:mt-6.5 md:[--gap:12px] md:[--small:0.72]";
 
 const heightOf = (place: Place) => (place <= 0 ? `calc(${place + 1} * var(--row))` : `calc(${place} * var(--row) + var(--active))`);
 
@@ -67,7 +67,7 @@ export function HeroSong() {
               <p
                 lang="de"
                 className={cn(
-                  "origin-top font-display text-lyric-active transition-[scale,color,font-weight]",
+                  "origin-top font-display text-example-active transition-[scale,color,font-weight]",
                   glide,
                   active ? "text-ink" : "scale-(--small) font-medium text-ink-muted",
                 )}
@@ -76,7 +76,7 @@ export function HeroSong() {
                 <span className={cn("transition-colors", glide, active && colour)}>{noun}</span>
                 {after}
               </p>
-              <p className={cn("mt-1 text-translation text-teal-light transition-opacity", glide, !active && "opacity-0")}>{translation}</p>
+              <p className={cn("mt-1 text-translation text-meaning transition-opacity", glide, !active && "opacity-0")}>{translation}</p>
             </div>
           );
         })}

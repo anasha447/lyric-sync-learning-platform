@@ -266,3 +266,74 @@ describe("audio that can't load", () => {
     expect(audio).toMatchObject({ loads: 1, paused: false });
   });
 });
+
+describe("resting: the learner stopped the song, to read", () => {
+  const open = () => {
+    const audio = new FakeAudio();
+    const player = new SongPlayer([{ startMs: 0, endMs: 3_000 }, { startMs: 4_000, endMs: 6_000 }], 6_000);
+    player.attach(audio as unknown as HTMLAudioElement);
+    return { audio, player, resting: () => player.getState().resting };
+  };
+
+  it("before the first play and after a pause, but not while playing", () => {
+    const { player, resting } = open();
+    expect(resting()).toBe(true);
+    player.toggle();
+    expect(resting()).toBe(false);
+    player.toggle();
+    expect(resting()).toBe(true);
+  });
+
+  it("looking up a word doesn't change it, also while its line is replayed", () => {
+    const { audio, player, resting } = open();
+    player.toggle();
+    player.pauseForWord();
+    expect([audio.paused, resting()]).toEqual([true, false]);
+    player.replayLine(0);
+    audio.reach(3);
+    expect([audio.paused, resting()]).toEqual([true, false]);
+    player.resumeAfterWord();
+    expect(resting()).toBe(false);
+
+    player.toggle();
+    player.pauseForWord();
+    player.replayLine(0);
+    expect([audio.paused, resting()]).toEqual([false, true]);
+    player.resumeAfterWord();
+    expect([audio.paused, resting()]).toEqual([true, true]);
+  });
+
+  it("never blinks when the song goes on after a word", () => {
+    const { player, resting } = open();
+    player.toggle();
+    player.pauseForWord();
+    const seen: boolean[] = [];
+    player.subscribe(() => seen.push(resting()));
+    player.resumeAfterWord();
+    expect(seen).not.toContain(true);
+  });
+
+  it("a jump on the timeline while a word is open leaves the song paused", () => {
+    const { player, resting } = open();
+    player.toggle();
+    player.pauseForWord();
+    player.seekTo(5);
+    expect(resting()).toBe(true);
+  });
+
+  it("at the song's end, unless it repeats, and when the phone pauses it", () => {
+    const { audio, player, resting } = open();
+    player.toggle();
+    audio.finish(6);
+    expect(resting()).toBe(true);
+    player.toggle();
+    audio.pause(); // a phone call
+    expect(resting()).toBe(true);
+    player.toggleRepeat();
+    player.toggle();
+    const seen: boolean[] = [];
+    player.subscribe(() => seen.push(resting()));
+    audio.finish(6);
+    expect(seen).not.toContain(true);
+  });
+});

@@ -41,7 +41,3 @@ const ifTooWide = (width: number) => `(var(--size-lyrics-min) - ${fit(width)}) *
  */
 export const lyricSize = (sizeToken: string, width: number): string =>
   `max(min(var(${sizeToken}), ${fit(width)}), min(var(${sizeToken}), max(var(--size-lyrics-min), ${fit(width)} * 1.85), ${ifTooWide(width)}))`;
-
-/** The room for one or two rows of the active size, so nothing below moves when the line grows. */
-export const lyricRoom = (width: number): string =>
-  `max(var(--text-lyric-active) * 1.3, min(var(--text-lyric-active) * 2.6, ${ifTooWide(width)}))`;

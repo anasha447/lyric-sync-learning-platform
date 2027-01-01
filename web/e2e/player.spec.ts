@@ -15,7 +15,7 @@ test("the lines light up in time with the song", async ({ page }) => {
   // measure the song from when the audio actually runs.
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
   await expect(current).toContainText("Zweite Zeile", { timeout: 4_000 });
-  await expect(lyrics.locator('li[data-state="done"]').first()).toContainText("Erste Zeile");
+  await expect(lyrics.getByRole("listitem").first()).not.toHaveAttribute("aria-current");
 });
 
 test("scrolling away pauses auto-scroll until Back to the song", async ({ page }) => {

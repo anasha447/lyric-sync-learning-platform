@@ -9,6 +9,7 @@ import { LevelBadge } from "@/components/level-badge";
 import { TranslationsButton } from "@/components/player/controls/player-toggles";
 import { WaveTimeline } from "@/components/player/controls/wave-timeline";
 import { StartingDots } from "@/components/songs/cover-play-button";
+import { ColouredLine } from "@/components/songs/coloured-line";
 import { SongCover } from "@/components/songs/song-cover";
 import { formatTime, spokenTime } from "@/lib/player/controls";
 import { useIsStage, usePlayerState, usePlayingSong, usePlaySong, type PlayingSong } from "@/lib/player/playing-song";
@@ -16,7 +17,6 @@ import { songQuery, type Line, type SongSummary } from "@/lib/songs";
 import { continueAt, lineAt, type StartedSong } from "@/lib/started-songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
-import { GENDERS, wordGroups } from "@/lib/words/words";
 import { RemoveStarted } from "./remove-started";
 
 /**
@@ -159,18 +159,9 @@ function HeardLine({ line, showTranslation }: { line: Line | undefined; showTran
   return (
     <div className="flex min-h-15 w-full flex-col gap-1 max-md:min-h-24">
       <p lang="de" className="font-display text-display text-balance text-ink">
-        {wordGroups(line.text, line.tokens).map((group, i) => (
-          <span key={i}>
-            {i > 0 && " "}
-            {group.map(({ text, word }, j) => (
-              <span key={j} className={word?.gender ? GENDERS[word.gender].color : undefined}>
-                {text}
-              </span>
-            ))}
-          </span>
-        ))}
+        <ColouredLine line={line} />
       </p>
-      {showTranslation && line.translation && <p className="text-translation text-teal-light">{line.translation}</p>}
+      {showTranslation && line.translation && <p className="text-translation text-meaning">{line.translation}</p>}
     </div>
   );
 }

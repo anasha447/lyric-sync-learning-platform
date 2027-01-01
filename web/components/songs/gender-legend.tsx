@@ -6,10 +6,9 @@ import { cn } from "@/lib/utils";
 import { GENDERS } from "@/lib/words/words";
 
 /**
- * "der die das" in the colours of the nouns: always in sight on the song page. It opens what the
- * colours mean (DESIGN.md → The Marker Rule).
+ * The ⓘ of the song page: it opens what the colours of the nouns mean (DESIGN.md → The Marker Rule).
  */
-export function GenderLegend() {
+export function GenderLegend({ above = false }: { /** Opens upwards. */ above?: boolean }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
@@ -40,21 +39,17 @@ export function GenderLegend() {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen(!open)}
-        className="inline-flex h-(--size-control) items-center gap-2 rounded-pill px-3 text-label transition-colors duration-(--duration-instant) hover:bg-card/50"
+        aria-label="der, die, das: what the colours mean"
+        title="What the colours mean"
+        className="inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill text-ink-muted transition-colors duration-(--duration-instant) hover:bg-card/50 hover:text-ink"
       >
-        {Object.values(GENDERS).map(({ article, color }) => (
-          <span key={article} lang="de" className={color}>
-            {article}
-          </span>
-        ))}
-        <Info size={18} strokeWidth={1.5} aria-hidden className="text-ink-muted" />
-        <span className="sr-only">: what the colours mean</span>
+        <Info size={20} strokeWidth={1.5} aria-hidden />
       </button>
 
       {open && (
         <div
           id={panelId}
-          className="absolute top-full right-0 z-10 mt-1 w-60 rounded-lg border border-hairline bg-card p-4 text-left shadow-overlay"
+          className={cn("absolute right-0 z-30 w-60 rounded-lg border border-hairline bg-card p-4 text-left shadow-overlay", above ? "bottom-full mb-1" : "top-full mt-1")}
         >
           <p className="text-label text-ink">Nouns show their gender by colour:</p>
           <ul className="mt-2 flex flex-col gap-1 text-body text-ink">

@@ -133,7 +133,7 @@ function WordExample() {
     <div role="group" aria-label="Example of a word card" className={cn(exampleCard, "flex max-w-75 flex-col items-start gap-2.5 p-5")}>
       <p lang="de" className="font-display text-headline text-gender-die">die Stadt</p>
       <p className="text-body text-ink-muted">noun, feminine</p>
-      <p className="text-reading text-teal-light">city, town</p>
+      <p className="text-reading text-meaning">city, town</p>
       <p className="text-body text-ink-muted">
         Plural: <span lang="de">die Städte</span>
       </p>

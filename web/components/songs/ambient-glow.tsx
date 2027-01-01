@@ -5,21 +5,18 @@ import { artworkFor } from "@/lib/artwork";
 import { duration } from "@/lib/motion";
 
 /**
- * A soft radial light in the cover's main colour behind the header: top-centre, 70 % of the
- * viewport wide, 35 % strong, heavily blurred, fading into page. It fades in over
- * duration-ambient, so moving between songs crossfades the light.
+ * Two wide, soft lights in the cover's colours behind the song page. They stay in place while the
+ * lyrics move over them, and fade in over duration-ambient.
  */
 export function AmbientGlow({ slug }: { slug: string }) {
-  const { from } = artworkFor(slug);
+  const { from, to } = artworkFor(slug);
+  const light = (colour: string) => ({ background: `radial-gradient(closest-side, var(--color-${colour}), transparent)` });
   return (
-    <div aria-hidden className="absolute inset-x-0 top-0">
-      <motion.div
-        key={slug}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 0.35, transition: { duration: duration.ambient } }}
-        className="pointer-events-none absolute -top-24 left-1/2 aspect-[2/1] w-[70vw] -translate-x-1/2 rounded-pill blur-3xl"
-        style={{ background: `radial-gradient(closest-side, var(--color-${from}), transparent)` }}
-      />
+    <div aria-hidden className="pointer-events-none sticky top-0 h-0">
+      <motion.div key={slug} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: duration.ambient } }}>
+        <div className="absolute -top-50 -left-60 h-180 w-180 opacity-35 lg:-top-45 lg:h-245 lg:w-265" style={light(from)} />
+        <div className="absolute top-95 -right-20 h-105 w-120 opacity-15 lg:top-60 lg:h-190 lg:w-250" style={light(to)} />
+      </motion.div>
     </div>
   );
 }

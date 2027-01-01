@@ -1,23 +1,25 @@
 /*
- * The word a guest wanted when the lookup limit stopped them. The card opens again after signing in.
- * In sessionStorage, because Continue with Google leaves the page in between.
+ * The word a guest wanted when they had to sign in: to look it up, or to save it. Its card opens
+ * again afterwards. In sessionStorage, because Continue with Google leaves the page in between.
  */
 const KEY = "lyricsync.word-after-login";
 
+type Wanted = { tokenId: string; save: boolean };
+
 export const wordAfterLogin = {
-  keep(tokenId: string): void {
+  keep(wanted: Wanted): void {
     try {
-      sessionStorage.setItem(KEY, tokenId);
+      sessionStorage.setItem(KEY, JSON.stringify(wanted));
     } catch {
       // then the card doesn't open again
     }
   },
   /** Returns it once. */
-  take(): string | null {
+  take(): Wanted | null {
     try {
-      const tokenId = sessionStorage.getItem(KEY);
+      const wanted = sessionStorage.getItem(KEY);
       sessionStorage.removeItem(KEY);
-      return tokenId;
+      return JSON.parse(wanted ?? "null") as Wanted | null;
     } catch {
       return null;
     }

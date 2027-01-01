@@ -20,7 +20,7 @@ export function SongScreen({ slug }: { slug: string }) {
   if (error && isNotFound(error)) return <NotFound />;
   if (error) {
     return (
-      <div role="alert" className="mx-auto flex max-w-(--width-lyrics) flex-col items-center gap-4 py-16 text-center">
+      <div role="alert" className="mx-auto flex max-w-160 flex-col items-center gap-4 py-16 text-center">
         <p className="text-body text-ink-muted">We couldn&apos;t load this song.</p>
         <button
           type="button"
@@ -37,7 +37,7 @@ export function SongScreen({ slug }: { slug: string }) {
   if (current?.song.id !== song.id) return <SongSkeleton />; // for a moment, until it is loaded
 
   return (
-    <article className="relative flex flex-col gap-6 md:gap-12">
+    <article className="relative">
       <LyricsPlayer key={song.id} {...current} />
     </article>
   );
@@ -45,7 +45,7 @@ export function SongScreen({ slug }: { slug: string }) {
 
 function SongSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading the song" className="mx-auto flex w-full max-w-(--width-lyrics) flex-col items-center gap-4">
+    <div aria-busy="true" aria-label="Loading the song" className="mx-auto flex w-full max-w-160 flex-col items-center gap-4">
       <div className="skeleton h-12 w-2/3 rounded-md" />
       <div className="skeleton h-6 w-1/3 rounded-md" />
       <div className="mt-8 flex w-full flex-col items-center gap-6">

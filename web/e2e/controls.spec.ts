@@ -63,7 +63,7 @@ test("translations can be hidden", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(lyrics.getByText("First line")).toHaveCount(0);
+  await expect(lyrics.getByText("First line")).toBeHidden();
 });
 
 test("the wave eases into a straight line on pause", async ({ page }) => {

@@ -1,17 +1,19 @@
 import { Play } from "lucide-react";
-import { Fragment, type MouseEvent, type Ref } from "react";
+import { AnimatePresence } from "motion/react";
+import { Fragment, type MouseEvent, type ReactNode, type Ref } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
-import { lyricRoom, lyricSize } from "@/lib/player/fit-text";
+import { lyricSize } from "@/lib/player/fit-text";
 import { cn } from "@/lib/utils";
 import type { Line, Word } from "@/lib/songs";
 import { wordGroups } from "@/lib/words/words";
 import { WordButton } from "./words/word-button";
 
-export type LineState = "upcoming" | "active" | "done";
+/** How bright a line is, by its distance from the one that is sung. The last one holds for all further away. */
+const BRIGHTNESS = [1, 0.8, 0.7, 0.6];
 
 /**
- * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active
- * and turns white (DESIGN.md → Motion). A long line gets smaller text, and
+ * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active, and the
+ * others get quieter with their distance from it (DESIGN.md → Motion). A long line gets smaller text, and
  * two rows before it gets too small to read.
  *
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
@@ -21,17 +23,21 @@ export type LineState = "upcoming" | "active" | "done";
 export function LineView({
   line,
   width,
-  state,
+  active,
+  distance,
   showTranslation,
   onPlay,
   onLookUp,
   lookedUpId,
+  card,
   ref,
 }: {
   line: Line;
   /** How wide its text is, in em (fit-text.ts). */
   width: number;
-  state: LineState;
+  active: boolean;
+  /** How many lines away the song is; 0 while it rests, so everything can be read. */
+  distance: number;
   showTranslation: boolean;
   /** Plays from this line; `revealTranslation` when a tap on its words should show the translation. */
   onPlay?: (revealTranslation: boolean) => void;
@@ -39,9 +45,10 @@ export function LineView({
   onLookUp?: (word: Word, button: HTMLElement) => void;
   /** The word whose card is open: it's highlighted, together with the other half of a split verb. */
   lookedUpId?: string;
+  /** The word card, below 1024 px: it opens under its line. */
+  card?: ReactNode;
   ref?: Ref<HTMLLIElement>;
 }) {
-  const active = state === "active";
   const label = line.instrumental ? "Instrumental" : line.text;
 
   const onClick = (event: MouseEvent<HTMLLIElement>) => {
@@ -62,11 +69,10 @@ export function LineView({
     <li
       ref={ref}
       aria-current={active ? "true" : undefined}
-      data-state={state}
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col items-center gap-1 rounded-md py-3 text-center select-none [-webkit-touch-callout:none]",
-        onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-card/30 md:hover:bg-card/30",
+        "group relative -mx-3 rounded-lg px-3 py-3 select-none [-webkit-touch-callout:none] lg:-mx-4 lg:px-4 lg:py-4",
+        onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-card/30 lg:hover:bg-card/30",
       )}
     >
       {onPlay && (
@@ -78,22 +84,20 @@ export function LineView({
             onPlay(false);
           }}
           className={cn(
-            "absolute top-3 left-0 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted transition-opacity duration-(--duration-instant) hover:text-ink max-md:sr-only",
-            active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            "absolute top-4 -left-10 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 max-lg:sr-only",
           )}
         >
           <Play size={18} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      {/* always as high as the active size, so nothing below moves when the line grows */}
-      <div className="@container w-full md:px-12">
-      <p className="flex items-end justify-center" style={{ minHeight: lyricRoom(width) }}>
+      <div className="@container w-full transition-opacity duration-(--duration-slow) ease-out" style={{ opacity: BRIGHTNESS[Math.min(distance, BRIGHTNESS.length - 1)] }}>
+      <p>
         <span
           data-size
           style={{ fontSize: lyricSize(active ? "--text-lyric-active" : "--text-lyric", width) }}
           className={cn(
-            "font-display text-balance transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
-            active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted",
+            "block font-display text-balance text-ink transition-[font-size] duration-(--duration-slow) ease-out",
+            active ? "text-lyric-active" : "text-lyric",
           )}
         >
           <span data-words>
@@ -124,12 +128,21 @@ export function LineView({
           </span>
         </span>
       </p>
-      </div>
-      {showTranslation && line.translation && !line.instrumental && (
-        <p lang="en" className="w-full text-translation text-balance text-teal-light md:px-12">
-          {line.translation}
-        </p>
+      {line.translation && !line.instrumental && (
+        <div
+          data-translation={showTranslation ? "shown" : "hidden"}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity,visibility] duration-(--duration-slow) ease-out",
+            showTranslation ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr] opacity-0",
+          )}
+        >
+          <p lang="en" className={cn("min-h-0 overflow-hidden text-balance text-meaning transition-[font-size] duration-(--duration-slow) ease-out", active ? "text-translation-active" : "text-translation")}>
+            {line.translation}
+          </p>
+        </div>
       )}
+      </div>
+      <AnimatePresence>{card}</AnimatePresence>
     </li>
   );
 }

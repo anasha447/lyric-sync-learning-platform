@@ -21,19 +21,26 @@
     --text-statement: 1.375rem;
     --text-display: 1.8125rem;
     --text-headline: 1.3125rem;
-    --text-lyric-active: 1.3125rem;
-    --text-lyric: 1rem;
+    --text-lyric-active: 1.9375rem;
+    --text-lyric: 1.3125rem;
+    --text-example-active: 1.3125rem;
+    --text-example: 1rem;
+    --text-translation-active: 1.1875rem;
+    --text-translation: 0.9375rem;
+    --size-lyrics-min: 1.25rem;
   }
 }
 
 @media (width < 48rem) {
   :root {
     --height-mini-player: 92px; /* room below the timeline, away from the edge */
-    --height-player-bar: 100px; /* two rows: the controls, and the timeline below them */
   }
 }
-:root:has([data-player="song"]) {
-  --player-space: var(--height-player-bar);
+/* on a PC the song page's player is beside the lyrics and covers nothing */
+@media (width < 64rem) {
+  :root:has([data-player="song"]) {
+    --player-space: var(--height-player-bar);
+  }
 }
 :root:has([data-player="mini"]) {
   --player-space: var(--height-mini-player);

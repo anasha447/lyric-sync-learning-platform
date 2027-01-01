@@ -45,7 +45,7 @@ function MiniPlayerBar({ song, player, onClose, besideSidebar, away }: PlayingSo
 
   if (!wide) {
     return (
-      <Bar kind="mini" away={away}>
+      <Bar away={away}>
         <div className="flex h-(--height-mini-player) flex-col pt-2">
           <div className="flex h-12 items-center gap-1 pr-1 pl-3">
             {name}
@@ -59,7 +59,7 @@ function MiniPlayerBar({ song, player, onClose, besideSidebar, away }: PlayingSo
     );
   }
   return (
-    <Bar kind="mini" away={away} className={besideSidebar ? "left-(--sidebar-space) h-(--height-mini-player)" : "h-(--height-mini-player)"}>
+    <Bar away={away} className={besideSidebar ? "left-(--sidebar-space) h-(--height-mini-player)" : "h-(--height-mini-player)"}>
       {name}
       <div className="flex min-w-0 items-center gap-4">
         {play}

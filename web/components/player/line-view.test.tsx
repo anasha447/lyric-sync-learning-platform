@@ -16,27 +16,29 @@ const line: Line = {
 const renderLine = (props: Partial<Parameters<typeof LineView>[0]>) =>
   render(
     <ol>
-      <LineView line={line} width={12} state="upcoming" showTranslation {...props} />
+      <LineView line={line} width={12} active={false} distance={1} showTranslation {...props} />
     </ol>,
   );
 
 describe("LineView", () => {
-  it("an upcoming line is muted, with its translation below", () => {
+  it("a line that isn't sung is smaller and quieter, with its translation below", () => {
     renderLine({});
-    expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric", "text-ink-muted");
-    expect(screen.getByText(line.translation!)).toHaveClass("text-teal-light");
+    expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric");
+    expect(screen.getByText(line.text).closest("[style*=opacity]")).toHaveStyle({ opacity: 0.8 });
+    expect(screen.getByText(line.translation!)).toHaveClass("text-meaning", "text-translation");
     expect(screen.getByRole("listitem")).not.toHaveAttribute("aria-current");
   });
 
   it("the active line is large, ink and marked current", () => {
-    renderLine({ state: "active" });
+    renderLine({ active: true, distance: 0 });
     expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric-active", "text-ink");
+    expect(screen.getByText(line.translation!)).toHaveClass("text-translation-active");
     expect(screen.getByRole("listitem")).toHaveAttribute("aria-current", "true");
   });
 
   it("hides the translation when asked", () => {
     renderLine({ showTranslation: false });
-    expect(screen.queryByText(line.translation!)).toBeNull();
+    expect(screen.getByText(line.translation!).closest("[data-translation]")).toHaveAttribute("data-translation", "hidden");
   });
 
   it("has a Play from button for keyboards and screen readers", () => {
@@ -86,9 +88,9 @@ describe("LineView", () => {
 
   it("both halves of a split verb are highlighted when either is looked up", () => {
     renderLine({ line: { ...line, tokens: words }, lookedUpId: "Tore" });
-    expect(screen.getByRole("button", { name: "vor" })).toHaveClass("bg-card");
-    expect(screen.getByRole("button", { name: "Tore" })).toHaveClass("bg-card");
-    expect(screen.getByRole("button", { name: "Am" })).not.toHaveClass("bg-card");
+    expect(screen.getByRole("button", { name: "vor" })).toHaveClass("bg-ink/12");
+    expect(screen.getByRole("button", { name: "Tore" })).toHaveClass("bg-ink/12");
+    expect(screen.getByRole("button", { name: "Am" })).not.toHaveClass("bg-ink/12");
   });
 
   it("an instrumental line shows a note, not text", () => {

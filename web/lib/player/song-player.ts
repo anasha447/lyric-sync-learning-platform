@@ -3,6 +3,8 @@ import { lastLineStarted, type TimedLine } from "./lines";
 
 export type SongPlayerState = {
   playing: boolean;
+  /** The learner stopped the song. Looking up a word doesn't change it: the song only waits then. */
+  resting: boolean;
   /** The audio can't load, or stopped loading halfway. */
   failed: boolean;
   /** The line being sung; -1 before the first line and in gaps. */
@@ -48,7 +50,7 @@ export class SongPlayer {
     fallbackDurationMs: number,
   ) {
     this.state = {
-      playing: false, failed: false, activeLine: -1, lastLine: -1, speed: 1, repeat: false, duration: fallbackDurationMs / 1000,
+      playing: false, resting: true, failed: false, activeLine: -1, lastLine: -1, speed: 1, repeat: false, duration: fallbackDurationMs / 1000,
     };
   }
 
@@ -58,7 +60,7 @@ export class SongPlayer {
     this.audio = audio;
     const events: Record<string, () => void> = {
       play: this.onPlayingChanged,
-      pause: this.onPlayingChanged,
+      pause: this.onPaused,
       ended: this.onEnded,
       error: this.onPlayingChanged,
       durationchange: this.readDuration,
@@ -108,6 +110,7 @@ export class SongPlayer {
     this.stopAtMs = null;
     if (this.held) this.jump(this.held.seconds * 1000);
     this.held = null;
+    this.wanted = true;
     this.update();
     if (!this.state.playing) this.play();
   };
@@ -191,10 +194,15 @@ export class SongPlayer {
       return;
     }
     // refused when the audio can't load, which its error event reports, or when a pause came first
-    this.audio.play().catch(() => {});
+    this.audio.play().catch(() => {
+      if (!this.audio?.paused || this.audio.error) return;
+      this.wanted = false; // the browser wants a click first
+      this.update();
+    });
   }
 
   private playFrom(line: TimedLine) {
+    this.wanted = true;
     this.jump(line.startMs);
     this.update();
     if (!this.state.playing) this.play();
@@ -226,6 +234,12 @@ export class SongPlayer {
     if (this.state.playing) this.frame = requestAnimationFrame(this.everyFrame);
   };
 
+  /** Also when the phone paused it, for a call, or the song has ended. */
+  private readonly onPaused = () => {
+    if (this.audio?.paused && !this.audio.error) this.wanted = false;
+    this.onPlayingChanged();
+  };
+
   private readonly onEnded = () => {
     this.onPlayingChanged();
     // a line that was replayed up to the very end has already jumped back: that isn't the song's end
@@ -253,7 +267,9 @@ export class SongPlayer {
     const lastLine = lastLineStarted(this.lines, ms());
     const line = this.lines[lastLine];
     const sung = line !== undefined && ms() < line.endMs;
-    this.set({ lastLine, activeLine: sung ? lastLine : -1 });
+    const startsAgain = this.state.repeat && audio.ended;
+    const resting = this.held ? this.state.resting : audio.paused && !this.wanted && !startsAgain;
+    this.set({ lastLine, activeLine: sung ? lastLine : -1, resting });
     for (const listener of this.tickListeners) listener(audio.currentTime);
   };
 

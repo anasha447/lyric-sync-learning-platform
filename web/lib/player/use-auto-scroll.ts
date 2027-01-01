@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { duration, ease } from "@/lib/motion";
 import { freeSpace, SCROLL_KEYS, scrollTargetFor } from "./scroll";
 
@@ -10,8 +10,11 @@ import { freeSpace, SCROLL_KEYS, scrollTargetFor } from "./scroll";
  * As soon as the learner scrolls themselves (wheel, touch, scroll keys) it lets go and
  * reports `following = false`, so the page can offer "Back to the song". Only real input
  * counts: our own scrolling fires scroll events too, so those can't be used.
+ *
+ * When `layout` changes, translations come or go around the lines. The line somebody looks at (the
+ * active one, or the first on screen after they scrolled) then keeps its place.
  */
-export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTMLElement | null>) {
+export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTMLElement | null>, listRef: RefObject<HTMLElement | null>, layout: unknown) {
   const [following, setFollowing] = useState(true);
   const reduceMotion = useReducedMotion() ?? false;
   const animation = useRef<AnimationPlaybackControls | null>(null);
@@ -41,6 +44,26 @@ export function useAutoScroll(activeIndex: number, activeLineRef: RefObject<HTML
   useEffect(() => {
     if (following && activeIndex !== -1) scrollToActive();
   }, [activeIndex, following, scrollToActive]);
+
+  const laidOut = useRef(layout);
+  useLayoutEffect(() => {
+    if (laidOut.current === layout) return;
+    laidOut.current = layout;
+    if (animation.current?.state === "running") return; // it looks for its line on every frame
+    const free = freeSpace();
+    const onScreen = (line: Element | null) => {
+      const rect = line?.getBoundingClientRect();
+      return rect && rect.bottom > free.top && rect.top < free.bottom;
+    };
+    const active = activeLineRef.current;
+    const line = onScreen(active) ? active : [...(listRef.current?.children ?? [])].find(onScreen);
+    if (!line) return;
+    const place = line.getBoundingClientRect().top;
+    animation.current = animate(0, 1, {
+      duration: reduceMotion ? duration.instant + 0.05 : duration.slow + 0.05,
+      onUpdate: () => window.scrollBy(0, line.getBoundingClientRect().top - place),
+    });
+  }, [layout, activeLineRef, listRef, reduceMotion]);
 
   useEffect(() => {
     const takeOver = () => {
