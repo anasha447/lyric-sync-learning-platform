@@ -1,5 +1,13 @@
 # Development Log
 
+## 2027-01-01 — REL-11: The backend services in one folder
+
+- `backend/` now holds all three services: `lyricsync-service` (before: `backend/`), `identity-service` and `nlp-service`
+- Only folder paths changed: package names, Docker names, database and volumes are the same
+- CI still tests only the service that changed
+
+**Branch:** `chore/REL-11-backend-folder`
+
 ## 2027-01-01 — Song cards in one line
 
 - A title of two lines made its card longer than its neighbours: now all cards in a row are equally high

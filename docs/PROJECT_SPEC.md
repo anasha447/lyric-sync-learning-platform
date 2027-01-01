@@ -200,7 +200,7 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 - The reason is in the word card, opened as always (click, or press and hold on a phone). Every word of the group shows the same two short lines: *Akkusativ: durch diese Straßen* and *durch + Akkusativ*. The "Akk" itself isn't a button.
 - A word is highlighted only if the word analysis and fixed grammar rules agree (*dem* is never Akkusativ, *mit* always takes Dativ), and the admin has checked it before publishing. When unsure, nothing is shown. An AI gives the admin a second opinion (section 7.10).
 - Explanations are one short line each, written once per rule and not generated: *durch + Akkusativ*, *auf dem = Dativ*, *gehören + Dativ*.
-- Measured on 229 words whose answers were fixed before the rules were written: 153 found (67 %), none wrong. The rules and their limits are in `nlp-service/README.md`.
+- Measured on 229 words whose answers were fixed before the rules were written: 153 found (67 %), none wrong. The rules and their limits are in `backend/nlp-service/README.md`.
 
 ---
 
@@ -400,7 +400,7 @@ A language model on Cloudflare Workers AI reads every new song. It only suggests
 - Words without a meaning still block publishing. Open suggestions about lyrics only warn.
 - Once per song, or when the admin asks again. Learners never cause a call (ADR-0010).
 
-**First test of the cases** (2026-12-31, `@cf/google/gemma-4-26b-a4b-it`, the 119 lines of `nlp-service/tests/cases.txt`, answers not sent):
+**First test of the cases** (2026-12-31, `@cf/google/gemma-4-26b-a4b-it`, the 119 lines of `backend/nlp-service/tests/cases.txt`, answers not sent):
 - 221 of the 229 words in Akkusativ or Dativ right (97 %). It agreed with all 97 groups our rules had proven, and was right for 68 of the 76 words they say nothing about.
 - Two words got the wrong one of the two cases (*zwischen Himmel und Erde*); for the other six it said Nominativ.
 - Without "thinking": 4 to 7 seconds and about 26 neurons per 30 lines. With it: no answer within 12,000 tokens, at 335 neurons.

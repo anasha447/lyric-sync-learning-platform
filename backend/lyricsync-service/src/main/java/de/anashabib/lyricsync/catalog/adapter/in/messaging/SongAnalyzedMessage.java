@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** song.analyzed, exactly as the nlp-service sends it (nlp-service/README.md). */
+/** song.analyzed, exactly as the nlp-service sends it (backend/nlp-service/README.md). */
 record SongAnalyzedMessage(UUID songId, UUID runId, List<Line> lines) {
 
     /** @param cases null in a message from before BE-6.5 */

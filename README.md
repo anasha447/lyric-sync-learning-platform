@@ -88,8 +88,8 @@ The owner of the tables (`POSTGRES_PASSWORD`) is used only for the database migr
 **Backend from your IDE or terminal**
 
 ```bash
-cd backend
-./mvnw spring-boot:run   # starts Postgres and RabbitMQ from ../compose.yaml, then the app on :8080
+cd backend/lyricsync-service
+./mvnw spring-boot:run   # starts Postgres and RabbitMQ from ../../compose.yaml, then the app on :8080
 ./mvnw verify            # unit + Testcontainers integration tests
 ```
 
@@ -98,8 +98,8 @@ cd backend
 Word meanings come from the German Wiktionary extract by kaikki.org: a 95 MB download, saved in a folder git ignores. The import reads it line by line, replaces the imported words in one transaction and then ends; if it fails, the old dictionary stays.
 
 ```bash
-curl -C - --create-dirs -o backend/data/dictionary/german.jsonl.gz https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl.gz
-docker compose --profile app run --rm -l traefik.enable=false -v ./backend/data/dictionary:/import:ro backend \
+curl -C - --create-dirs -o backend/lyricsync-service/data/dictionary/german.jsonl.gz https://kaikki.org/dictionary/German/kaikki.org-dictionary-German.jsonl.gz
+docker compose --profile app run --rm -l traefik.enable=false -v ./backend/lyricsync-service/data/dictionary:/import:ro backend \
   --app.dictionary.import-file=/import/german.jsonl.gz --spring.main.web-application-type=none
 ```
 
