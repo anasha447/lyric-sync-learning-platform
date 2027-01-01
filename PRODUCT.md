@@ -16,7 +16,7 @@ A **guest** can listen, read line translations and look up 5 words a day without
 Deutify turns German songs into lessons: the lyrics light up line by line in time with the music, every word can be looked up for its meaning, base form and gender, and saved words come back in spaced-repetition reviews that replay the exact line they were heard in. Success is a learner who comes back daily, remembers words because they remember the song, and moves up a level.
 
 ## Positioning
-*"Feel the song. Remember the words."* Always together with *"Learn German with songs"*, so a new visitor knows at once what this is: on the landing page and on Home at a first visit.
+*"German, learned by heart."* Always together with *"Learn German with songs"*, so a new visitor knows at once what this is: on the landing page and on Home at a first visit.
 
 The review replays the learner's own moment: the same song, the same line, the same voice. Vocabulary apps show a word on a card; Deutify brings back the bar of music it was learned in. The whole product is built around listening first, not around a course.
 

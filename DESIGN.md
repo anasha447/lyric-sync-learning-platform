@@ -304,7 +304,7 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 **Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop). Up to 3 songs get larger cards (3 columns from tablets on), so the page doesn't look empty.
 
 **Home, top to bottom.**
-1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Feel the song. Remember the words."* with *"Learn German with songs"* below it.
+1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"German, learned by heart."* with *"Learn German with songs"* below it.
 2. **Continue listening**: one wide card with cover, title, progress. It goes on where the learner stopped. Hidden when there is nothing to go on with.
 3. **Song of the day**: one large card with the cover, title (Display), level, length and **Open the song**, with the ambient glow of its cover behind it. The same song for everybody, all day; never the one under Continue listening.
 4. **Reviews waiting**: a card with *"5 moments are waiting for you"* and **Review now**. It appears when review cards are due, so for a new learner after the first finished songs; hidden for guests and when nothing is due. One is *"1 moment is waiting for you"*.
