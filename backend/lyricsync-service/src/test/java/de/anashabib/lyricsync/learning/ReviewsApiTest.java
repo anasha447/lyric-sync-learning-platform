@@ -434,22 +434,47 @@ class ReviewsApiTest {
         gaps(anna).andExpect(jsonPath("$.due").value(1));
         due(anna).andExpect(jsonPath("$.due").value(0));
 
-        remove(anna, word).andExpect(status().isNoContent());
-        gaps(anna).andExpect(jsonPath("$.due").value(0));
         mockMvc.perform(get(REVIEWS + "due?exercise=quiz").with(as(anna, "MEMBER"))).andExpect(status().isBadRequest());
     }
 
     @Test
-    void aWordSavedAgainStartsAgainInBothExercises() throws Exception {
+    void removingAWordFromOneExerciseLeavesTheOther() throws Exception {
         save(anna, lost);
         String word = card(anna, "lost");
-        answer(anna, word, true);
-        answerGap(anna, word, true);
-        remove(anna, word);
-        save(anna, lost);
+        removeGap(anna, word).andExpect(status().isNoContent());
+        removeGap(anna, word).andExpect(status().isNotFound());
+        gaps(anna).andExpect(jsonPath("$.due").value(0));
+        answer(anna, word, true).andExpect(status().isOk());
 
-        due(anna).andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
-        gaps(anna).andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
+        save(anna, lost); // brings the gap back, and the card goes on where it was
+        gaps(anna).andExpect(jsonPath("$.due").value(1));
+        due(anna).andExpect(jsonPath("$.due").value(0));
+
+        remove(anna, word).andExpect(status().isNoContent());
+        gaps(anna).andExpect(jsonPath("$.due").value(1));
+    }
+
+    @Test
+    void deletingASavedWordTakesItOutOfBoth() throws Exception {
+        String saved = JsonPath.read(save(anna, lost).andReturn().getResponse().getContentAsString(), "$.word.id");
+        gaps(anna).andExpect(jsonPath("$.due").value(1));
+        mockMvc.perform(delete("/api/vocab/" + saved).with(as(anna, "MEMBER"))).andExpect(status().isNoContent());
+
+        due(anna).andExpect(jsonPath("$.due").value(0));
+        gaps(anna).andExpect(jsonPath("$.due").value(0));
+    }
+
+    @Test
+    void aWordLearnedInOneOrBothExercisesCountsOnce() throws Exception {
+        save(anna, lost);
+        String word = card(anna, "lost");
+        jdbc.update("UPDATE learning.review_progress SET known_in_a_row = 4 WHERE card_id = ?::uuid", word);
+        answerGap(anna, word, true).andExpect(jsonPath("$.learned").value(true));
+        week(anna).andExpect(jsonPath("$.learned").value(1));
+        due(anna).andExpect(jsonPath("$.due").value(1)); // the card goes on
+
+        answer(anna, word, true).andExpect(jsonPath("$.learned").value(true));
+        week(anna).andExpect(jsonPath("$.learned").value(1));
     }
 
     @Test
@@ -571,6 +596,10 @@ class ReviewsApiTest {
     private ResultActions answerGap(UUID account, String card, boolean known) throws Exception {
         return mockMvc.perform(post(REVIEWS + card + "/answer?exercise=gaps").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"known\": " + known + "}").with(as(account, "MEMBER")));
+    }
+
+    private ResultActions removeGap(UUID account, String card) throws Exception {
+        return mockMvc.perform(delete(REVIEWS + card + "?exercise=gaps").with(as(account, "MEMBER")));
     }
 
     private UUID sung(UUID lineId, int index, String surface, String type, int start, UUID entryId) {

@@ -4,6 +4,7 @@
 
 - Word cards and Fill the gap use the same words, but each has its own breaks, answers and undo (migration V30)
 - A gap comes with the der/die/das before its noun, also with adjectives in between
+- Removing a word from one exercise leaves the other as it is
 - The daily goal counts a word once, also when it was practised in both
 - The download of one's own data shows both
 

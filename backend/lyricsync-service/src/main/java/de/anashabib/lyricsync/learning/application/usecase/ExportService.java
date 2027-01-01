@@ -55,7 +55,7 @@ class ExportService implements ExportUseCase {
                 stored.savedWords().stream().map(word -> new Word(name(words, word.entryId()), word.savedAt(), word.heardIn().stream()
                         .map(heard -> new Heard(heard.songId(), titles.get(heard.songId()), heard.lineId(), heard.savedAt())).toList())).toList(),
                 stored.reviews().stream().map(card -> new Review(name(words, card.entryId()), card.exercises(),
-                        card.songId() == null ? null : titles.get(card.songId()), card.createdAt(), card.removedAt(), card.answers())).toList(),
+                        card.songId() == null ? null : titles.get(card.songId()), card.createdAt(), card.answers())).toList(),
                 stored.favourites().stream().map(song -> new Favourite(song.songId(), titles.get(song.songId()), song.addedAt())).toList(),
                 stored.startedSongs().stream().map(song -> new Started(song.songId(), titles.get(song.songId()), song.positionMs(),
                         song.playedAt(), song.removedAt())).toList(),

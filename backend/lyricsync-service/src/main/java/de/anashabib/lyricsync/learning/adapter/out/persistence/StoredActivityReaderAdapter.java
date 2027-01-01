@@ -64,7 +64,8 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                 .param(accountId)
                 .query(row -> {
                     exercises.computeIfAbsent(id(row, "card_id"), card -> new ArrayList<>())
-                            .add(new Progress(row.getString("exercise"), row.getInt("known_in_a_row"), row.getObject("due_on", LocalDate.class)));
+                            .add(new Progress(row.getString("exercise"), row.getInt("known_in_a_row"), row.getObject("due_on", LocalDate.class),
+                                    time(row, "removed_at")));
                 });
         return new StoredActivity(
                 jdbc.sql("SELECT song_id, completed_at, times FROM learning.song_completion WHERE learner_id = ? ORDER BY completed_at, song_id")
@@ -75,8 +76,7 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                                 time(row, "created_at"), heard.getOrDefault(id(row, "id"), List.of()))).list(),
                 jdbc.sql("SELECT * FROM learning.review_card WHERE learner_id = ? ORDER BY created_at, id")
                         .param(accountId).query((row, number) -> new Review(id(row, "dictionary_entry_id"), exercises.getOrDefault(id(row, "id"), List.of()),
-                                id(row, "song_id"), time(row, "created_at"),
-                                time(row, "removed_at"), answers.getOrDefault(id(row, "id"), List.of()))).list(),
+                                id(row, "song_id"), time(row, "created_at"), answers.getOrDefault(id(row, "id"), List.of()))).list(),
                 jdbc.sql("SELECT song_id, added_at FROM learning.favourite WHERE learner_id = ? ORDER BY added_at, song_id")
                         .param(accountId).query((row, number) -> new Favourite(id(row, "song_id"), time(row, "added_at"))).list(),
                 jdbc.sql("SELECT * FROM learning.started_song WHERE learner_id = ? ORDER BY played_at DESC, song_id")

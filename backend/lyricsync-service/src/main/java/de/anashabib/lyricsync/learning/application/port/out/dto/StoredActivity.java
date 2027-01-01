@@ -32,6 +32,6 @@ public record StoredActivity(List<FinishedSong> finishedSongs, List<LocalDate> s
     public record Heard(UUID songId, UUID lineId, Instant savedAt) {
     }
 
-    public record Review(UUID entryId, List<Progress> exercises, UUID songId, Instant createdAt, Instant removedAt, List<Answer> answers) {
+    public record Review(UUID entryId, List<Progress> exercises, UUID songId, Instant createdAt, List<Answer> answers) {
     }
 }

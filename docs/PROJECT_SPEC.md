@@ -120,7 +120,7 @@ Nav badge "12 due" → /review
 
 Days follow the learner's timezone. The answer of the same day can be undone.
 
-**Exercises** (planned). Review has word cards, *Fill the gap* (section 6.7) and the vocabulary, each with its own page. Cards and gaps use the same words but keep separate progress; a word practised in both counts once for the day, and it is learned with the first of the two. Cards can show German or English first. After an exercise the app suggests one song of the learner's level that they haven't finished, the most listened first.
+**Exercises** (planned). Review has word cards, *Fill the gap* (section 6.7) and the vocabulary, each with its own page. Cards and gaps use the same words but keep separate progress; a word practised in both counts once for the day, and each exercise ends for itself. In the week, a word counts as learned with the first of the two. A word removed from one exercise stays in the other; deleting a saved word from the vocabulary takes it out of both. Cards can show German or English first. After an exercise the app suggests one song of the learner's level that they haven't finished, the most listened first.
 
 **Guests** (planned) can't save words. Every day they get two word cards and two gaps, each counted on its own ("1 of 2 free today"); the next one opens the sign-up popup. The words come from the songs they played: from one song if they played one, mixed from the last ones if they played more. Who hasn't played a song yet gets them from the most listened song, with a button to listen to it. The browser picks and counts; the server stores nothing.
 
@@ -291,7 +291,7 @@ POST /api/admin/songs (multipart)
 | `POST`, `DELETE /api/reviews/{id}/answer?exercise=cards` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `POST /api/reviews/more` | backend | Five more new words; answers like `due` |
 | `GET /api/reviews/songs` | backend | `again`: the song in which most rested words wait, with `words`, or `null`; `next`: a song to listen to, with `finished`, or `null` |
-| `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
+| `DELETE /api/reviews/{id}?exercise=cards` | backend | The word stops coming back in this exercise; a saved word stays in the vocabulary |
 | `GET /api/progress` | backend | `levels`: completed and published songs of A1 to B2, and `completedSongs` (ids). Only songs that are published now; never part of the cached song answers |
 | `POST /api/searches` | backend | Guests too: `{ text }`, 1 to 80 characters; counts one search, always 204 |
 | `POST /api/listens` | backend | Guests too: `{ songId, listened, finished, lookups: [{ tokenId, times }], replays: [{ lineId, times }] }`, one message per listen. Words and lines of other songs are left out |
@@ -529,8 +529,8 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 - `favourite` (learner_id, song_id, added_at)
 - `saved_word` (id, learner_id, dictionary_entry_id, created_at) — unique (learner_id, dictionary_entry_id)
 - `sighting` (saved_word_id, line_id, song_id, created_at) — one per word and line. No token: a new analysis gives tokens new ids, and the words to highlight are the tokens of the line with the same entry
-- `review_card` (id, learner_id, dictionary_entry_id, song_id and line_id (only for picked words), created_at, removed_at) — unique (learner_id, dictionary_entry_id)
-- `review_progress` (card_id, exercise = CARD | GAP, known_in_a_row, due_on (empty = learned))
+- `review_card` (id, learner_id, dictionary_entry_id, song_id and line_id (only for picked words), created_at) — unique (learner_id, dictionary_entry_id)
+- `review_progress` (card_id, exercise = CARD | GAP, known_in_a_row, due_on (empty = learned), removed_at)
 - `review_log` (card_id, exercise, day, known, known_before, due_before, reviewed_at) — one answer per card, exercise and day
 - `song_completion` (learner_id, song_id, completed_at, times)
 - `started_song` (learner_id, song_id, position_ms, played_at, removed_at)

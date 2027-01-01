@@ -18,7 +18,7 @@ public interface ActivityStore {
     /** Each word once, by its last answer in this time. */
     Answers answers(UUID accountId, LocalDate start, LocalDate end);
 
-    /** Learned in one of the exercises. */
+    /** Learned in one of the exercises; a word learned in both counts once. */
     int learnedWords(UUID accountId);
 
     record Answers(int known, int notYet) {

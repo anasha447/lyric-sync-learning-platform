@@ -60,7 +60,7 @@ class ActivityStoreAdapter implements ActivityStore {
     public int learnedWords(UUID accountId) {
         return jdbc.sql("""
                         SELECT count(DISTINCT c.id) FROM learning.review_card c JOIN learning.review_progress g ON g.card_id = c.id
-                        WHERE c.learner_id = :learner AND g.due_on IS NULL AND c.removed_at IS NULL
+                        WHERE c.learner_id = :learner AND g.due_on IS NULL AND g.removed_at IS NULL
                         """)
                 .param("learner", accountId).query(Integer.class).single();
     }

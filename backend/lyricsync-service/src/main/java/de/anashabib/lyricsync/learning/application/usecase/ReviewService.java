@@ -127,10 +127,10 @@ class ReviewService implements ReviewsUseCase {
     }
 
     @Override
-    public boolean remove(UUID accountId, UUID cardId) {
+    public boolean remove(UUID accountId, UUID cardId, Exercise exercise) {
         Instant now = Instant.now();
         lockAndGetToday(accountId, now);
-        return cards.remove(accountId, cardId, now);
+        return cards.remove(accountId, cardId, exercise, now);
     }
 
     private LocalDate lockAndGetToday(UUID accountId, Instant now) {

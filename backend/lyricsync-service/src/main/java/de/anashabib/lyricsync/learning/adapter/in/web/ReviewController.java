@@ -68,8 +68,8 @@ class ReviewController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void remove(Principal account, @PathVariable UUID id) {
-        if (!reviews.remove(idOf(account), id)) {
+    void remove(Principal account, @PathVariable UUID id, @RequestParam(defaultValue = CARDS) String exercise) {
+        if (!reviews.remove(idOf(account), id, exercise(exercise))) {
             throw notFound("You have no word to review with id " + id);
         }
     }

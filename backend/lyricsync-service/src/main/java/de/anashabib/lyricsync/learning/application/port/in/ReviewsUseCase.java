@@ -27,6 +27,6 @@ public interface ReviewsUseCase {
     /** Takes back today's answer. @return false if there is none */
     boolean undo(UUID accountId, UUID cardId, Exercise exercise);
 
-    /** The word leaves every exercise and never comes back by itself, only by saving it again. @return false if there is no such word */
-    boolean remove(UUID accountId, UUID cardId);
+    /** The word leaves this exercise and never comes back to it by itself, only by saving it again. @return false if there is no such word */
+    boolean remove(UUID accountId, UUID cardId, Exercise exercise);
 }
