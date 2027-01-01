@@ -4,8 +4,10 @@
 /* Dark only, and `page` from the very first paint (DESIGN.md → Overview). */
 :root {
   color-scheme: dark;
-  /* What the sidebar takes from the page: only the icons, unless it is pinned open. */
+  /* What the sidebar takes from the page: only the icons, or its whole width while it is open. */
   --sidebar-space: var(--width-sidebar-collapsed);
+  /* The phone's own bar at the bottom edge, which must not lie over a control. */
+  --space-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--color-page);
   color: var(--color-ink);
 }
@@ -35,8 +37,8 @@
   }
 }
 
-@media (width >= 64rem) {
-  :root[data-sidebar-pinned] {
+@media (width >= 48rem) {
+  :root[data-sidebar-open] {
     --sidebar-space: var(--width-sidebar);
   }
 }

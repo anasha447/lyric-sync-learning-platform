@@ -1,7 +1,5 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { ShowMoreSongs, SongGrid, SongGridSkeleton, SongsNotLoaded } from "@/components/songs/song-grid";
@@ -38,18 +36,5 @@ export function FavouriteSongs() {
     <div aria-busy="true" aria-label="Loading your favourites">
       <SongGridSkeleton />
     </div>
-  );
-}
-
-/** Phones have no link to this page in their tab bar: it belongs to the library. */
-export function BackToLibrary() {
-  return (
-    <Link
-      href="/library"
-      aria-label="Back to the library"
-      className="-ml-2 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted hover:text-ink md:hidden"
-    >
-      <ArrowLeft size={24} strokeWidth={1.5} aria-hidden />
-    </Link>
   );
 }

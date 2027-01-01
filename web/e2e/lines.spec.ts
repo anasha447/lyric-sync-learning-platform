@@ -101,9 +101,8 @@ test("phone: the mini player shows the timeline, and tapping it seeks", async ({
   const box = (await slider.boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
 
-  // the strip's touch area may reach into the gap above the tab bar, never into the tab bar
-  const tabBarTop = (await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).boundingBox())!.y;
-  expect(box.y + box.height).toBeLessThanOrEqual(tabBarTop + 0.5);
+  // the strip's touch area may reach into the gap below the player, never off the screen
+  expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
 
   // tap the middle of the strip, three quarters along; make sure that point really is the slider
   const [x, y] = [box.x + box.width * 0.75, box.y + box.height / 2];

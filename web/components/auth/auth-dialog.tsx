@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { keepTabInside } from "@/lib/focus";
 import { duration, ease, springSoft } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useStillPage } from "@/lib/use-still-page";
 import { AuthStepView, type AuthStep } from "./auth-steps";
 
 type AuthDialog = { isOpen: boolean; openAuth: (step: AuthStep) => void };
@@ -25,20 +26,6 @@ export function AuthDialogProvider({ children }: { children: ReactNode }) {
       <AnimatePresence>{step && <Dialog key="auth" step={step} go={setStep} close={close} />}</AnimatePresence>
     </AuthDialogContext>
   );
-}
-
-/** The page behind stays where it is, also when its scrollbar goes. */
-function useStillPage() {
-  useEffect(() => {
-    const { style, clientWidth } = document.documentElement;
-    const scrollbar = window.innerWidth - clientWidth;
-    style.overflow = "hidden";
-    document.body.style.paddingRight = `${scrollbar}px`;
-    return () => {
-      style.overflow = "";
-      document.body.style.paddingRight = "";
-    };
-  }, []);
 }
 
 /** DESIGN.md → Components → Login popup. */

@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Example } from "@/components/example";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Vocabulary" };
+export const metadata: Metadata = { title: "Saved words" };
 
 const WORDS = [
   { word: "das Herz", gender: "neuter", color: "text-gender-das", meaning: "heart" },
@@ -11,10 +11,10 @@ const WORDS = [
   { word: "der Weg", gender: "masculine", color: "text-gender-der", meaning: "way, path" },
 ];
 
-export default function VocabularyPage() {
+export default function SavedWordsPage() {
   return (
     <section className="flex flex-col gap-6">
-      <h1 className="font-display text-headline text-ink">Vocabulary</h1>
+      <h1 className="font-display text-headline text-ink max-md:sr-only">Saved words</h1>
       <EmptyState line="Look up a word in any song. Saving it is on its way; saved words are listed here." action={{ label: "Find a song", href: "/library" }} />
       <Example>
         <ul className="flex flex-col divide-y divide-hairline">

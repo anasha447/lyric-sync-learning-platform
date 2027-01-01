@@ -62,9 +62,10 @@ test("a learner keeps a song, finds it in Favourites and takes it out", async ({
   const cards = page.getByRole("main").getByRole("listitem");
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText(tree.title);
-  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
-  const here = testInfo.project.name === "phone" ? "Library" : "Favourites";
-  await expect(nav.getByRole("link", { name: here })).toHaveAttribute("aria-current", "page");
+  if (testInfo.project.name === "desktop") {
+    const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await expect(nav.getByRole("link", { name: "Favourites" })).toHaveAttribute("aria-current", "page");
+  }
 
   await heart(page, tree.title).click();
   await expect(cards).toHaveCount(1);

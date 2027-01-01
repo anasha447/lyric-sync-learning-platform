@@ -131,3 +131,19 @@ export async function openControls(page: Page, testInfo: TestInfo) {
   }
   return page.getByRole("region", { name: "Player" });
 }
+
+/** Phones: opens the menu. A tap does nothing until the page has started, so it is tried again. */
+export async function openMenu(page: Page) {
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await page.getByRole("button", { name: "Menu", exact: true }).click({ timeout: 1_000 });
+    await expect(menu).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+}
+
+/** Goes to a page of the navigation: in the sidebar, or on a phone in the menu. */
+export async function goTo(page: Page, name: string) {
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  if (await page.getByRole("button", { name: "Menu", exact: true }).isVisible()) await openMenu(page);
+  await nav.getByRole("link", { name }).click();
+}
