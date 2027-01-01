@@ -13,7 +13,8 @@ import java.util.UUID;
  * @param songDays  the days on which a song was finished
  */
 public record LearnerExport(Instant exportedAt, Map<String, Object> account, Learner learner, List<FinishedSong> finishedSongs,
-                            List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews, List<Favourite> favourites) {
+                            List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews, List<Favourite> favourites,
+                            List<Started> startedSongs) {
 
     /** @param title null if the song doesn't exist any more */
     public record FinishedSong(UUID songId, String title, Instant firstTime, int times) {
@@ -21,6 +22,13 @@ public record LearnerExport(Instant exportedAt, Map<String, Object> account, Lea
 
     /** @param title null if the song doesn't exist any more */
     public record Favourite(UUID songId, String title, Instant addedAt) {
+    }
+
+    /**
+     * @param title     null if the song doesn't exist any more
+     * @param removedAt null while it is under "Continue listening"
+     */
+    public record Started(UUID songId, String title, int positionMs, Instant playedAt, Instant removedAt) {
     }
 
     /** @param word null if the dictionary doesn't have it any more */

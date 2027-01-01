@@ -9,9 +9,13 @@ import java.util.UUID;
 
 /** Everything a learner did, with ids only: names and titles belong to other modules. */
 public record StoredActivity(List<FinishedSong> finishedSongs, List<LocalDate> songDays, List<Word> savedWords, List<Review> reviews,
-                             List<Favourite> favourites) {
+                             List<Favourite> favourites, List<Started> startedSongs) {
 
     public record FinishedSong(UUID songId, Instant firstTime, int times) {
+    }
+
+    /** @param removedAt null while it is in the list */
+    public record Started(UUID songId, int positionMs, Instant playedAt, Instant removedAt) {
     }
 
     public record Favourite(UUID songId, Instant addedAt) {

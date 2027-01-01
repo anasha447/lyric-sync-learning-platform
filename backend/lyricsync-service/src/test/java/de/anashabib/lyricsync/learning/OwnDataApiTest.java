@@ -98,6 +98,7 @@ class OwnDataApiTest {
                 .andExpect(jsonPath("$.savedWords[0].heardIn[0].title").value("Der Lindenbaum"))
                 .andExpect(jsonPath("$.reviews[0].word").value("Baum"))
                 .andExpect(jsonPath("$.favourites[0].title").value("Der Lindenbaum"))
+                .andExpect(jsonPath("$.startedSongs[0].positionMs").value(3000))
                 .andExpect(jsonPath("$.reviews[0].answers[0].known").value(true));
     }
 
@@ -105,7 +106,7 @@ class OwnDataApiTest {
     void everyTableAboutALearnerIsInTheFile() {
         // a new table has to be added to the export (StoredActivityReaderAdapter), and then here
         assertThat(jdbc.queryForList("SELECT tablename FROM pg_tables WHERE schemaname = 'learning'", String.class))
-                .containsExactlyInAnyOrder("learner", "song_completion", "song_day", "saved_word", "sighting", "review_card", "review_log", "favourite",
+                .containsExactlyInAnyOrder("learner", "song_completion", "song_day", "saved_word", "sighting", "review_card", "review_log", "favourite", "started_song",
                         "deleted_account"); // about nobody who is still here
     }
 
@@ -126,7 +127,7 @@ class OwnDataApiTest {
         rabbit.convertAndSend("lyricsync", "account.deleted", Map.of("accountId", anna)); // exactly what the identity-service sends
         waitUntil(() -> rows("learner WHERE account_id = ?", anna) == 0);
 
-        for (String table : new String[]{"song_completion", "song_day", "saved_word", "review_card", "favourite"}) {
+        for (String table : new String[]{"song_completion", "song_day", "saved_word", "review_card", "favourite", "started_song"}) {
             assertThat(rows(table + " WHERE learner_id = ?", anna)).as(table).isZero();
         }
         // the token is still valid for some minutes
@@ -172,6 +173,8 @@ class OwnDataApiTest {
         UUID card = jdbc.queryForObject("SELECT id FROM learning.review_card WHERE learner_id = ?", UUID.class, anna);
         send(post("/api/reviews/" + card + "/answer"), "{\"known\": true}").andExpect(status().isOk());
         send(put("/api/favourites/" + song), null).andExpect(status().isNoContent());
+        // completed songs leave the list, so this one is put there by hand
+        jdbc.update("INSERT INTO learning.started_song (learner_id, song_id, position_ms, played_at) VALUES (?, ?, 3000, now())", anna, song);
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, String json) throws Exception {

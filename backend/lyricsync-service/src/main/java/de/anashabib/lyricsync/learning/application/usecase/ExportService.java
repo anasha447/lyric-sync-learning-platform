@@ -8,6 +8,7 @@ import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport;
 import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.FinishedSong;
 import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Heard;
 import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Review;
+import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Started;
 import de.anashabib.lyricsync.learning.application.port.in.dto.LearnerExport.Word;
 import de.anashabib.lyricsync.learning.application.port.out.AccountData;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
@@ -54,7 +55,9 @@ class ExportService implements ExportUseCase {
                         .map(heard -> new Heard(heard.songId(), titles.get(heard.songId()), heard.lineId(), heard.savedAt())).toList())).toList(),
                 stored.reviews().stream().map(card -> new Review(name(words, card.entryId()), card.knownInARow(), card.nextOn(),
                         card.songId() == null ? null : titles.get(card.songId()), card.createdAt(), card.removedAt(), card.answers())).toList(),
-                stored.favourites().stream().map(song -> new Favourite(song.songId(), titles.get(song.songId()), song.addedAt())).toList());
+                stored.favourites().stream().map(song -> new Favourite(song.songId(), titles.get(song.songId()), song.addedAt())).toList(),
+                stored.startedSongs().stream().map(song -> new Started(song.songId(), titles.get(song.songId()), song.positionMs(),
+                        song.playedAt(), song.removedAt())).toList());
     }
 
     private static String name(Map<UUID, WordMeanings.Word> words, UUID entryId) {
