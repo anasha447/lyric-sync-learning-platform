@@ -28,14 +28,8 @@ import { WordHint } from "./words/word-hint";
 export function LyricsPlayer({ song, player }: PlayingSong) {
   const state = usePlayerState(player);
   const { activeLine, lastLine } = state;
-  // the song plays on without its lyrics, but not one line of it over and over
-  useEffect(
-    () => () => {
-      player.resumeAfterWord();
-      player.stopLoop();
-    },
-    [player],
-  );
+  // the song plays on without its lyrics, also when a word was open
+  useEffect(() => () => player.resumeAfterWord(), [player]);
   const activeLineRef = useRef<HTMLElement | null>(null);
   // the song has begun: it played, or the learner jumped into it. Before that, the page rests at the top
   const [started, setStarted] = useState(() => player.time > 0);
@@ -144,7 +138,6 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
               line={line}
               width={textWidths[i]}
               state={stateOf(i)}
-              looped={state.loopLine === i}
               showTranslation={showTranslations || revealed?.line === i}
               onPlay={(revealTranslation) => playFrom(i, revealTranslation)}
               onLookUp={(word, button) => (word.id === lookedUp?.word.id ? closeCard() : lookUp(i, word, button))}

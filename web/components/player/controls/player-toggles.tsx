@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages, Repeat, Repeat1 } from "lucide-react";
+import { Languages, Repeat } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
@@ -17,14 +17,6 @@ export function TranslationsButton({ shown, toggle }: Translations) {
 }
 
 type ControlProps = { player: SongPlayer; state: SongPlayerState };
-
-export function LoopButton({ player, state }: ControlProps) {
-  return (
-    <ToggleButton label="Loop this line" pressed={state.loopLine !== null} onClick={player.toggleLoop}>
-      <Repeat1 size={20} strokeWidth={1.5} aria-hidden />
-    </ToggleButton>
-  );
-}
 
 export function RepeatButton({ player, state }: ControlProps) {
   return (

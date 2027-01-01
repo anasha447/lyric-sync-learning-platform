@@ -211,58 +211,6 @@ describe("playing", () => {
   });
 });
 
-describe("looping a line", () => {
-  beforeEach(() => {
-    player.playFromLine(0);
-    player.toggleLoop();
-  });
-
-  it("starts the line again at its end", () => {
-    audio.reach(2.01);
-    expect(audio.currentTime).toBe(1);
-    expect(state()).toMatchObject({ loopLine: 0, activeLine: 0 });
-  });
-
-  it("moves to a line the learner plays from", () => {
-    player.playFromLine(2);
-    audio.reach(4.5);
-    expect(audio.currentTime).toBe(4.5);
-    expect(state().loopLine).toBe(2);
-  });
-
-  it("ends when the learner seeks out of the line, not inside it", () => {
-    player.seekTo(1.5);
-    expect(state().loopLine).toBe(0);
-    player.seekTo(5);
-    expect(state().loopLine).toBeNull();
-  });
-
-  it("goes on after a pause", () => {
-    player.toggle();
-    player.toggle();
-    audio.reach(2.01);
-    expect(audio.currentTime).toBe(1);
-  });
-
-  it("keeps playing when the looped line ends with the file", () => {
-    player.playFromLine(2);
-    audio.finish(6);
-    expect(audio.currentTime).toBe(4);
-    expect(state().playing).toBe(true);
-  });
-
-  it("before the first line, takes the first line", () => {
-    player.toggleLoop();
-    player.seekTo(0);
-    player.toggleLoop();
-    expect(state().loopLine).toBe(0);
-    audio.reach(0.5); // the intro still plays
-    expect(audio.currentTime).toBe(0.5);
-    audio.reach(2.01);
-    expect(audio.currentTime).toBe(1);
-  });
-});
-
 describe("replaying a line", () => {
   it("plays it once and stays on it", () => {
     player.replayLine(1);
@@ -272,16 +220,6 @@ describe("replaying a line", () => {
     player.toggle();
     audio.reach(3.5);
     expect(state().playing).toBe(true);
-  });
-
-  it("ends the loop of another line, and stops even if its own line is looped", () => {
-    player.playFromLine(0);
-    player.toggleLoop();
-    player.replayLine(0);
-    audio.reach(2.01);
-    expect(state()).toMatchObject({ playing: false, loopLine: 0 });
-    player.replayLine(1);
-    expect(state().loopLine).toBeNull();
   });
 
   it("is forgotten when the learner seeks", () => {

@@ -135,7 +135,7 @@ _Avoid_: Word tap (a tap on a phone plays from the line), definition
 The number of word lookups a guest gets each day before they're asked to sign up.
 
 **Song player**:
-The bar on the song page that plays the song and holds the controls for learning with it: speed, loop line, translation.
+The bar on the song page that plays the song and holds the controls for learning with it: speed, repeat, translation.
 _Avoid_: Player bar
 
 **Mini player**:

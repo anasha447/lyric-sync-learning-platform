@@ -20,18 +20,16 @@ const toLibrary = (page: Page) => page.getByRole("link", { name: /^(Library|Back
 
 test("the song plays on between pages, with the mini player leading back to its line", async ({ page }) => {
   await playTestSong(page);
-  await playerBar(page).getByRole("button", { name: "Loop this line" }).click();
   await page.evaluate(() => Object.assign(window, { sound: document.querySelector("audio") }));
   await toLibrary(page);
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeAttached();
 
   const mini = playerBar(page);
   await expect(mini.getByRole("button", { name: "Close the player" })).toBeVisible();
-  await expect(mini.getByRole("button", { name: /Loop|Speed|translations/ })).toHaveCount(0);
+  await expect(mini.getByRole("button", { name: /Speed|translations/ })).toHaveCount(0);
   const before = await audioTime(page);
   expect(await page.evaluate(() => document.querySelector("audio") === (window as unknown as { sound: Element }).sound)).toBe(true);
   expect(await isPaused(page)).toBe(false);
-  // the loop ended with the lyrics: the song goes on past the first line
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(Math.max(before, 1.6));
 
   await mini.getByRole("button", { name: "Pause" }).click();

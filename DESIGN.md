@@ -354,7 +354,7 @@ The hero shows an example we wrote, without sound. Before the launch a real song
   - *Phone:* the top bar has **Back** (to the library) instead of the menu button, the song's title and the legend. Below it a 76 px cover beside the title (Headline), artist and level badge, so the lyrics start high on the screen.
 - **Behind everything:** the ambient glow (see Elevation).
 - **Lyrics:** centred, max 720 px wide. Lines and translations are on one row where they fit (see Typography → Long lines), with even gaps. The active line rests in the middle of the free space between the bar at the top and the player, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. A line never changes its height, so the lines below don't move; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
-- **Playing from a line:** jumps to the line's exact start time and plays; with Loop on, the loop moves to that line; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
+- **Playing from a line:** jumps to the line's exact start time and plays; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
 - **Translation:** under each line, switched on or off in the song player.
 - **Song player:** along the bottom (see Components).
 
@@ -473,18 +473,18 @@ A 44 px circle (48 px for fingers), `sound` fill, `on-sound` icon. Morph and glo
 - **Screen readers:** `role="slider"` with `aria-valuetext="1 minute 24 seconds of 3 minutes 5 seconds"`.
 
 ### The two players (signature)
-One song, one sound, two views. What a control needs to be useful decides where it is: speed, loop and translation belong to the lyrics, so they are only where the lyrics are.
+One song, one sound, two views. What a control needs to be useful decides where it is: speed and translation belong to the lyrics, so they are only where the lyrics are.
 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | speed · loop line · play · repeat · translation, below them the timeline with both times; 100 px | small cover (44 px) and title · repeat · play · a small close, below them the timeline with 12 px of room to the edge; 92 px |
-| **PC, tablet** | cover and title · play · timeline with times · loop line · speed · repeat · translation; 76 px | cover and title · play · timeline with times · repeat · close; 76 px |
+| **Phone** | speed · repeat · play · translation, below them the timeline with both times; 100 px | small cover (44 px) and title · repeat · play · a small close, below them the timeline with 12 px of room to the edge; 92 px |
+| **PC, tablet** | cover and title · play · timeline with times · speed · repeat · translation; 76 px | cover and title · play · timeline with times · repeat · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap, and the bar changes from one view to the other: the learning controls fade, the title and play button stay. Coming back, the lyrics are at the right line.
-- **Loop line ends** when the learner leaves the song page: a line that repeats without its lyrics only confuses. Speed and translation keep their setting.
+- **Speed and translation** keep their setting when the learner leaves the song page.
 - **Two bars, one place:** both have the same height on a PC, with the song, Play and the timeline in the same spots, so they seem to be one bar.
-- **Repeat** plays the whole song again when it ends. Off at first, and for this song only.
+- **Repeat** plays the whole song again when it ends. Off at first, and for this song only. A single line needs no button: a tap on it plays it again.
 - **A press on the cover or title** of the mini player opens the song page. There is no sheet.
 - **Loading a page anew** ends every sound. The song is back at the same moment and plays on if the browser allows it; if not, it waits for Play.
 - **Close** (✕) stops the song and removes the bar.

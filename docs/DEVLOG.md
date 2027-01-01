@@ -3,7 +3,7 @@
 ## 2027-01-02 — FE-5.16: One player for the whole site
 
 - A song plays on when the learner goes to another page. There, a small player has the title, Play, the timeline and Close; a press on the title leads back to the line
-- The song page has its own bar with speed, loop and translations. On phones it replaces the small player and its sheet
+- The song page has its own bar with speed, repeat and translations; looping a line is gone, because a tap on the line repeats it. On phones it replaces the small player and its sheet
 - A word card pauses the song, and closing it plays on from the same moment. In Review and Saved words the song plays on
 - Home's top song is a player too: it plays without leaving the page and shows the line that is sung, with its translation. The small player only appears when the top one is scrolled away
 - Play on a song card starts the song where the learner is. Repeat plays the whole song again

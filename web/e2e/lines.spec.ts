@@ -47,24 +47,6 @@ test("PC: a click on the words waits for the word card; the translation and ▶ 
   await expect.poll(() => audioTime(page)).toBeGreaterThanOrEqual(4.5);
 });
 
-test("with Loop on, the loop moves to the line you jump to", async ({ page }) => {
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
-  const controls = playerBar(page);
-  await controls.getByRole("button", { name: "Loop this line" }).click();
-
-  await page.getByRole("button", { name: "Play from: Zweite Zeile" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(lineItem(page, "Zweite Zeile")).toContainText("(looping)");
-  await expect(lyrics(page).getByText("(looping)")).toHaveCount(1);
-  for (let i = 0; i < 5; i++) {
-    await page.waitForTimeout(500);
-    const t = await audioTime(page);
-    expect(t).toBeGreaterThanOrEqual(1.45);
-    expect(t).toBeLessThan(3.3);
-  }
-});
-
 test("scrolling never changes the song's time", async ({ page }) => {
   await page.mouse.move(200, 400);
   await page.mouse.wheel(0, 300);

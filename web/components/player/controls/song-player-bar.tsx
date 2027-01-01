@@ -5,7 +5,7 @@ import type { PublicSong } from "@/lib/songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { Bar, SongName } from "./bar";
 import { PlayButton } from "./play-button";
-import { LoopButton, RepeatButton, SpeedButton, TranslationsButton, type Translations } from "./player-toggles";
+import { RepeatButton, SpeedButton, TranslationsButton, type Translations } from "./player-toggles";
 import { WaveTimeline } from "./wave-timeline";
 
 type Props = {
@@ -26,21 +26,20 @@ export function SongPlayerBar({ song, player, state, onToggle, onSeek, translati
   const wide = useMediaQuery("(min-width: 768px)");
   const play = <PlayButton playing={state.playing} onToggle={onToggle} />;
   const timeline = <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} />;
-  const loop = <LoopButton player={player} state={state} />;
+  const repeat = <RepeatButton player={player} state={state} />;
   const speed = <SpeedButton player={player} state={state} />;
 
   if (!wide) {
     return (
       <Bar kind="song">
         <div className="flex h-(--height-player-bar) flex-col px-4 pt-1.5">
-          <div className="flex h-12 items-center justify-center gap-4">
-            {speed}
-            {loop}
-            {play}
-            {translations ? <TranslationsButton {...translations} /> : <span className="w-(--size-icon)" />}
-            <span className="flex w-12 justify-center">
-              <RepeatButton player={player} state={state} />
+          <div className="grid h-12 grid-cols-[1fr_auto_1fr] items-center gap-5">
+            <span className="flex justify-end gap-2">
+              {speed}
+              {repeat}
             </span>
+            {play}
+            <span className="flex">{translations && <TranslationsButton {...translations} />}</span>
           </div>
           <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} size="finger" />
         </div>
@@ -55,9 +54,8 @@ export function SongPlayerBar({ song, player, state, onToggle, onSeek, translati
         {timeline}
       </div>
       <div className="fade-in flex items-center justify-end gap-1">
-        {loop}
         {speed}
-        <RepeatButton player={player} state={state} />
+        {repeat}
         {translations && <TranslationsButton {...translations} />}
       </div>
     </Bar>
