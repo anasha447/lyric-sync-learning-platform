@@ -20,6 +20,8 @@
   --color-gender-der: #6ea8fe;
   --color-gender-die: #ff7a8a;
   --color-gender-das: #8bd66b;
+  /* the heart of a favourite: the same red as die */
+  --color-heart: #ff7a8a;
   --color-level-fill: rgba(185, 138, 240, 0.14);
   --color-level-border: rgba(185, 138, 240, 0.3);
   --color-hairline: rgba(245, 243, 247, 0.12);
@@ -108,7 +110,6 @@
   /* App shell sizes from DESIGN.md → Layout and Components. */
   --width-sidebar: 240px;
   --width-sidebar-collapsed: 64px;
-  --height-tab-bar: 64px;
   --height-player-bar: 76px;
   --height-mini-player: 84px;
   --width-content: 1200px;
