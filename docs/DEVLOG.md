@@ -1,5 +1,14 @@
 # Development Log
 
+## 2027-01-01 — FE-5.15: Phone menu and a sidebar that stays open
+
+- Phones have a top bar with the page's name and a menu from the left; the bar at the bottom is gone, so lyrics get its room. The song page has Back there instead
+- The sidebar opens when the mouse rests on it for 200 ms, with its button or Ctrl+B, stays open until it is closed and moves the page aside
+- "Vocabulary" is called "Saved words"; hearts are red, Review has a new symbol in amber, Saved words a blue bookmark
+- Still to come: the number of due reviews and the dot on the menu button (FE-5.7)
+
+**Branch:** `feature/FE-5.15-menus`
+
 ## 2027-01-01 — FE-6.5: Landing page
 
 - `/` is the landing page with a large wave, over which the amber runs in a loop together with the lyrics; Home moved to `/home`, and whoever is signed in goes there at once
