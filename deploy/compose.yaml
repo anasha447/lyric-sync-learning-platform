@@ -36,7 +36,7 @@ services:
     <<: *service
     mem_limit: 512m
     memswap_limit: 512m
-    image: rabbitmq:4.3.6-alpine   # without the management page
+    image: rabbitmq:4.4.2-alpine   # without the management page
     hostname: rabbitmq   # RabbitMQ stores its data under this name; a random one would lose the queues on an update
     environment:
       RABBITMQ_DEFAULT_USER: lyricsync
@@ -56,7 +56,7 @@ services:
     <<: *service
     mem_limit: 256m
     memswap_limit: 256m
-    image: traefik:v3.7.17
+    image: traefik:v3.8.3
     environment:
       GOMEMLIMIT: 200MiB   # Go doesn't see the limit above; without this, 1,200 requests a second killed Traefik
     command:
