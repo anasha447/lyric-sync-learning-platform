@@ -9,8 +9,7 @@ import { SongCover } from "./song-cover";
 
 /**
  * Cover, title, level and length; deliberately no artist (DESIGN.md → Components → Song card).
- * The whole card is one link; the heart lies above it, because a button can't be inside a link. Hover lifts the cover 4 px, zooms it 1.03 inside its frame,
- * and strengthens the border.
+ * The whole card is one link; the heart lies above it, because a button can't be inside a link. Hover lifts the cover 4 px, zooms it 1.03 inside its frame.
  */
 export function SongCard({ song, category }: { song: SongSummary; category?: string }) {
   return (
@@ -18,7 +17,7 @@ export function SongCard({ song, category }: { song: SongSummary; category?: str
       <Link
         href={`/songs/${song.slug}`}
         prefetch={false} // a click asks for the page again anyway, and every page counts (docs/TRAFFIC.md)
-        className="flex h-full flex-col gap-3 rounded-lg border border-hairline bg-card p-3 transition-colors duration-(--duration-instant) hover:border-hairline-strong"
+        className="flex h-full flex-col gap-3 rounded-lg bg-card p-3"
       >
         <div className="transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1">
           <div className="relative overflow-hidden rounded-md">
@@ -44,8 +43,8 @@ export function SongCard({ song, category }: { song: SongSummary; category?: str
       <FavouriteButton
         song={song}
         onCover
-        // its circle lies 8 px inside the cover, however large the button around it is: 13 px card edge + 8 px + half the circle
-        className="absolute top-[calc(37px-var(--size-icon)/2)] right-[calc(37px-var(--size-icon)/2)] transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1"
+        // its circle lies 8 px inside the cover, however large the button around it is: 12 px card edge + 8 px + half the circle
+        className="absolute top-[calc(36px-var(--size-icon)/2)] right-[calc(36px-var(--size-icon)/2)] transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1"
       />
     </div>
   );
@@ -68,7 +67,7 @@ export function SongFacts({ song, category, className }: { song: Pick<SongSummar
 
 export function SongCardSkeleton() {
   return (
-    <div aria-hidden className="flex flex-col gap-3 rounded-lg border border-hairline bg-card p-3">
+    <div aria-hidden className="flex flex-col gap-3 rounded-lg bg-card p-3">
       <div className="skeleton aspect-square rounded-md" />
       <div className="skeleton h-5 w-3/4 rounded-sm" />
       <div className="skeleton h-5 w-10 rounded-pill" />

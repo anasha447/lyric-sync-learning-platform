@@ -1,61 +1,154 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audioTime, goTo, mockApi, silentWav, testSong } from "./fixtures";
+import { audioTime, goTo, mockApi, silentWav, testSong, wordsSong } from "./fixtures";
 
-const summary = (slug: string, title: string, level: string) => ({ slug, title, artist: "Someone Famous", level, durationMs: 185_000 });
+const summary = (slug: string, title: string, level: string, id = slug) => ({ id, slug, title, artist: "Someone Famous", level, durationMs: 185_000 });
 const list = (items: unknown[]) => ({ items, page: 0, size: 20, totalItems: items.length, totalPages: 1 });
+const test1 = summary("test-song", testSong.title, "A2", testSong.id);
+const words = summary("words-song", wordsSong.title, "B1", wordsSong.id);
+const well = summary("am-brunnen", "Am Brunnen", "B1");
+const all = [test1, words, well];
 
-async function mockList(page: Page) {
-  const items = [summary("test-song", testSong.title, "A2"), summary("am-brunnen", "Am Brunnen", "B1")];
-  await page.route(/\/api\/songs\?/, (route) => route.fulfill({ json: list(items) }));
+async function mockLibrary(page: Page) {
+  await mockApi(page);
+  await page.route(/\/api\/songs\?/, (route) => route.fulfill({ json: list(all) }));
+  await page.route(/\/api\/categories$/, (route) => route.fulfill({ json: [{ slug: "before-sleep", name: "Before sleep", songs: 3 }] }));
+  await page.route(/\/api\/categories\/before-sleep/, (route) => route.fulfill({ json: { slug: "before-sleep", name: "Before sleep", songs: list([well]) } }));
 }
 
-test("a first visit shows the song of the day and the songs by level", async ({ page }) => {
-  await mockList(page);
+/** What a guest's browser keeps: the first was played last. */
+async function startSongs(page: Page, songs: { song: object; seconds: number }[]) {
+  const started = songs.map((entry, i) => ({ ...entry, playedAt: new Date(Date.UTC(2027, 0, 1, 12 - i)).toISOString() }));
+  await page.addInitScript((value) => {
+    if (!localStorage.getItem("lyricsync.guest-songs")) localStorage.setItem("lyricsync.guest-songs", value);
+  }, JSON.stringify({ started, removed: [], completed: [] }));
+}
+
+const stage = (page: Page) => page.getByRole("region", { name: "Continue listening" });
+const tiles = (page: Page) => page.getByRole("list", { name: "More songs you started" }).getByRole("listitem");
+
+test("a first visit shows the song of the day, new songs and a category", async ({ page }) => {
+  await mockLibrary(page);
   await page.goto("/home");
   await expect(page.getByRole("heading", { level: 1, name: "Learn German with songs." })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Song of the day" }).getByRole("link", { name: "Open the song" })).toBeVisible();
-  await expect(page.getByText("Continue listening")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Song of the day" }).getByRole("link", { name: "Start listening" })).toBeVisible();
+  await expect(stage(page)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "New songs" }).getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("main")).not.toContainText("Someone Famous");
-  await expect(page.getByRole("region", { name: "A2 songs" })).toContainText("3:05");
 
-  await page.getByRole("link", { name: "See all B1 songs" }).click();
-  await expect(page).toHaveURL(/\/library\?level=B1$/);
-  await expect(page.getByRole("tab", { name: "B1" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: /^See all.*Before sleep$/ }).click();
+  await expect(page).toHaveURL(/\/library\?category=before-sleep$/);
+  const category = page.getByRole("region", { name: "Before sleep" });
+  await expect(category.getByRole("listitem")).toHaveCount(1);
+  await category.getByRole("link", { name: "All songs" }).click();
+  await expect(page.getByRole("tab", { name: "All levels" })).toBeVisible();
 });
 
-test("Continue listening goes on where the learner stopped", async ({ page }) => {
-  await mockApi(page);
-  await mockList(page);
+test("the song somebody left waits with its line and goes on from there", async ({ page }) => {
+  await mockLibrary(page);
+  await startSongs(page, [{ song: words, seconds: 4 }]);
   await page.goto("/home");
-  await page.evaluate(() =>
-    localStorage.setItem("lyricsync.last-song", JSON.stringify({ slug: "test-song", title: "Das Testlied", level: "A2", seconds: 3, duration: 12 })),
-  );
-  await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back" })).toBeVisible();
-  await page.getByRole("link", { name: /Continue listening/ }).click();
+  await expect(stage(page)).toContainText("Die alte Linde");
+  await expect(stage(page)).toContainText("The old lime tree");
+  await expect(stage(page).getByText("Linde", { exact: true })).toHaveClass(/text-gender-die/);
+  await expect(page.getByRole("region", { name: "Song of the day" })).toHaveCount(0);
+
+  await stage(page).getByRole("link", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/songs\/words-song#at=4$/);
   await expect(page.getByRole("button", { name: "Pause" }).filter({ visible: true }).first()).toBeVisible();
-  expect(await audioTime(page)).toBeGreaterThanOrEqual(3);
+  expect(await audioTime(page)).toBeGreaterThanOrEqual(4);
+});
+
+test("a started song can be removed, and Undo brings it back", async ({ page }) => {
+  await mockLibrary(page);
+  await startSongs(page, [{ song: words, seconds: 4 }, { song: test1, seconds: 90 }, { song: well, seconds: 20 }]);
+  await page.goto("/home");
+  await expect(tiles(page)).toHaveCount(2);
+  await tiles(page).first().getByRole("button", { name: /^Remove/ }).click();
+  await expect(tiles(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(tiles(page)).toHaveCount(2);
+  await expect(tiles(page).first()).toContainText(testSong.title);
+
+  // without the song on the stage, the next one takes its place
+  await stage(page).getByRole("button", { name: /^Remove/ }).click();
+  await expect(stage(page)).toContainText(testSong.title);
+  await page.reload();
+  await expect(stage(page)).toContainText(testSong.title);
+  await expect(tiles(page)).toHaveCount(1);
 });
 
 test("a song that is left halfway waits on Home", async ({ page }) => {
-  await mockApi(page);
+  test.slow();
+  await mockLibrary(page);
   await page.route("**/media/audio/test.wav", (route) => route.fulfill({ body: silentWav(30), contentType: "audio/wav" }));
-  await mockList(page);
   await page.goto("/songs/test-song");
   await page.getByRole("button", { name: "Play", exact: true }).filter({ visible: true }).first().click();
-  await expect.poll(() => audioTime(page)).toBeGreaterThan(5.5);
-  await page.getByRole("button", { name: "Pause", exact: true }).filter({ visible: true }).first().click();
+  await expect.poll(() => audioTime(page), { timeout: 25_000 }).toBeGreaterThan(11);
+  // left while it still plays
   await page.getByRole("link", { name: "Back to the library" }).or(page.getByRole("link", { name: "Library" })).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/library$/);
   await goTo(page, "Home");
-  await expect(page.getByRole("link", { name: /Continue listening/ })).toContainText(testSong.title);
+  await expect(stage(page)).toContainText(testSong.title);
+});
+
+test("a learner's songs come from the account, and the player reports to it", async ({ page }) => {
+  test.slow();
+  const sent: string[] = [];
+  await page.addInitScript(() => localStorage.setItem("lyricsync.signed-in", "true"));
+  await mockLibrary(page);
+  await page.route("**/media/audio/test.wav", (route) => route.fulfill({ body: silentWav(18), contentType: "audio/wav" }));
+  await page.route(/\/api\/(auth|me|favourites)\//, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/favourites/ids") return route.fulfill({ json: [] });
+    if (pathname.startsWith("/api/me/")) return route.fulfill({ json: { displayName: "Anas", level: null, hintsSeen: [] } });
+    return route.fulfill({ json: { email: "anas@example.com", emailVerified: true, role: "LEARNER" } });
+  });
+  let started = [{ song: test1, positionMs: 2_000, playedAt: "2027-01-01T10:00:00Z" }];
+  await page.route(/\/api\/(continue-listening|progress)/, (route) => {
+    const request = route.request();
+    if (request.method() === "GET") return route.fulfill({ json: started });
+    const { pathname } = new URL(request.url());
+    sent.push(`${request.method()} ${pathname}`);
+    if (pathname.endsWith("/complete")) started = [];
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/home");
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Anas" })).toBeVisible();
+  await stage(page).getByRole("link", { name: "Continue" }).click();
+  // ten seconds of listening count; the last five belong to the end
+  await expect.poll(() => sent, { timeout: 30_000 }).toEqual([
+    `PUT /api/continue-listening/${testSong.id}`,
+    `POST /api/progress/songs/${testSong.id}/complete`,
+  ]);
+});
+
+test("search leads to the songs, and suggests others when nothing is found", async ({ page }, testInfo) => {
+  await mockLibrary(page);
+  await page.route(/\/api\/search\?/, (route) => {
+    const found = new URL(route.request().url()).searchParams.get("q") === "brunnen";
+    return route.fulfill({ json: { ...list(found ? [well] : []), similar: found ? [] : [well] } });
+  });
+  await page.goto("/home");
+  await expect(page.getByRole("region", { name: "New songs" })).toBeVisible();
+  const field = page.getByRole("searchbox", { name: "Search songs" }).filter({ visible: true });
+  if (testInfo.project.name === "phone") {
+    await page.getByRole("link", { name: "Search songs" }).click();
+    await expect(field).toBeFocused();
+  }
+  await field.fill("brunnen");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/\/library\?q=brunnen$/);
+  await expect(page.getByRole("region", { name: "Songs for “brunnen”" }).getByRole("listitem")).toHaveCount(1);
+
+  await field.fill("brunen");
+  await field.press("Enter");
+  await expect(page.getByRole("region", { name: "No songs for “brunen”" })).toContainText("Did you mean one of these?");
 });
 
 test("without songs Home offers to try again", async ({ page }) => {
   let down = true;
-  await page.route(/\/api\/songs\?/, (route) =>
-    down ? route.fulfill({ status: 400, json: {} }) : route.fulfill({ json: list([summary("am-brunnen", "Am Brunnen", "B1")]) }),
-  );
+  await page.route(/\/api\/songs\?/, (route) => (down ? route.fulfill({ status: 400, json: {} }) : route.fulfill({ json: list([well]) })));
   await page.goto("/home");
   await expect(page.getByText("We couldn't load the songs.")).toBeVisible();
   down = false;
