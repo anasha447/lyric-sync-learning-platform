@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.port.in;
 
+import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongSummary;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongCorrection;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
@@ -16,7 +17,7 @@ import java.util.UUID;
 public interface EditSongUseCase {
 
     /** All songs, whatever their status, the newest first. */
-    SongPage<AdminSongSummary> list(int page);
+    SongPage<AdminSongSummary> list(int page, AdminSongOrder order);
 
     /** Another spelling of the same artist's name corrects it on all of their songs. */
     Optional<Song> correct(UUID id, SongCorrection correction);

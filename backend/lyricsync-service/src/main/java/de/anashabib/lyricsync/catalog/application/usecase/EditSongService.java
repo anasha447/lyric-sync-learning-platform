@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.application.usecase;
 
 import de.anashabib.lyricsync.catalog.SongCorrected;
 import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.AdminSongSummary;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongCorrection;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
@@ -54,8 +55,8 @@ class EditSongService implements EditSongUseCase {
     private final ApplicationEventPublisher events;
 
     @Override
-    public SongPage<AdminSongSummary> list(int page) {
-        return overview.findAll(page, PAGE_SIZE);
+    public SongPage<AdminSongSummary> list(int page, AdminSongOrder order) {
+        return overview.findAll(order, page, PAGE_SIZE);
     }
 
     @Override

@@ -1,8 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.port.out;
 
 import de.anashabib.lyricsync.catalog.application.port.in.dto.CategoryCount;
-import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
-import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 
@@ -33,7 +31,4 @@ public interface CategoryRepositoryPort {
     List<Category> findBySong(UUID songId);
 
     void replace(UUID songId, Set<UUID> categoryIds);
-
-    /** The published songs of a category, the newest first. */
-    SongPage<SongSummary> findSongs(UUID categoryId, int page, int size);
 }

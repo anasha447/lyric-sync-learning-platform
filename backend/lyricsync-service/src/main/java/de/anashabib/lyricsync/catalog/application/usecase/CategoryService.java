@@ -1,12 +1,15 @@
 package de.anashabib.lyricsync.catalog.application.usecase;
 
 import de.anashabib.lyricsync.catalog.CategoriesChanged;
+import de.anashabib.lyricsync.catalog.SongOrder;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseCategoriesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageCategoriesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.CategoryCount;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.CategorySongs;
+import de.anashabib.lyricsync.catalog.application.port.in.dto.LibraryFilter;
 import de.anashabib.lyricsync.catalog.application.port.out.CategoryRepositoryPort;
+import de.anashabib.lyricsync.catalog.application.port.out.PublishedSongQueryPort;
 import de.anashabib.lyricsync.catalog.application.port.out.SongRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -27,6 +31,7 @@ public class CategoryService implements BrowseCategoriesUseCase, ManageCategorie
 
     private final CategoryRepositoryPort categories;
     private final SongRepositoryPort songs;
+    private final PublishedSongQueryPort library;
     private final ApplicationEventPublisher events;
 
     @Override
@@ -38,7 +43,8 @@ public class CategoryService implements BrowseCategoriesUseCase, ManageCategorie
     @Transactional(readOnly = true)
     public Optional<CategorySongs> open(Slug slug, int page) {
         return categories.findBySlug(slug).map(category ->
-                new CategorySongs(category, categories.findSongs(category.id(), page, BrowseSongsUseCase.PAGE_SIZE)));
+                new CategorySongs(category, library.findPublished(
+                        new LibraryFilter(null, slug, SongOrder.LATEST), Map.of(), page, BrowseSongsUseCase.PAGE_SIZE)));
     }
 
     @Override

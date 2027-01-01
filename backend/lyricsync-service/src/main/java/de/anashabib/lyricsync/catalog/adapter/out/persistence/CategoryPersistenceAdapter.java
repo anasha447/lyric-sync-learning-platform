@@ -1,8 +1,6 @@
 package de.anashabib.lyricsync.catalog.adapter.out.persistence;
 
 import de.anashabib.lyricsync.catalog.application.port.in.dto.CategoryCount;
-import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
-import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.application.port.out.CategoryRepositoryPort;
 import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
@@ -83,21 +81,6 @@ class CategoryPersistenceAdapter implements CategoryRepositoryPort {
         jdbc.sql("DELETE FROM catalog.song_category WHERE song_id = ?").param(songId).update();
         categoryIds.forEach(id -> // three at most
                 jdbc.sql("INSERT INTO catalog.song_category (song_id, category_id) VALUES (?, ?)").params(songId, id).update());
-    }
-
-    @Override
-    public SongPage<SongSummary> findSongs(UUID categoryId, int page, int size) {
-        String published = """
-                FROM catalog.song_category sc
-                JOIN catalog.song s ON s.id = sc.song_id
-                JOIN catalog.artist a ON a.id = s.artist_id
-                WHERE sc.category_id = ? AND s.status = 'PUBLISHED'
-                """;
-        List<SongSummary> songs = jdbc.sql("SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key "
-                        + published + "ORDER BY s.published_at DESC, s.slug LIMIT ? OFFSET ?")
-                .params(categoryId, size, (long) page * size).query(SongSummaryRows::read).list();
-        long total = jdbc.sql("SELECT count(*) " + published).param(categoryId).query(Long.class).single();
-        return new SongPage<>(songs, page, size, total);
     }
 
     private static Category category(ResultSet row, int number) throws SQLException {
