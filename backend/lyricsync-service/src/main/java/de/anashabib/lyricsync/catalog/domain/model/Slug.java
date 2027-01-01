@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.catalog.domain.model;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /** The readable, unique part of a song's URL: {@code /songs/die-gedanken-sind-frei}. */
@@ -14,6 +15,11 @@ public record Slug(String value) {
         if (value == null || value.length() > MAX_LENGTH || !FORMAT.matcher(value).matches()) {
             throw new IllegalArgumentException("Not a slug: '" + value + "'");
         }
+    }
+
+    /** Empty for a text that can't be a slug, so nothing with this address exists. */
+    public static Optional<Slug> parse(String text) {
+        return text.length() <= MAX_LENGTH && FORMAT.matcher(text).matches() ? Optional.of(new Slug(text)) : Optional.empty();
     }
 
     public static Slug fromTitle(String title) {

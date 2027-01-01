@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.catalog.application.port.in.dto;
 
+import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 
 import java.util.List;
@@ -12,18 +13,19 @@ import java.util.Map;
  * @param casesByLine  confirmed Akkusativ and Dativ, by line index
  */
 public record PublishedSong(Song song, String artistName, Map<Integer, List<PublishedToken>> tokensByLine,
-                            Map<Integer, List<PublishedCase>> casesByLine) {
+                            Map<Integer, List<PublishedCase>> casesByLine, List<Category> categories) {
 
     public PublishedSong(Song song, String artistName) {
         this(song, artistName, Map.of());
     }
 
     public PublishedSong(Song song, String artistName, Map<Integer, List<PublishedToken>> tokensByLine) {
-        this(song, artistName, tokensByLine, Map.of());
+        this(song, artistName, tokensByLine, Map.of(), List.of());
     }
 
-    public PublishedSong with(Map<Integer, List<PublishedToken>> tokens, Map<Integer, List<PublishedCase>> cases) {
-        return new PublishedSong(song, artistName, tokens, cases);
+    public PublishedSong with(Map<Integer, List<PublishedToken>> tokens, Map<Integer, List<PublishedCase>> cases,
+                              List<Category> categories) {
+        return new PublishedSong(song, artistName, tokens, cases, categories);
     }
 
     public List<PublishedCase> casesOf(int lineIndex) {

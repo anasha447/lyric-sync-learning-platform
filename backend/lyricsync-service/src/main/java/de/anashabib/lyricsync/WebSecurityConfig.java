@@ -48,6 +48,7 @@ import java.util.Set;
 class WebSecurityConfig {
 
     private static final String COOKIE = "access_token";
+    private static final Set<String> WITHOUT_LOGIN = Set.of("/api/songs", "/api/search", "/api/categories", "/api/listens");
     // as in the identity-service, TokenSettings
     private static final String ISSUER = "lyricsync-identity";
     private static final String AUDIENCE = "lyricsync";
@@ -58,7 +59,8 @@ class WebSecurityConfig {
         return http
                 .authorizeHttpRequests(ask -> ask
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll() // the answer to a request that was already checked
-                        .requestMatchers(HttpMethod.GET, "/api/songs", "/api/songs/*", "/api/search", "/media/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/songs", "/api/songs/*", "/api/search",
+                                "/api/categories", "/api/categories/*", "/media/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/listens").permitAll()
                         // Traefik doesn't pass these on from the internet, and production has no API docs
                         .requestMatchers(HttpMethod.GET, "/actuator/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
@@ -113,7 +115,8 @@ class WebSecurityConfig {
     /** Only where a login is needed: an old cookie must not turn the public songs into a 401, and a listen is counted without looking who it was. */
     private static String tokenOf(HttpServletRequest request) {
         String path = request.getRequestURI();
-        if (request.getCookies() == null || path.equals("/api/songs") || path.startsWith("/api/songs/") || path.equals("/api/search") || path.equals("/api/listens") || !path.startsWith("/api/")) {
+        if (request.getCookies() == null || !path.startsWith("/api/") || WITHOUT_LOGIN.contains(path)
+                || path.startsWith("/api/songs/") || path.startsWith("/api/categories/")) {
             return null;
         }
         for (Cookie cookie : request.getCookies()) {
