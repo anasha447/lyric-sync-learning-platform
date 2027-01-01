@@ -5,9 +5,9 @@ import { Heart } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
-import { LEVELS, songListQuery, type Level } from "@/lib/songs";
+import { LEVELS, songListQuery, songsOf, type Level } from "@/lib/songs";
 import { cn } from "@/lib/utils";
-import { SongGrid, SongGridSkeleton, SongsNotLoaded } from "./song-grid";
+import { ShowMoreSongs, SongGrid, SongGridSkeleton, SongsNotLoaded } from "./song-grid";
 
 type Tab = Level | "all";
 const TABS: Tab[] = ["all", ...LEVELS];
@@ -21,7 +21,7 @@ export function SongLibrary() {
   const asked = useSearchParams().get("level");
   const [tab, setTab] = useState<Tab>(LEVELS.find((level) => level === asked) ?? "all");
   const query = useInfiniteQuery(songListQuery(tab === "all" ? undefined : tab));
-  const songs = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const songs = songsOf(query.data?.pages);
 
   // the address follows, so a level can be shared, and Back from a song returns to it
   const choose = (next: Tab) => {
@@ -97,18 +97,7 @@ export function SongLibrary() {
         ) : (
           <>
             <SongGrid songs={songs} />
-            {query.hasNextPage && (
-              <div className="mt-8 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => void query.fetchNextPage()}
-                  disabled={query.isFetchingNextPage}
-                  className="inline-flex h-(--size-control) items-center rounded-pill border border-hairline px-6 text-label text-violet-light hover:bg-card disabled:opacity-40"
-                >
-                  Show more songs
-                </button>
-              </div>
-            )}
+            {query.hasNextPage && <ShowMoreSongs busy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()} />}
           </>
         )}
       </section>

@@ -61,14 +61,14 @@ class FavouritesApiTest {
 
         send(get(FAVOURITES)).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "private, no-store"))
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].id").value(second.id().toString()))
-                .andExpect(jsonPath("$[0].slug").value(second.slug().value()))
-                .andExpect(jsonPath("$[0].title").value(second.title()))
-                .andExpect(jsonPath("$[0].level").value("B1"))
-                .andExpect(jsonPath("$[0].durationMs").value(second.durationMs()))
-                .andExpect(jsonPath("$[0].coverUrl").isEmpty())
-                .andExpect(jsonPath("$[1].id").value(first.id().toString()));
+                .andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(second.id().toString()))
+                .andExpect(jsonPath("$.items[0].slug").value(second.slug().value()))
+                .andExpect(jsonPath("$.items[0].title").value(second.title()))
+                .andExpect(jsonPath("$.items[0].level").value("B1"))
+                .andExpect(jsonPath("$.items[0].durationMs").value(second.durationMs()))
+                .andExpect(jsonPath("$.items[0].coverUrl").isEmpty())
+                .andExpect(jsonPath("$.items[1].id").value(first.id().toString()));
     }
 
     @Test
@@ -78,7 +78,7 @@ class FavouritesApiTest {
         send(delete(path(first))).andExpect(status().isNoContent());
         send(delete(path(first))).andExpect(status().isNoContent());
 
-        send(get(FAVOURITES)).andExpect(jsonPath("$.length()").value(0));
+        send(get(FAVOURITES)).andExpect(jsonPath("$.totalItems").value(0));
     }
 
     @Test
@@ -86,11 +86,30 @@ class FavouritesApiTest {
         send(put(path(first)));
 
         jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", first.id());
-        send(get(FAVOURITES)).andExpect(jsonPath("$.length()").value(0));
+        send(get(FAVOURITES)).andExpect(jsonPath("$.totalItems").value(0));
         send(put(path(first))).andExpect(status().isNotFound());
 
         jdbc.update("UPDATE catalog.song SET status = 'PUBLISHED', published_at = now() WHERE id = ?", first.id());
-        send(get(FAVOURITES)).andExpect(jsonPath("$[0].id").value(first.id().toString()));
+        send(get(FAVOURITES)).andExpect(jsonPath("$.items[0].id").value(first.id().toString()));
+    }
+
+    @Test
+    void comesInPagesOfTwentyAndTheHeartsKnowAll() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            send(put(path(songs.save(TestSongs.published(first.artistId(), "Lied " + i + " " + first.id(), CefrLevel.A1)))));
+        }
+        send(put(path(second)));
+        send(put(path(first)));
+        jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", second.id());
+
+        send(get(FAVOURITES)).andExpect(jsonPath("$.items.length()").value(20)) // the offline song leaves no gap
+                .andExpect(jsonPath("$.items[0].id").value(first.id().toString()))
+                .andExpect(jsonPath("$.totalItems").value(21)).andExpect(jsonPath("$.totalPages").value(2));
+        send(get(FAVOURITES + "?page=1")).andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.page").value(1));
+        send(get(FAVOURITES + "?page=2")).andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+        send(get(FAVOURITES + "?page=-1")).andExpect(status().isBadRequest());
+        send(get(FAVOURITES + "/ids")).andExpect(jsonPath("$.length()").value(22)).andExpect(jsonPath("$[0]").value(first.id().toString()));
+        mockMvc.perform(get(FAVOURITES + "/ids")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -99,8 +118,8 @@ class FavouritesApiTest {
 
         UUID ben = UUID.randomUUID();
         mockMvc.perform(delete(path(first)).with(as(ben, "MEMBER"))).andExpect(status().isNoContent());
-        mockMvc.perform(get(FAVOURITES).with(as(ben, "MEMBER"))).andExpect(jsonPath("$.length()").value(0));
-        send(get(FAVOURITES)).andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(get(FAVOURITES).with(as(ben, "MEMBER"))).andExpect(jsonPath("$.totalItems").value(0));
+        send(get(FAVOURITES)).andExpect(jsonPath("$.totalItems").value(1));
 
         mockMvc.perform(get(FAVOURITES)).andExpect(status().isUnauthorized());
         mockMvc.perform(put(path(first)).header("Origin", TestLogin.OUR_SITE)).andExpect(status().isUnauthorized());

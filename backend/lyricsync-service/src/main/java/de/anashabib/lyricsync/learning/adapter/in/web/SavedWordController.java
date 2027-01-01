@@ -2,9 +2,12 @@ package de.anashabib.lyricsync.learning.adapter.in.web;
 
 import de.anashabib.lyricsync.learning.adapter.in.web.dto.SaveWordRequest;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SavedWordDetails;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -16,12 +19,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
-import java.util.List;
 import java.util.UUID;
 
 /** One's own saved words. The account always comes from the login token, never from the request. */
@@ -47,8 +50,8 @@ class SavedWordController {
     }
 
     @GetMapping
-    List<SavedWordDetails> list(Principal account) {
-        return savedWords.list(idOf(account));
+    Page<SavedWordDetails> list(Principal account, @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page) {
+        return savedWords.list(idOf(account), page);
     }
 
     @DeleteMapping("/{id}")

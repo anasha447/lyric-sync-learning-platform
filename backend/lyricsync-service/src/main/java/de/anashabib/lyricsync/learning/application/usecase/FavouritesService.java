@@ -2,6 +2,7 @@ package de.anashabib.lyricsync.learning.application.usecase;
 
 import de.anashabib.lyricsync.catalog.PublishedSongs;
 import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
 import de.anashabib.lyricsync.learning.application.port.out.FavouriteStore;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
@@ -13,6 +14,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -42,9 +44,18 @@ class FavouritesService implements FavouritesUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public List<PublishedSongs.Card> list(UUID accountId) {
+    public Page<PublishedSongs.Card> list(UUID accountId, int page) {
         List<UUID> newestFirst = favourites.songsOf(accountId);
-        Map<UUID, PublishedSongs.Card> cards = songs.cardsOf(newestFirst);
-        return newestFirst.stream().map(cards::get).filter(Objects::nonNull).toList();
+        Set<UUID> online = songs.among(newestFirst); // before cutting, so an offline song leaves no gap in a page
+        List<UUID> shown = newestFirst.stream().filter(online::contains).toList();
+        List<UUID> part = shown.stream().skip((long) page * Page.SIZE).limit(Page.SIZE).toList();
+        Map<UUID, PublishedSongs.Card> cards = songs.cardsOf(part);
+        return Page.of(part.stream().map(cards::get).filter(Objects::nonNull).toList(), page, shown.size());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> ids(UUID accountId) {
+        return favourites.songsOf(accountId);
     }
 }

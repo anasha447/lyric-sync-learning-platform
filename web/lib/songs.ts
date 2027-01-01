@@ -67,6 +67,11 @@ export type SongSummary = {
   durationMs: number;
 };
 
+/** The songs of all loaded pages. One published meanwhile moves the others down, so the last of a page can come again. */
+export const songsOf = (pages: readonly SongPage[] | undefined): SongSummary[] => [
+  ...new Map(pages?.flatMap(({ items }) => items).map((song) => [song.id, song])).values(),
+];
+
 export type SongPage = {
   items: SongSummary[];
   page: number;
@@ -87,6 +92,8 @@ export const songQuery = (slug: string) =>
     retry: retryUnlessClientError,
   });
 
+export const nextPage = (last: SongPage) => (last.page + 1 < last.totalPages ? last.page + 1 : undefined);
+
 /** The library, a page at a time ("Show more songs"), optionally for one level. */
 export const songListQuery = (level: Level | undefined) =>
   infiniteQueryOptions({
@@ -97,6 +104,6 @@ export const songListQuery = (level: Level | undefined) =>
       return getJson<SongPage>(`/api/songs?${params}`, { signal });
     },
     initialPageParam: 0,
-    getNextPageParam: (last) => (last.page + 1 < last.totalPages ? last.page + 1 : undefined),
+    getNextPageParam: nextPage,
     retry: retryUnlessClientError,
   });

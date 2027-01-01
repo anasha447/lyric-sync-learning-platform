@@ -1,7 +1,10 @@
 package de.anashabib.lyricsync.learning.adapter.in.web;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import de.anashabib.lyricsync.catalog.PublishedSongs;
 import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -9,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -26,8 +30,13 @@ class FavouriteController {
     private final FavouritesUseCase favourites;
 
     @GetMapping
-    List<PublishedSongs.Card> list(Principal account) {
-        return favourites.list(idOf(account));
+    Page<PublishedSongs.Card> list(Principal account, @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page) {
+        return favourites.list(idOf(account), page);
+    }
+
+    @GetMapping("/ids")
+    List<UUID> ids(Principal account) {
+        return favourites.ids(idOf(account));
     }
 
     @PutMapping("/{songId}")

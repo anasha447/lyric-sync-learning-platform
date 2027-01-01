@@ -42,6 +42,21 @@ export function SongGridSkeleton() {
   );
 }
 
+export function ShowMoreSongs({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  return (
+    <div className="mt-8 flex justify-center">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={busy}
+        className="inline-flex h-(--size-control) items-center rounded-pill border border-hairline px-6 text-label text-violet-light hover:bg-card disabled:opacity-40"
+      >
+        Show more songs
+      </button>
+    </div>
+  );
+}
+
 export function SongsNotLoaded({ line, onRetry }: { line: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-frame p-6">

@@ -24,7 +24,9 @@ public interface SavedWordStore {
     Optional<SavedWord> find(UUID accountId, UUID savedWordId);
 
     /** The newest first. */
-    List<SavedWord> findAll(UUID accountId);
+    List<SavedWord> find(UUID accountId, int skip, int most);
+
+    long count(UUID accountId);
 
     /** @return false if the account has no such word */
     boolean remove(UUID accountId, UUID savedWordId);
