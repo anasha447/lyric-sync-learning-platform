@@ -1,5 +1,13 @@
 package de.anashabib.lyricsync.learning.application.usecase;
 
+import de.anashabib.lyricsync.catalog.PublishedSongs;
+import de.anashabib.lyricsync.catalog.SongSuggestions;
+import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
+import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear.Again;
+import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear.Next;
+import de.anashabib.lyricsync.learning.application.port.out.PlayedSongStore;
+import java.util.Set;
+import java.util.stream.Stream;
 import de.anashabib.lyricsync.catalog.PublishedLines;
 import de.anashabib.lyricsync.catalog.PublishedLines.Clip;
 import de.anashabib.lyricsync.dictionary.WordMeanings;
@@ -35,20 +43,65 @@ class ReviewService implements ReviewsUseCase {
     private final LearnerStore learners;
     private final PublishedLines lines;
     private final WordMeanings dictionary;
+    private final ReviewCards reviewCards;
+    private final PlayedSongStore played;
+    private final PublishedSongs songs;
+    private final SongSuggestions suggestions;
 
-    /** One question to the dictionary and one to the catalog, however many words there are. */
     @Override
     public DueReviews due(UUID accountId, int limit) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
+        if (wantsNewWords(learners.get(accountId), now)) { // asked again behind the lock: two tabs can open at the same moment
+            Learner learner = learners.getToChange(accountId);
+            if (wantsNewWords(learner, now)) {
+                reviewCards.pick(learner, reviewCards.missingToday(learner, now), now);
+            }
+        }
+        return waiting(accountId, limit, now);
+    }
+
+    @Override
+    public DueReviews more(UUID accountId, int limit) {
+        Instant now = Instant.now();
+        learners.add(Learner.create(accountId, now));
+        reviewCards.pick(learners.getToChange(accountId), ReviewCards.NEW_A_DAY, now);
+        return waiting(accountId, limit, now);
+    }
+
+    @Override
+    public SongsToHear songs(UUID accountId) {
+        Instant now = Instant.now();
+        learners.add(Learner.create(accountId, now));
+        Learner learner = learners.get(accountId);
+        List<PlayedSongStore.Waiting> waiting = played.waiting(accountId, learner.dayOf(now));
+        Map<UUID, PublishedSongs.Card> visible = songs.cardsOf(waiting.stream().map(PlayedSongStore.Waiting::songId).toList());
+        Again again = waiting.stream().filter(song -> visible.containsKey(song.songId())).findFirst()
+                .map(song -> new Again(visible.get(song.songId()), song.words())).orElse(null);
+
+        String level = learner.level() == null ? null : learner.level().name();
+        Next next = suggestions.next(level, learners.completedSongs(accountId)).map(song -> new Next(song, false))
+                .or(() -> suggestions.next(level, Set.of()).map(song -> new Next(song, true))).orElse(null);
+        return new SongsToHear(again, next);
+    }
+
+    private boolean wantsNewWords(Learner learner, Instant now) {
+        return reviewCards.hasMore(learner.accountId()) && reviewCards.missingToday(learner, now) > 0;
+    }
+
+    /** One question to the dictionary and one to the catalog, however many words there are. */
+    private DueReviews waiting(UUID accountId, int limit, Instant now) {
         List<ReviewCard> due = cards.findDue(accountId, learners.get(accountId).dayOf(now));
         Map<UUID, Word> words = dictionary.of(due.stream().map(ReviewCard::entryId).toList());
         Map<UUID, Clip> clips = lines.clips(due.stream().flatMap(card -> card.lineIds().stream()).distinct().toList());
-        List<Card> shown = due.stream()
-                .filter(card -> words.containsKey(card.entryId()) && card.lineIds().stream().anyMatch(clips::containsKey))
-                .map(card -> details(card, words.get(card.entryId()), clips))
-                .toList();
-        return new DueReviews(shown.size(), shown.stream().limit(limit).toList());
+        List<ReviewCard> visible = due.stream()
+                .filter(card -> words.containsKey(card.entryId()) && card.lineIds().stream().anyMatch(clips::containsKey)).toList();
+        List<Card> session = Stream.of(visible.stream().filter(ReviewCard::wasMissed),
+                        visible.stream().filter(card -> !card.wasMissed() && !card.isNew()),
+                        visible.stream().filter(ReviewCard::isNew).limit(ReviewCards.NEW_A_DAY))
+                .flatMap(group -> group).limit(limit)
+                .map(card -> details(card, words.get(card.entryId()), clips)).toList();
+        return new DueReviews(visible.size(), reviewCards.hasMore(accountId), session);
     }
 
     @Override

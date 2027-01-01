@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.ArrayList;
+import java.util.Random;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -46,14 +48,23 @@ class ReviewProgressTest {
     }
 
     @Test
-    void aSongGivesTheWordsItRepeatsMostWithTheirFirstLine() {
-        UUID tree = UUID.randomUUID(), go = UUID.randomUUID(), heart = UUID.randomUUID(), had = UUID.randomUUID();
-        UUID one = UUID.randomUUID(), two = UUID.randomUUID();
-        List<HeardWord> song = List.of(new HeardWord(tree, one), new HeardWord(had, one), new HeardWord(go, one),
-                new HeardWord(had, two), new HeardWord(go, two), new HeardWord(heart, two));
+    void songsTakeTurnsAndNeverGiveAWordTwice() {
+        UUID line = UUID.randomUUID(), both = UUID.randomUUID(), known = UUID.randomUUID();
+        List<HeardWord> first = new ArrayList<>(List.of(new HeardWord(both, line), new HeardWord(both, line), new HeardWord(known, line)));
+        List<HeardWord> second = new ArrayList<>(List.of(new HeardWord(both, line)));
+        for (int i = 0; i < 9; i++) {
+            first.add(new HeardWord(UUID.randomUUID(), line));
+            second.add(new HeardWord(UUID.randomUUID(), line));
+        }
+        HeardWord.Song one = new HeardWord.Song(UUID.randomUUID(), 5, first), two = new HeardWord.Song(UUID.randomUUID(), 1, second);
 
-        assertThat(HeardWord.mostRepeated(song, Set.of(had), 2)).containsExactly(new HeardWord(go, one), new HeardWord(tree, one));
-        assertThat(HeardWord.mostRepeated(song, Set.of(), -1)).isEmpty();
+        for (int seed = 0; seed < 200; seed++) {
+            var picked = HeardWord.mixed(List.of(one, two), Set.of(known), 5, new Random(seed));
+            assertThat(picked.get(one.id())).hasSize(4); // the second song can give only one more
+            assertThat(picked.get(two.id())).hasSize(1);
+            assertThat(picked.values().stream().flatMap(List::stream).map(HeardWord::entryId)).doesNotHaveDuplicates().doesNotContain(known);
+        }
+        assertThat(HeardWord.mixed(List.of(one), Set.of(), 0, new Random()).get(one.id())).isEmpty();
     }
 
     @Test

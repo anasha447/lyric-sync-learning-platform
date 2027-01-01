@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Types;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,18 +45,29 @@ public class PublishedSongQueryAdapter implements PublishedSongQueryPort {
     @Override
     @Transactional(readOnly = true)
     public SongPage<SongSummary> findPublished(LibraryFilter filter, Map<UUID, Long> scores, int page, int size) {
+        List<SongSummary> songs = asking(filter, scores,
+                "SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key " + MATCHING
+                        + orderOf(filter) + " LIMIT :size OFFSET :skip")
+                .param("size", size).param("skip", (long) page * size)
+                .query(SongSummaryRows::read).list();
+        long total = asking(filter, scores, "SELECT count(*) " + MATCHING).query(Long.class).single();
+        return new SongPage<>(songs, page, size, total);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UUID> findFirst(LibraryFilter filter, Map<UUID, Long> scores, Set<UUID> without) {
+        return asking(filter, scores, "SELECT s.id " + MATCHING + "AND s.id <> ALL (:without::uuid[]) " + orderOf(filter) + " LIMIT 1")
+                .param("without", without.toArray(UUID[]::new)).query(UUID.class).optional();
+    }
+
+    private static String orderOf(LibraryFilter filter) {
         String first = switch (filter.order()) {
             case LATEST -> "";
             case SHORTEST -> "s.duration_ms, ";
             case MOST_LISTENED, MOST_FAVOURITED -> "counted.score DESC NULLS LAST, ";
         };
-        List<SongSummary> songs = asking(filter, scores,
-                "SELECT s.id, s.slug, s.title, a.name AS artist, s.cefr_level, s.duration_ms, s.cover_key " + MATCHING
-                        + "ORDER BY " + first + "s.first_published_at DESC NULLS LAST, s.title, s.slug LIMIT :size OFFSET :skip")
-                .param("size", size).param("skip", (long) page * size)
-                .query(SongSummaryRows::read).list();
-        long total = asking(filter, scores, "SELECT count(*) " + MATCHING).query(Long.class).single();
-        return new SongPage<>(songs, page, size, total);
+        return "ORDER BY " + first + "s.first_published_at DESC NULLS LAST, s.title, s.slug";
     }
 
     private JdbcClient.StatementSpec asking(LibraryFilter filter, Map<UUID, Long> scores, String sql) {

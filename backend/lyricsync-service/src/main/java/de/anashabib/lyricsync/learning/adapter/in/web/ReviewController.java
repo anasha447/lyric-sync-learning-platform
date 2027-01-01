@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.adapter.in.web;
 
+import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
 import de.anashabib.lyricsync.learning.adapter.in.web.dto.AnswerRequest;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
@@ -28,12 +29,23 @@ import java.util.UUID;
 class ReviewController {
 
     private static final int MAX_CARDS = 100;
+    private static final String SESSION = "10";
 
     private final ReviewsUseCase reviews;
 
     @GetMapping("/due")
-    DueReviews due(Principal account, @RequestParam(defaultValue = "20") int limit) {
+    DueReviews due(Principal account, @RequestParam(defaultValue = SESSION) int limit) {
         return reviews.due(idOf(account), Math.clamp(limit, 1, MAX_CARDS));
+    }
+
+    @PostMapping("/more")
+    DueReviews more(Principal account, @RequestParam(defaultValue = SESSION) int limit) {
+        return reviews.more(idOf(account), Math.clamp(limit, 1, MAX_CARDS));
+    }
+
+    @GetMapping("/songs")
+    SongsToHear songs(Principal account) {
+        return reviews.songs(idOf(account));
     }
 
     @PostMapping("/{id}/answer")

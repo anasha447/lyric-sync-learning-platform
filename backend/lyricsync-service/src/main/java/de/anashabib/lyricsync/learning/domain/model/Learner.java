@@ -70,6 +70,10 @@ public record Learner(UUID accountId, String displayName, CefrLevel level, Set<L
         return LocalDate.ofInstant(moment, ZoneId.of(timezone));
     }
 
+    public Instant startOfDay(Instant moment) {
+        return dayOf(moment).atStartOfDay(ZoneId.of(timezone)).toInstant();
+    }
+
     private static String checkedName(String name) {
         String stripped = name.strip();
         if (stripped.isEmpty()) {

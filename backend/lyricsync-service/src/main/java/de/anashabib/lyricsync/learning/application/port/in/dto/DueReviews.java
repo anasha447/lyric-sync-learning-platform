@@ -3,14 +3,17 @@ package de.anashabib.lyricsync.learning.application.port.in.dto;
 import java.util.List;
 import java.util.UUID;
 
-/** @param due how many words wait today, also those that aren't in this answer */
-public record DueReviews(int due, List<Card> cards) {
+/**
+ * @param due  how many words wait today, also those that aren't in this answer
+ * @param more whether the played songs have more new words
+ */
+public record DueReviews(int due, boolean more, List<Card> cards) {
 
     /**
      * Both sides of a card.
      *
      * @param plural      for nouns, null if unknown; like the tenses of a verb
-     * @param saved       false if we picked the word from a finished song
+     * @param saved       false if we picked the word from a played song
      * @param daysIfKnown when it comes back after "I know it"; null if it is learned then
      */
     public record Card(UUID id, String lemma, String partOfSpeech, String gender, List<String> meanings, String plural,

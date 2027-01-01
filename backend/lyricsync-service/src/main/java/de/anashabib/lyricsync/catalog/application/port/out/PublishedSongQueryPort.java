@@ -7,6 +7,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +18,9 @@ import java.util.UUID;
 public interface PublishedSongQueryPort {
     /** @param scores the numbers to sort by, the highest first; empty for an order that needs none */
     SongPage<SongSummary> findPublished(LibraryFilter filter, Map<UUID, Long> scores, int page, int size);
+
+    /** The first song of that list that isn't one of these. */
+    Optional<UUID> findFirst(LibraryFilter filter, Map<UUID, Long> scores, Set<UUID> without);
 
     Optional<PublishedSong> findPublishedBySlug(Slug slug);
 }

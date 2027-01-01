@@ -29,7 +29,7 @@ import java.util.UUID;
 class LearnerService implements LearnerUseCase {
 
     private static final int MAX_GUEST_COMPLETIONS = 1000;
-    private static final int GUEST_SONGS_TO_REVIEW = 10; // more would bury a new learner in cards
+    private static final int GUEST_SONGS_TO_REVIEW = 10; // five words a day, so more would never be seen
 
     private final LearnerStore learners;
     private final ActivityStore activity;
@@ -72,8 +72,8 @@ class LearnerService implements LearnerUseCase {
         learners.save(merged);
         var published = songs.among(completedSongs);
         learners.addCompletions(accountId, published, now).forEach(song -> events.publishEvent(new SongCompleted(accountId, song)));
-        published.stream().limit(GUEST_SONGS_TO_REVIEW).forEach(song -> reviewCards.finished(merged, song, now));
-        takeOverStarted(accountId, startedSongs, now);
+        published.stream().limit(GUEST_SONGS_TO_REVIEW).forEach(song -> reviewCards.played(merged, song, now));
+        takeOverStarted(merged, startedSongs, now);
         return merged;
     }
 
@@ -89,19 +89,20 @@ class LearnerService implements LearnerUseCase {
         }
         Learner learner = learners.getToChange(accountId);
         activity.addSongDay(accountId, learner.dayOf(now)); // every time, also for a song they know already
-        reviewCards.finished(learner, songId, now);
+        reviewCards.played(learner, songId, now);
         started.completed(accountId, songId);
         return true;
     }
 
     /** The browser can send anything: only real songs, a place inside the song, and no time in the future. */
-    private void takeOverStarted(UUID accountId, Collection<StartedSong> fromGuest, Instant now) {
+    private void takeOverStarted(Learner learner, Collection<StartedSong> fromGuest, Instant now) {
         List<StartedSong> newest = fromGuest.stream().sorted(Comparator.comparing(StartedSong::playedAt).reversed())
                 .limit(ContinueListeningService.MOST).toList();
         Map<UUID, PublishedSongs.Card> cards = songs.cardsOf(newest.stream().map(StartedSong::songId).distinct().toList());
-        started.addMissing(accountId, newest.stream().filter(song -> cards.containsKey(song.songId()))
+        cards.keySet().forEach(song -> reviewCards.played(learner, song, now));
+        started.addMissing(learner.accountId(), newest.stream().filter(song -> cards.containsKey(song.songId()))
                 .map(song -> new StartedSong(song.songId(), Math.clamp(song.positionMs(), 0, cards.get(song.songId()).durationMs()),
                         song.playedAt().isAfter(now) ? now : song.playedAt())).toList());
-        started.keepNewest(accountId, ContinueListeningService.MOST);
+        started.keepNewest(learner.accountId(), ContinueListeningService.MOST);
     }
 }

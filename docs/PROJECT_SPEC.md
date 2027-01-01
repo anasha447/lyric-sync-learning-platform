@@ -45,7 +45,7 @@ English (UI and translations) → German. The data model leaves room for more pa
 | F4 | **Loop line + slow speed** | Loop the current line; speeds 1× / 0.85× / 0.75× with pitch preserved. |
 | F5 | **Separable verbs** | In "Ich **rufe** dich **an**", either part highlights its *partner token* and shows **anrufen**. |
 | F6 | **Save word** | Saves the *dictionary entry* with a *sighting* (the line it was heard in). Saving the same word from another song adds a sighting. |
-| F7 | **Review with song audio** | Cards with the German word and its line; a click turns them. "I know it" or "Not yet" decides when a word comes back (section 5.3). Words come from what the learner saved, or from the songs they finished. |
+| F7 | **Review with song audio** | Cards with the German word and its line; a click turns them. "I know it" or "Not yet" decides when a word comes back (section 5.3). Words come from what the learner saved, and from the songs they played. |
 | F8 | **Line translation on request** | Per line, or for the whole song. |
 | F9 | **Levels and onboarding** | Library tabs A1–B2. A four-step *onboarding* on the first visit asks for a *display name* (optional), the level, *learning reasons* and daily minutes. |
 | F10 | **Admin ingestion + review** | Upload audio + `.lrc`, preview the sync, the pipeline analyses the song, the admin fixes *unmatched* tokens and edits translations, then publishes. |
@@ -90,7 +90,8 @@ Library → song card → Song page
        ├─ "Replay line"     → plays the current line once
        └─ close             → audio resumes (unless "stay paused" is on)
   → Loop line / change speed / toggle translation
-  → Song ends → completion recorded → "5 words from this song are ready. Review now?"
+  → After 10 seconds of playing the song counts for the review
+  → Song ends → completion recorded → "Words from this song are ready. Review now?"
 ```
 
 ### 5.3 Review
@@ -101,20 +102,27 @@ Nav badge "12 due" → /review
   → "Not yet" / "I know it" → the card leaves; Undo; "Remove this word"
   → Session summary + today's goal
 ```
-**Which words.** A song the learner finished gives cards once:
+**Which words.** A song gives words once the learner played it for ten seconds; it needn't be finished (ADR-0018).
 
-| Saved from this song | Cards |
-|---|---|
-| 2 words or more | only the saved ones |
-| 1 word | that word and 4 from the song |
-| none | 5 from the song |
-
-- Picked words are nouns, verbs and adjectives, those the song repeats most first. Helping verbs ("sein", "haben") are left out.
-- A saved word has a card at once, also without finishing the song. With the second saved word, picked words of that song that nobody answered disappear.
+- When the review is opened, the app picks up to **five new words a day**, mixed from the songs played last. Playing many songs, or one song many times, brings no more than that. "5 more words" brings five more on request.
+- Every day on which a song is played, it can give up to five words. Words saved from it count first; if the learner saves more, all of them count.
+- Picked words are random nouns, verbs and adjectives with a meaning, from the whole song. Helping verbs ("sein", "haben") are left out.
+- A saved word has a card at once, also without playing the song on.
 - A word is one card, however many songs it comes from. Its lines take turns.
 - A removed word comes back only by saving it again. Words of an unpublished song wait until it is published again.
 
-**When.** "Not yet": tomorrow, and the word starts again. "I know it": after 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. Days follow the learner's timezone. The answer of the same day can be undone.
+**A session** has up to ten cards, five of them new at most: first the words missed last time, then the others that wait, then new ones. A card names only its song ("From Sowieso").
+
+**When.** "Not yet": once more at the end of the session, and tomorrow, and the word starts again. "I know it": the word rests for 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. After its rest
+
+- a **saved** word comes back by itself;
+- a **picked** word waits until its song is played again. The app suggests the song: "Play Sowieso again? 4 words are waiting in it."
+
+Days follow the learner's timezone. The answer of the same day can be undone.
+
+**Exercises** (planned). Review has word cards, *Fill the gap* (section 6.7) and the vocabulary, each with its own page; cards and gaps keep separate progress. Cards can show German or English first. After an exercise the app suggests one song of the learner's level that they haven't finished, the most listened first.
+
+**Guests** (planned) can't save words. Every day they get two word cards and two gaps, each counted on its own ("1 of 2 free today"); the next one opens the sign-up popup. The words come from the songs they played: from one song if they played one, mixed from the last ones if they played more. Who hasn't played a song yet gets them from the most listened song, with a button to listen to it. The browser picks and counts; the server stores nothing.
 
 **Daily goal.** A day is *done* when the learner finished a song (also one they know already) or reviewed three words. The app shows the last seven days, each done or missed. There is no streak, so a missed day costs nothing.
 
@@ -190,7 +198,12 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 - Two verbs with one spelling: a tense they don't share is left out (*bewegen: er bewegte* or *er bewog*). That concerns about 110 of 9,000 verbs.
 - *es* for what only *es* can do (*es regnet*), *sich* where the verb needs it (*er beeilt sich*), and both helpers where both are right (*er hat / ist gefahren*).
 
-**Fill the gap** (LRN-2, after accounts)
+**Fill the gap in Review** (LRN-4, `/review/gaps`)
+- The learner hears a line and types the hidden word. A form of *der/die/das* before a noun is hidden too and typed with it; if only the article is wrong, the page says so.
+- First mistake: the first letter. Second: the answer is shown and must be typed; that counts as "Not yet". *Skip* too. The gap stays until it is solved.
+- Buttons for *ä ö ü ß* stand below the field. Typing is as forgiving as below.
+
+**Fill the gap while listening** (LRN-2, an option on the song page)
 - About every second line misses one word. The learner types it; there are no choices to pick from. The music pauses at the end of the line until they answer or skip. A wrong answer replays the line.
 - Typing is forgiving, because many keyboards have no German letters: capitals don't matter, *ä ö ü* can be typed as *a o u* or *ae oe ue*, and *ß* as *s* or *ss*. The right spelling is always shown afterwards.
 - For learners with an account, a missed word is offered for review.
@@ -268,14 +281,16 @@ POST /api/admin/songs (multipart)
 | `GET /api/favourites?page=` | backend | The learner's favourite songs, newest first, 20 a page, with the same fields as the library's list. A song that is offline is left out until it returns |
 | `GET /api/favourites/ids` | backend | The ids of all favourites, so every heart on the site knows its state |
 | `GET /api/continue-listening` | backend | The songs the learner started but didn't complete, the last played first, each with `positionMs` and the same fields as the library's list |
-| `PUT /api/continue-listening/{songId}` | backend | `{"positionMs": 42000}`: the learner plays this song and is here now, 204. Nothing changes for a completed song or one removed less than 24 hours ago |
+| `PUT /api/continue-listening/{songId}` | backend | `{"positionMs": 42000}`: the learner plays this song and is here now, 204. The player sends it first after ten seconds of playing, which also makes the song count for the review. Nothing changes for a completed song or one removed less than 24 hours ago |
 | `DELETE /api/continue-listening/{songId}` | backend | Removes it, 204. `DELETE …/{songId}/removal` is "Undo" |
 | `PUT`, `DELETE /api/favourites/{songId}` | backend | Adds or removes a song, 204, also the second time. 404 for adding a song outside the library |
 | `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews, favourites. 503 if the identity-service doesn't answer: never half a file |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
 | `GET /api/vocab?page=`, `DELETE /api/vocab/{id}` | backend | The saved words, newest first, 20 a page, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
-| `GET /api/reviews/due?limit=20` | backend | `due` (how many wait today) and `cards`: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it |
+| `GET /api/reviews/due?limit=10` | backend | Picks today's new words first. `due` (how many wait today), `more` (whether the played songs have more words) and `cards`, five new ones at most: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it |
 | `POST`, `DELETE /api/reviews/{id}/answer` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
+| `POST /api/reviews/more` | backend | Five more new words; answers like `due` |
+| `GET /api/reviews/songs` | backend | `again`: the song in which most rested words wait, with `words`, or `null`; `next`: a song to listen to, with `finished`, or `null` |
 | `DELETE /api/reviews/{id}` | backend | The word stops coming back; a saved word stays in the vocabulary |
 | `GET /api/progress` | backend | `levels`: completed and published songs of A1 to B2, and `completedSongs` (ids). Only songs that are published now; never part of the cached song answers |
 | `POST /api/searches` | backend | Guests too: `{ text }`, 1 to 80 characters; counts one search, always 204 |
@@ -518,6 +533,7 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 - `review_log` (card_id, day, known, known_before, due_before, reviewed_at) — one answer per card and day
 - `song_completion` (learner_id, song_id, completed_at, times)
 - `started_song` (learner_id, song_id, position_ms, played_at, removed_at)
+- `played_song` (learner_id, song_id, played_on, played_at, words_left): which songs give words for the review
 - `song_day` (learner_id, day): a day on which the learner finished a song
 
 **statistics** (totals, nothing about a person)
@@ -592,7 +608,8 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), better meanings by themselves (BE-6.6), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5), AI check of the lyrics (BE-6.7) |
 | **Backend 3 · Finding songs** | Search (BE-7.1), categories (BE-7.2), sorting and filters (BE-7.3), continue listening (BE-7.5), what people search for (STAT-3), saved words and favourites in pages (BE-7.4) |
 | **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
-| **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap (LRN-2) |
+| **Backend 4 · Review words** | New rules for words and breaks (BE-5.10), separate progress for cards and gaps (BE-5.11) |
+| **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap in Review (LRN-4) and while listening (LRN-2) |
 | **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
 | **Kubernetes (stretch)** | k3s, Argo CD, CloudNativePG, migration from Compose |
 

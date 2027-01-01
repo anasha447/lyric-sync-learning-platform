@@ -1,8 +1,9 @@
 package de.anashabib.lyricsync.learning.application.usecase;
 
 import de.anashabib.lyricsync.catalog.PublishedLines;
+import de.anashabib.lyricsync.learning.application.port.out.PlayedSongStore;
+import de.anashabib.lyricsync.learning.application.port.out.PlayedSongStore.Source;
 import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore;
-import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore.Taken;
 import de.anashabib.lyricsync.learning.domain.model.HeardWord;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import lombok.RequiredArgsConstructor;
@@ -10,25 +11,28 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 
-/** Which words get a card. Runs in the caller's transaction, with the learner locked. */
+/** Which words get a card (ADR-0018). Runs in the caller's transaction, with the learner locked. */
 @Component
 @RequiredArgsConstructor
 class ReviewCards {
 
+    static final int NEW_A_DAY = 5;
     private static final int WORDS_PER_SONG = 5;
-    private static final int ENOUGH_SAVED = 2;
+    private static final int SONGS_AT_ONCE = 5; // each costs a query
     private static final Set<String> WORTH_LEARNING = Set.of("NOUN", "VERB", "ADJ"); // AUX is "sein", "haben", …
 
     private final ReviewCardStore cards;
+    private final PlayedSongStore played;
     private final PublishedLines lines;
+    private final Random random = new Random();
 
     void saved(Learner learner, UUID entryId, UUID songId, Instant now) {
-        cards.addSaved(learner.accountId(), entryId, learner.dayOf(now), now);
-        if (cards.takenFrom(learner.accountId(), songId).saved() >= ENOUGH_SAVED) {
-            cards.dropUntouched(learner.accountId(), songId);
+        if (cards.addSaved(learner.accountId(), entryId, learner.dayOf(now), now)) {
+            played.gaveWords(learner.accountId(), songId, 1);
         }
     }
 
@@ -36,17 +40,36 @@ class ReviewCards {
         cards.removeEntry(accountId, entryId, now);
     }
 
-    /** Playing the song again brings nothing new. */
-    void finished(Learner learner, UUID songId, Instant now) {
-        Taken taken = cards.takenFrom(learner.accountId(), songId);
-        if (taken.saved() >= ENOUGH_SAVED || taken.all() >= WORDS_PER_SONG) {
-            return;
-        }
-        List<HeardWord> song = lines.wordsOf(songId).stream()
-                .filter(word -> WORTH_LEARNING.contains(word.partOfSpeech()))
-                .map(word -> new HeardWord(word.entryId(), word.lineId()))
-                .toList();
-        List<HeardWord> picked = HeardWord.mostRepeated(song, cards.entries(learner.accountId()), WORDS_PER_SONG - taken.all());
-        cards.addPicked(learner.accountId(), songId, picked, learner.dayOf(now), now);
+    /** From now on the song can give words, and its rested words come back. */
+    void played(Learner learner, UUID songId, Instant now) {
+        played.played(learner.accountId(), songId, learner.dayOf(now), WORDS_PER_SONG, now);
+    }
+
+    /** How many of today's new words are still missing. */
+    int missingToday(Learner learner, Instant now) {
+        return Math.max(0, NEW_A_DAY - cards.pickedSince(learner.accountId(), learner.startOfDay(now)));
+    }
+
+    boolean hasMore(UUID accountId) {
+        return !played.sources(accountId, 1).isEmpty();
+    }
+
+    void pick(Learner learner, int count, Instant now) {
+        UUID accountId = learner.accountId();
+        Set<UUID> known = cards.entries(accountId);
+        List<HeardWord.Song> songs = played.sources(accountId, SONGS_AT_ONCE).stream().map(source -> wordsOf(source, known)).toList();
+        HeardWord.mixed(songs, known, count, random).forEach((songId, words) -> {
+            cards.addPicked(accountId, songId, words, learner.dayOf(now), now);
+            played.gaveWords(accountId, songId, words.size());
+        });
+        Set<UUID> knownNow = cards.entries(accountId);
+        songs.stream().filter(song -> song.words().stream().allMatch(word -> knownNow.contains(word.entryId())))
+                .forEach(song -> played.isUsedUp(accountId, song.id()));
+    }
+
+    private HeardWord.Song wordsOf(Source source, Set<UUID> known) {
+        return new HeardWord.Song(source.songId(), source.wordsLeft(), lines.wordsOf(source.songId()).stream()
+                .filter(word -> WORTH_LEARNING.contains(word.partOfSpeech()) && !known.contains(word.entryId()))
+                .map(word -> new HeardWord(word.entryId(), word.lineId())).toList());
     }
 }
