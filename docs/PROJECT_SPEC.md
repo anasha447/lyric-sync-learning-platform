@@ -122,7 +122,7 @@ Days follow the learner's timezone. The answer of the same day can be undone.
 
 **Exercises** (planned). Review has word cards, *Fill the gap* (section 6.7) and the vocabulary, each with its own page; cards and gaps keep separate progress. Cards can show German or English first. After an exercise the app suggests one song of the learner's level that they haven't finished, the most listened first.
 
-**Guests** (planned) can't save words. They get two words a day, cards and gaps together ("1 of 2 free today"), from the songs they played; the browser counts. Who hasn't played a song yet sees two words of the most listened song and a button to listen to it.
+**Guests** (planned) can't save words. Every day they get two word cards and two gaps, each counted on its own ("1 of 2 free today"); the next one opens the sign-up popup. The words come from the songs they played: from one song if they played one, mixed from the last ones if they played more. Who hasn't played a song yet gets them from the most listened song, with a button to listen to it. The browser picks and counts; the server stores nothing.
 
 **Daily goal.** A day is *done* when the learner finished a song (also one they know already) or reviewed three words. The app shows the last seven days, each done or missed. There is no streak, so a missed day costs nothing.
 
