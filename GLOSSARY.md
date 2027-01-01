@@ -171,7 +171,7 @@ _Avoid_: Vocab item, card, flashcard
 One line of a song a saved word was saved from. A saved word collects sightings, one per line.
 
 **Review**:
-One answer to a review card: "I know it" or "Not yet".
+One answer to a review card: "Easy" or "Hard".
 _Avoid_: Quiz, grade
 
 **Review card**:
