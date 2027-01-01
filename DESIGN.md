@@ -61,22 +61,22 @@ typography:
     fontWeight: 500
     lineHeight: 1.4
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.5
   reading:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
   translation:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.3
@@ -196,6 +196,16 @@ The system has two modes:
 
 A quiet violet night, with warm amber for sound and teal for meaning. Violet and amber are the colours of the Deutify logo.
 
+### Logo
+A D with headphones and an amber wave. D and headphones share **one light from the top left**, across the whole logo. The shape and the direction of the light never change; the colours follow the background:
+
+| | Violet, from top left to bottom right | Wave | Weakest contrast |
+|---|---|---|---|
+| **On dark** | `#EBDDFF` → `#B98AF0` → `#9A55E8` | `#F59E0B` | 4.5:1 |
+| **On light** (emails, print, the later light theme) | `#A566EC` → `#8A37D2` → `#5B1E9E` | `#D97706` | 3.0:1 |
+
+The violets that aren't in the palette are for the logo only. Files: `web/public/brand/`, as SVG, with WebP copies where SVG isn't possible. The D alone is for places under 32 px, such as the browser tab.
+
 In CSS each colour is a variable named by its job (`--color-page`, `--color-frame`, `--color-card`, `--color-sound`, …; Tailwind makes `bg-page` and the like from them). A theme changes the variables, nothing else. Components use only these names, never a colour's look ("plum") and never a raw value.
 
 ### Primary
@@ -237,10 +247,10 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 ## Typography
 
 **Display Font:** Plus Jakarta Sans (fallback: system-ui, sans-serif)
-**Body Font:** Inter (fallback: system-ui, sans-serif)
+**Body Font:** Figtree (fallback: system-ui, sans-serif)
 **Mono Font:** JetBrains Mono (fallback: ui-monospace, monospace)
 
-**Character:** Plus Jakarta Sans is geometric with warm round shapes: confident for headings and big enough to sing along to. Inter carries everything you read quickly: translations, navigation, forms. JetBrains Mono keeps every number in its place.
+**Character:** Plus Jakarta Sans is geometric with warm round shapes: confident for headings and big enough to sing along to. Figtree carries everything you read quickly: translations, navigation, forms. It is round and friendly like the headings, so small texts keep our warm voice. JetBrains Mono keeps every number in its place.
 
 All three are **self-hosted** (`@fontsource-variable`), never loaded from Google's servers: a German court ruled that this leaks visitors' IP addresses (GDPR). `font-display: swap`, with only the weights listed below loaded. All three support German characters (ä, ö, ü, ß, ẞ).
 
@@ -251,11 +261,11 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 - **Title** (600, 15 px): song card titles, card headings, option cards.
 - **Lyric Active** (600, 25 px; phone 21 px): the line being sung.
 - **Lyric** (500, 18 px; phone 16 px): every other lyric line, in `ink-muted`.
-- **Body** (Inter 400, 14 px): everything in the app that isn't one of the others.
-- **Reading** (Inter 400, 16 px): long texts (Privacy, Impressum), at most 65ch per line, and **text fields on touch devices**: iPhones zoom into a field with smaller text.
-- **Translation** (Inter 400, 14 px): under each lyric line, in `teal-light`.
+- **Body** (Figtree 400, 14 px): everything in the app that isn't one of the others.
+- **Reading** (Figtree 400, 16 px): long texts (Privacy, Impressum), at most 65ch per line, and **text fields on touch devices**: iPhones zoom into a field with smaller text.
+- **Translation** (Figtree 400, 14 px): under each lyric line, in `teal-light`.
 - **Long lines:** a lyric too wide for its row is set smaller until it fits, but never below 15 px. If it still doesn't fit, it goes back to its normal size and takes two even rows. Its place is kept from the start, so nothing moves when it is sung. A PC has room for almost every line on one row; on phones two rows are normal. Translations never shrink; they wrap.
-- **Label** (Inter 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
+- **Label** (Figtree 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
 - **Mono** (JetBrains Mono 500, 0.8125rem, `font-variant-numeric: tabular-nums`): times (`1:24 / 3:05`), counters, review counts.
 
 ### Named Rules

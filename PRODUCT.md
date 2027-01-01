@@ -46,7 +46,7 @@ The review replays the learner's own moment: the same song, the same line, the s
 
 ## Brand Commitments
 - Name: **Deutify**, with a capital D. The code, the repository and the servers keep the first name, lyricsync (ADR-0017); a learner never sees it.
-- Logo: violet and amber (the file is still to come). Until then the name stands as text.
+- Logo: a D with headphones and an amber wave, in violet lit from the top left (DESIGN.md → Logo). One version for dark backgrounds, one for light ones.
 - **Persona:** a friend who shows you a song you end up playing on repeat, and explains what the lyrics mean along the way.
 - **Voice:** warm, calm, short and encouraging; speaks to the learner as "you".
   - Clear names for finding things (**Review**, **Vocabulary**, "Save to review", "Replay line"); warm words in sentences. On Home, due review cards are *"5 moments are waiting for you"*.
