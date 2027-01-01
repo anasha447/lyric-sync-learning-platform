@@ -4,7 +4,9 @@ import de.anashabib.lyricsync.catalog.application.usecase.LibraryCopies;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 /** What the public addresses have in common: the same answer for every visitor, so caches may share it. */
@@ -39,6 +41,14 @@ final class SharedAnswer {
 
     static String tagOf(Object body) {
         return Integer.toHexString(body.hashCode());
+    }
+
+    static ErrorResponseException notFound(String detail) {
+        var notFound = new ErrorResponseException(HttpStatus.NOT_FOUND,
+                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, detail), null);
+        // without this, Cloudflare keeps a 404 for minutes, also after the song is published
+        notFound.getHeaders().setCacheControl(CacheControl.noStore());
+        return notFound;
     }
 
     static void checkPage(int page) {

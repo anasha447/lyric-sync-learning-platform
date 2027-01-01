@@ -6,11 +6,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,28 +42,11 @@ public class SongController {
     // without a new version of the song
     @GetMapping("/{slug}")
     public ResponseEntity<PublicSongResponse> get(@PathVariable String slug) {
-        return browse.findPublished(parseSlug(slug))
+        return Slug.parse(slug).flatMap(browse::findPublished)
                 .map(published -> {
                     PublicSongResponse body = PublicSongResponse.from(published, mediaBaseUrl);
                     return SharedAnswer.of("v" + published.song().version() + "-" + tagOf(body), body);
                 })
-                .orElseThrow(() -> notFound(slug));
-    }
-
-    // a value that can't be a slug can't be a song either: 404, not a validation error
-    private static Slug parseSlug(String slug) {
-        try {
-            return new Slug(slug);
-        } catch (IllegalArgumentException e) {
-            throw notFound(slug);
-        }
-    }
-
-    private static ErrorResponseException notFound(String slug) {
-        var notFound = new ErrorResponseException(HttpStatus.NOT_FOUND,
-                ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No published song '" + slug + "'"), null);
-        // without this, Cloudflare keeps a 404 for minutes, also after the song is published
-        notFound.getHeaders().setCacheControl(CacheControl.noStore());
-        return notFound;
+                .orElseThrow(() -> SharedAnswer.notFound("No published song '" + slug + "'"));
     }
 }

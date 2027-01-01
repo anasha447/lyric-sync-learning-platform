@@ -10,10 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Reads every published song for each search, without an index: a few hundred short titles take a few
@@ -50,7 +47,7 @@ class SongSearchAdapter implements SongSearchPort {
                 LIMIT :size OFFSET :skip
                 """)
                 .param("size", size).param("skip", (long) page * size)
-                .query(SongSearchAdapter::song).list();
+                .query(SongSummaryRows::read).list();
         long total = asking(search, "SELECT count(*) " + MATCHING).query(Long.class).single();
         return new SongPage<>(songs, page, size, total);
     }
@@ -63,7 +60,7 @@ class SongSearchAdapter implements SongSearchPort {
                 ) scored WHERE score >= :similar ORDER BY score DESC, title, slug LIMIT :limit
                 """)
                 .param("text", text).param("similar", SIMILAR).param("limit", limit)
-                .query(SongSearchAdapter::song).list();
+                .query(SongSummaryRows::read).list();
     }
 
     private JdbcClient.StatementSpec asking(SongSearch search, String sql) {
@@ -71,11 +68,5 @@ class SongSearchAdapter implements SongSearchPort {
                 .param("text", search.text())
                 .param("levels", search.levels().stream().map(CefrLevel::name).toArray(String[]::new))
                 .param("words", search.words().toArray(String[]::new));
-    }
-
-    private static SongSummary song(ResultSet row, int number) throws SQLException {
-        return new SongSummary(row.getObject("id", UUID.class), row.getString("slug"), row.getString("title"),
-                row.getString("artist"), CefrLevel.fromCode(row.getString("cefr_level")), row.getInt("duration_ms"),
-                row.getString("cover_key"));
     }
 }

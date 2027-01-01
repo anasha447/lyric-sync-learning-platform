@@ -18,7 +18,7 @@ import java.util.UUID;
  * @param coverUrl null when the song uses generated artwork
  */
 public record PublicSongResponse(UUID id, String slug, String title, String artist, String level, int durationMs,
-                                 String audioUrl, String coverUrl, List<Line> lines) {
+                                 String audioUrl, String coverUrl, List<CategoryResponse> categories, List<Line> lines) {
 
     public record Line(int index, String text, int startMs, int endMs, boolean instrumental, String translation,
                        List<Word> tokens, List<Case> cases) {
@@ -58,6 +58,7 @@ public record PublicSongResponse(UUID id, String slug, String title, String arti
         return new PublicSongResponse(song.id(), song.slug().value(), song.title(), published.artistName(),
                 song.cefrLevel().name(), song.durationMs(), mediaBaseUrl + "/" + song.audioKey().value(),
                 song.cover() == null ? null : mediaBaseUrl + "/" + song.cover().key().value(),
+                published.categories().stream().map(CategoryResponse::from).toList(),
                 song.lines().stream().map(line -> Line.from(line, published.tokensOf(line.lineIndex()), published.casesOf(line.lineIndex()))).toList());
     }
 }

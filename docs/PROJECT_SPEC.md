@@ -258,7 +258,11 @@ POST /api/admin/songs (multipart)
 | `GET /api/auth/accounts?email=&page=`, `/totals`, `/{id}` | identity | ADMIN; the accounts, newest first, 20 a page, with whether the email is confirmed and `signsInWith`. The backend asks with the admin's own token. The role is read from the database, so a former admin is out at once |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
 | `GET /api/search?q=&level=&page=` | backend | Published songs by title, artist and level, 20 a page; `similar` when nothing was found (section 7.12); cacheable |
-| `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
+| `GET /api/categories` | backend | Categories with at least three published songs: `slug`, `name`, `songs` (how many); cacheable |
+| `GET /api/categories/{slug}?page=` | backend | One category with a page of its songs, the newest first; also with a single song |
+| `GET`, `POST /api/admin/categories`, `PUT`, `DELETE /api/admin/categories/{id}` | backend | Every category with its numbers; create, rename, delete. 409 when the name is taken |
+| `GET`, `PUT /api/admin/songs/{id}/categories` | backend | The categories of a song; `PUT` with `categoryIds` replaces them, three at most |
+| `GET /api/songs/{slug}` | backend | Song + `categories` (`slug`, `name`) + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/favourites` | backend | The learner's favourite songs, newest first, with the same fields as the library's list. A song that is offline is left out until it returns |
@@ -435,7 +439,7 @@ Built (BE-6.8); the page is FE-6.8. The admin sees who learns here: a list, and 
 - The number of times is in the learner's own export and is deleted with the account.
 
 ### 7.12 Finding songs
-Search is built (BE-7.1). The rest is planned; the pages come with Home, Library and the admin panel.
+Search (BE-7.1) and categories (BE-7.2) are built. The rest is planned; the pages come with Home, Library and the admin panel.
 
 **Search** (`GET /api/search?q=`)
 - Finds published songs by title, artist and level, also together: "A2 sommer". A level typed into the text wins over the chosen one.
@@ -448,19 +452,20 @@ Search is built (BE-7.1). The rest is planned; the pages come with Home, Library
 - For example "Before sleep" or "On the way". The admin creates and renames them, and gives a song up to three.
 - Home, Library and search list a category only from three published songs on.
 - A song's own page always shows its categories, and a click opens one even with a single song.
+- The address of a category stays when its name changes, so links keep working. Deleting a category keeps its songs.
 
 **Sorting and filters** (BE-7.3), for the library and for the rows on Home
 - Sort by Latest (the default), Most listened (the last 30 days), Most favourited or Shortest first. The admin's song list can also be sorted by title; learners don't get that.
-- Filter by level, by category and, for signed-in learners, by "not finished yet". Filters and sorting can be combined.
+- Filter by level, by category and, for signed-in learners, by "Not completed". Filters and sorting can be combined.
 - Home has no filter menu. It shows rows such as "New songs" and "Short songs"; "See all" opens the library with that choice.
 - Most listened stays hidden until the player reports listens (FE-6.6), and Most favourited until there are enough favourites.
 - A song that was offline doesn't become new again: the day it was first published is kept.
-- "Not finished yet" is personal, so it isn't part of the shared, cached answers.
+- "Not completed" is personal, so it isn't part of the shared, cached answers.
 
 **Continue listening** (BE-7.5), the first thing on Home
 - Songs a person started but didn't finish, the last played first. Each goes on where they stopped. A finished song leaves the list.
 - Everybody has their own list: a learner's is stored with the account and is the same on every device, a guest's stays in the browser and moves to the account at sign-up.
-- A song can be removed, with "Undo" for a few seconds. It never comes back to the list, also when it is played again. Library and search still have it.
+- A song can be removed, with "Undo" for a few seconds. It comes back only when the person plays it again 24 hours later or more. Library and search always have it.
 - This stores songs that were stopped halfway for a person, which we didn't do before. The admin doesn't see them. They are in the export and are deleted with the account.
 
 **What people search for** (STAT-3)
@@ -477,6 +482,8 @@ Search is built (BE-7.1). The rest is planned; the pages come with Home, Library
 - `language` (code, name)
 - `artist` (id, name — unique, case-insensitive)
 - `song` (id, slug — unique, title, artist_id, language_code, cefr_level, duration_ms, status, version — bumped on every update, failure_reason — only when FAILED, license_type, license_note, audio_key (`audio/<sha256>.mp3`), cover_key (`cover/<sha256>.<ext>`, optional), cover_note (optional), sync_granularity, created_at, published_at — only when PUBLISHED)
+- `category` (id, slug — unique, stays when the name changes, name — unique, case-insensitive, created_at)
+- `song_category` (song_id, category_id)
 - `song_line` (id, song_id, line_index, raw_text, start_ms, end_ms > start_ms, is_instrumental, contextual_translation, cultural_note)
 - Every rule the domain enforces is also a database constraint, so a bug or a manual SQL fix can't store a song the code would refuse.
 - `token` (id, line_id, token_index, surface, lemma, part_of_speech, morph (jsonb; holds this occurrence's gender), char_start, char_end, separable_lemma, partner_token_id, dictionary_entry_id, match_status)

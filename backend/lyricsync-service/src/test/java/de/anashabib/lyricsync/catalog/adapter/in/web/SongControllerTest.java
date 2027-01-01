@@ -9,6 +9,7 @@ import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongSummary;
 import de.anashabib.lyricsync.catalog.domain.model.KeyForms;
 import de.anashabib.lyricsync.catalog.domain.model.Slug;
+import de.anashabib.lyricsync.catalog.domain.model.Category;
 import de.anashabib.lyricsync.catalog.domain.model.Song;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
 import de.anashabib.lyricsync.catalog.domain.model.Token;
@@ -125,6 +126,7 @@ class SongControllerTest {
                 {
                   "id": "%s", "slug": "haenschen-klein", "title": "Hänschen klein", "artist": "Traditional", "level": "A1",
                   "durationMs": 60000, "audioUrl": "https://media.example.org/audio/haenschen-klein.mp3", "coverUrl": null,
+                  "categories": [{"slug": "before-sleep", "name": "Before sleep"}],
                   "lines": [
                     {"index": 0, "text": "Erste Zeile", "startMs": 1000, "endMs": 5000, "instrumental": false,
                      "translation": null, "tokens": [
@@ -152,7 +154,8 @@ class SongControllerTest {
                         new KeyForms("die Seen", null, null, null)),
                 new PublishedToken(new UUID(0, 2), new UUID(0, 3), rufe, "VERB", List.of("to call"),
                         new KeyForms(null, "er ruft an", "er rief an", "er hat angerufen")))),
-                Map.of(0, List.of(new PublishedCase(0, 3, GrammarCase.AKKUSATIV, "why"))));
+                Map.of(0, List.of(new PublishedCase(0, 3, GrammarCase.AKKUSATIV, "why"))),
+                List.of(new Category(new UUID(0, 7), new Slug("before-sleep"), "Before sleep")));
     }
 
     private String etag() throws Exception {

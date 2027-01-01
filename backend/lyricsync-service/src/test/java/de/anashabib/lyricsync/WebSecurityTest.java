@@ -5,11 +5,13 @@ import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckLyricsUseCase;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
+import de.anashabib.lyricsync.catalog.application.port.in.BrowseCategoriesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.BrowseSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckCasesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckWordsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.EditSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.IngestSongUseCase;
+import de.anashabib.lyricsync.catalog.application.port.in.ManageCategoriesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.ManageSongUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.SearchSongsUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.dto.SongPage;
@@ -76,6 +78,8 @@ class WebSecurityTest {
     @Autowired MockMvc mockMvc;
     @MockitoBean BrowseSongsUseCase browse;
     @MockitoBean SearchSongsUseCase search;
+    @MockitoBean BrowseCategoriesUseCase categories;
+    @MockitoBean ManageCategoriesUseCase manageCategories;
     @MockitoBean IngestSongUseCase ingest;
     @MockitoBean ManageSongUseCase manage;
     @MockitoBean EditSongUseCase edit;
@@ -112,6 +116,10 @@ class WebSecurityTest {
         when(search.search(any(), any(), anyInt())).thenReturn(new SongSearchResult(new SongPage(List.of(), 0, 20, 0), List.of()));
         mockMvc.perform(get("/api/search?q=mond")).andExpect(status().isOk());
         mockMvc.perform(get("/api/search?q=mond").with(with(expired()))).andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/categories")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/categories").with(with(expired()))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/categories/before-sleep").with(with(expired()))).andExpect(status().isNotFound());
     }
 
     @Test
@@ -135,7 +143,7 @@ class WebSecurityTest {
     @ParameterizedTest
     @MethodSource("methods")
     void theAdminAreaIsOnlyForAdmins(HttpMethod method) throws Exception {
-        for (String path : List.of("/api/admin/songs", SONG, SONG + "/publish", "/api/admin/statistics/songs", "/api/admin/statistics/words", "/api/admin/learners",
+        for (String path : List.of("/api/admin/songs", "/api/admin/categories", SONG + "/categories", SONG, SONG + "/publish", "/api/admin/statistics/songs", "/api/admin/statistics/words", "/api/admin/learners",
                 "/api/admin/not/built/yet", "/api/admin")) {
             mockMvc.perform(request(method, path).header("Origin", TestLogin.OUR_SITE))
                     .andExpect(status().isUnauthorized())

@@ -1,5 +1,13 @@
 # Development Log
 
+## 2027-01-01 — BE-7.2: Categories
+
+- The admin creates categories such as "Before sleep" and gives a song up to three
+- A song shows its categories and each opens with any number of songs; lists offer only those with three published songs or more
+- A new name keeps the old address; every change clears the cached library
+
+**Branch:** `feature/BE-7.2-categories`
+
 ## 2027-01-01 — BE-7.1: Search songs by name, artist and level
 
 - `GET /api/search?q=` finds published songs, 20 a page; "A2 sommer" looks for a word at one level
