@@ -19,7 +19,7 @@ test("a first visitor sees what Deutify is, without the app around it", async ({
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Learn German with songs." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Library" })).toHaveCount(0);
-  const play = await page.getByRole("button", { name: "Play", exact: true }).boundingBox();
+  const play = await page.getByRole("button", { name: /^(Play|Pause)$/ }).first().boundingBox();
   // everything down to the play button is there without scrolling
   if (testInfo.project.name === "desktop") expect(play!.y + play!.height).toBeLessThan(900);
 
@@ -38,18 +38,42 @@ test("four songs of the library, from different categories first", async ({ page
   await expect(page).toHaveURL(/\/songs\/die-gedanken$/);
 });
 
-test("the example plays and stops", async ({ page }) => {
+test("the example runs in a loop: the active line keeps its place, the wave stands still", async ({ page }) => {
   await mockSongs(page);
   await page.goto("/");
-  await expect(page.getByText("and the city grows quiet")).toBeVisible();
-  const wave = page.locator("svg path.stroke-sound");
-  await expect(wave).toHaveAttribute("d", /^M/); // drawn by the browser: the page is ready for a click
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.getByText("I hear your song")).toBeVisible();
+  const active = page.locator("[data-active]");
+  const amber = page.locator("[data-played]");
+  const clip = () => amber.evaluate((element) => (element as HTMLElement).style.clipPath);
+  await expect(active).toContainText("Der Abend ist still");
+  const place = (await active.boundingBox())!.y;
+  const line = await amber.locator("path").first().getAttribute("d");
+
+  await expect(active).toContainText("and the city grows quiet");
+  await expect.poll(async () => Math.round((await active.boundingBox())!.y)).toBe(Math.round(place));
+  expect(await amber.locator("path").first().getAttribute("d")).toBe(line);
+
   await page.getByRole("button", { name: "Pause", exact: true }).click();
-  const still = await wave.getAttribute("d");
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  const still = await clip();
   await page.waitForTimeout(300);
-  expect(await wave.getAttribute("d")).toBe(still);
+  expect(await clip()).toBe(still);
+});
+
+test("with less motion nothing moves until somebody starts it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockSongs(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+});
+
+test("a visitor signs up from the top; the buttons of the examples do nothing", async ({ page }) => {
+  await mockSongs(page);
+  await page.goto("/");
+  for (const name of ["Save word", "Play this line", "Hard", "Easy"]) await page.getByRole("button", { name, exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });
 
 test("without the library the page still works", async ({ page }) => {

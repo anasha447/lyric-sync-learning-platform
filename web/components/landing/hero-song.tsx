@@ -1,84 +1,105 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { PlayButton } from "@/components/player/controls/play-button";
-import { EXAMPLE, exampleLine } from "@/lib/landing/example";
-import { heroWavePath } from "@/lib/landing/hero-wave";
+import { EXAMPLE, exampleLines } from "@/lib/landing/example";
+import { heroWavePath, PHONE_WAVE, WIDE_WAVE } from "@/lib/landing/hero-wave";
+import { duration, ease } from "@/lib/motion";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
 
-/** How fast the wave flows, in radians a second. */
-const FLOW = 3;
+const glide = { duration: duration.slow, ease: ease.out };
 
-/** The example song: its lines light up one after another over the large wave. */
+/**
+ * The example song. It runs in a loop from the start: the amber moves over the wave, which stands
+ * still, and the lines move through the active one. The button stops it (WCAG 2.2.2).
+ */
 export function HeroSong() {
-  const reduceMotion = useReducedMotion() ?? false;
-  const [playing, setPlaying] = useState(false);
-  const [line, setLine] = useState(exampleLine(EXAMPLE.startAt));
-  const wave = useRef<SVGSVGElement>(null);
-  const played = useRef<SVGPathElement>(null);
-  const rest = useRef<SVGPathElement>(null);
-  // outlives the effect, so a pause keeps the place
-  const now = useRef<{ at: number; phase: number }>({ at: EXAMPLE.startAt, phase: 0 });
+  // not useReducedMotion: the server renders this page too, and must agree with the first render here
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const [stopped, setStopped] = useState<boolean>();
+  const playing = !(stopped ?? reduceMotion); // who wants less motion starts it themself
+  const [lines, setLines] = useState(() => exampleLines(0));
+  const seconds = useMediaQuery("(min-width: 768px)") ? EXAMPLE.seconds.wide : EXAMPLE.seconds.phone;
+  const wave = useRef<HTMLDivElement>(null);
+  const played = useRef<HTMLDivElement>(null);
+  const rounds = useRef(0); // outlives the effect, so it goes on where it stopped
+  const moving = useInView(wave) && playing;
 
   useEffect(() => {
-    const svg = wave.current;
-    if (!svg) return;
-    const draw = () => {
-      const width = svg.clientWidth;
-      const { at, phase } = now.current;
-      played.current?.setAttribute("d", heroWavePath(0, width * at, width, phase));
-      rest.current?.setAttribute("d", heroWavePath(width * at, width, width, phase));
-    };
-    const observer = new ResizeObserver(draw);
-    observer.observe(svg);
-    let frame = 0;
+    if (!moving) return;
     let last = performance.now();
     const tick = (time: number) => {
-      const seconds = Math.min(time - last, 100) / 1000; // a hidden tab doesn't jump ahead
+      rounds.current += Math.min(time - last, 100) / 1000 / seconds; // a hidden tab doesn't jump ahead
       last = time;
-      const at = now.current.at + seconds / EXAMPLE.seconds;
-      const over = at >= 1;
-      now.current = { at: over ? EXAMPLE.startAt : at, phase: reduceMotion ? 0 : now.current.phase + seconds * FLOW };
-      setLine(exampleLine(now.current.at));
-      draw();
-      if (over) setPlaying(false);
-      else frame = requestAnimationFrame(tick);
+      if (played.current) played.current.style.clipPath = `inset(0 ${100 - (rounds.current % 1) * 100}% 0 0)`;
+      const next = exampleLines(rounds.current);
+      setLines((shown) => (shown[0].key === next[0].key ? shown : next));
+      frame = requestAnimationFrame(tick);
     };
-    if (playing) frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [playing, reduceMotion]);
+    let frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [moving, seconds]);
 
   return (
     <>
-      <div className="flex flex-col items-center gap-2.5 pt-4 md:gap-3 md:pt-6.5">
-        {EXAMPLE.lines.map(({ text: [before, noun, after], colour, translation }, i) => {
-          const active = i === line;
-          return (
-            <div key={translation} data-active={active || undefined} className="flex flex-col gap-1">
-              <p lang="de" className={cn("font-display", active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted")}>
+      <div className="relative flex flex-col items-center gap-2.5 pt-4 md:gap-3 md:pt-6.5">
+        <AnimatePresence mode="popLayout" initial={false}>
+          {lines.map(({ key, active, line: { text: [before, noun, after], colour, translation } }) => (
+            <motion.div
+              key={key}
+              layout={reduceMotion ? false : "position"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={glide}
+              data-active={active || undefined}
+              className="flex flex-col gap-1"
+            >
+              <p
+                lang="de"
+                className={cn("font-display transition-colors duration-(--duration-slow)", active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted")}
+              >
                 {before}
                 <span className={active ? colour : undefined}>{noun}</span>
                 {after}
               </p>
-              {active && <p className="text-translation text-teal-light">{translation}</p>}
-            </div>
-          );
-        })}
+              {active && (
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={glide} className="text-translation text-teal-light">
+                  {translation}
+                </motion.p>
+              )}
+            </motion.div>
+          ))}
+        </AnimatePresence>
       </div>
-      <svg ref={wave} aria-hidden className="mt-1.5 block h-16 w-full md:h-21">
-        <path ref={rest} fill="none" strokeWidth={3} strokeLinejoin="round" className="stroke-ink/20" />
-        <path ref={played} fill="none" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" className="stroke-sound" />
-      </svg>
+      <div ref={wave} aria-hidden className="relative mt-1.5 h-16 w-full md:h-21">
+        <Wave className="stroke-ink/20" />
+        <div ref={played} data-played className="absolute inset-0" style={{ clipPath: "inset(0 100% 0 0)" }}>
+          <Wave className="stroke-sound" />
+        </div>
+      </div>
       <div className="-mt-0.5 flex flex-col items-center gap-3 [--size-play:56px] [&_svg]:size-6.5">
-        <PlayButton playing={playing} onToggle={() => setPlaying(!playing)} />
+        <PlayButton playing={playing} onToggle={() => setStopped(playing)} />
         <p lang="de" className="text-label text-ink-muted">
           {EXAMPLE.title}
         </p>
       </div>
     </>
   );
+}
+
+/** Drawn for two widths and stretched between them, so it is there before any script runs. */
+function Wave({ className }: { className: string }) {
+  return [PHONE_WAVE, WIDE_WAVE].map((wave) => (
+    <svg
+      key={wave.width}
+      viewBox={`0 0 ${wave.width} ${wave.height}`}
+      preserveAspectRatio="none"
+      className={cn("absolute inset-0 size-full", wave === PHONE_WAVE ? "md:hidden" : "max-md:hidden")}
+    >
+      <path d={heroWavePath(wave)} fill="none" strokeWidth={3} strokeLinejoin="round" vectorEffect="non-scaling-stroke" className={className} />
+    </svg>
+  ));
 }

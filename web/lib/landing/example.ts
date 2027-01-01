@@ -10,10 +10,18 @@ export const EXAMPLE = {
     { text: ["Ich höre dein ", "Lied", ""], colour: "text-gender-das", translation: "I hear your song" },
     { text: ["auf dem ", "Weg", " nach Hause"], colour: "text-gender-der", translation: "on the way home" },
   ],
-  seconds: 16,
-  /** Where it waits: in the second line, so the wave shows a played part and a rest. */
-  startAt: 0.42,
+  /** One round through the lines. Calmer on a phone, where the wave is short. */
+  seconds: { wide: 16, phone: 26 },
 } as const;
 
-/** The line at this part (0 to 1) of the example. */
-export const exampleLine = (at: number) => Math.min(EXAMPLE.lines.length - 1, Math.floor(at * EXAMPLE.lines.length));
+const COUNT = EXAMPLE.lines.length;
+
+/**
+ * What stands on the screen after `rounds` rounds (2.5: in the middle of the third): one line above
+ * the active one and two below. The active line keeps its place; the lines move through it, for ever.
+ * `key` counts on, so a line that comes back at the bottom isn't the one that left at the top.
+ */
+export function exampleLines(rounds: number) {
+  const now = Math.floor(rounds * COUNT);
+  return [-1, 0, 1, 2].map((place) => ({ key: now + place, active: place === 0, line: EXAMPLE.lines[(now + place + COUNT) % COUNT] }));
+}

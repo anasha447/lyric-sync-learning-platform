@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { HeroSong } from "./hero-song";
-import { LandingLogin } from "./landing-login";
+import { LandingAccount } from "./landing-account";
 import { LandingSongs } from "./landing-songs";
 
 const wide = "mx-auto w-full max-w-(--width-landing) px-5 md:px-8";
@@ -21,11 +21,11 @@ export function LandingPage() {
           <Logo className="w-10 md:w-11" />
           Deutify
         </p>
-        <nav aria-label="Main" className="flex gap-7">
+        <nav aria-label="Main" className="flex items-center gap-4 md:gap-7">
           <a href="#songs" className={cn(navLink, "max-md:hidden")}>
             Songs
           </a>
-          <LandingLogin className={navLink} />
+          <LandingAccount linkClass={navLink} />
         </nav>
       </header>
 
@@ -123,40 +123,45 @@ function Section({ id, title, lines, children }: { id?: string; title: string; l
 }
 
 const exampleCard = "w-full rounded-lg border border-hairline bg-card text-left";
-const exampleButton = "inline-flex h-11 items-center justify-center rounded-pill border";
+const press = "cursor-pointer transition duration-(--duration-instant) active:scale-[0.97]";
+const exampleButton = `inline-flex h-11 items-center justify-center rounded-pill border ${press}`;
 
-/* Two pictures of the app, not the app itself: nothing in them can be pressed, and a screen reader hears one sentence. */
+/* Two examples of the app. Their buttons can be pressed, but do nothing: there is nothing to save or to answer yet. */
 
 function WordExample() {
   return (
-    <div role="img" aria-label="Example of a word card: die Stadt, a feminine noun, means city or town." className={cn(exampleCard, "flex max-w-75 flex-col items-start gap-2.5 p-5")}>
-      <p className="font-display text-headline text-gender-die">die Stadt</p>
+    <div role="group" aria-label="Example of a word card" className={cn(exampleCard, "flex max-w-75 flex-col items-start gap-2.5 p-5")}>
+      <p lang="de" className="font-display text-headline text-gender-die">die Stadt</p>
       <p className="text-body text-ink-muted">noun, feminine</p>
       <p className="text-reading text-teal-light">city, town</p>
-      <p className="text-body text-ink-muted">Plural: die Städte</p>
-      <span className={cn(exampleButton, "gap-2 border-teal-light px-4 text-label text-teal-light")}>
-        <Bookmark size={16} strokeWidth={1.75} />
+      <p className="text-body text-ink-muted">
+        Plural: <span lang="de">die Städte</span>
+      </p>
+      <button type="button" className={cn(exampleButton, "gap-2 border-teal-light px-4 text-label text-teal-light hover:bg-teal-light/10")}>
+        <Bookmark size={16} strokeWidth={1.75} aria-hidden />
         Save word
-      </span>
+      </button>
     </div>
   );
 }
 
 function ReviewExample() {
   return (
-    <div role="img" aria-label="Example of a review card: das Lied, with its line, Ich höre dein Lied, and the answers Hard and Easy." className={cn(exampleCard, "flex max-w-85 flex-col gap-4.5 p-6")}>
-      <p className="font-display text-headline text-gender-das">das Lied</p>
-      <p className="flex items-center gap-3.5 font-display text-lyric text-ink">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-sound text-on-sound">
-          <Play size={20} strokeWidth={1.5} fill="currentColor" />
-        </span>
-        Ich höre dein Lied
-      </p>
+    <div role="group" aria-label="Example of a review card" className={cn(exampleCard, "flex max-w-85 flex-col gap-4.5 p-6")}>
+      <p lang="de" className="font-display text-headline text-gender-das">das Lied</p>
+      <div className="flex items-center gap-3.5">
+        <button type="button" aria-label="Play this line" className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-sound text-on-sound", press)}>
+          <Play size={20} strokeWidth={1.5} fill="currentColor" aria-hidden />
+        </button>
+        <p lang="de" className="font-display text-lyric text-ink">
+          Ich höre dein Lied
+        </p>
+      </div>
       <div className="flex gap-2.5">
         {["Hard", "Easy"].map((answer) => (
-          <span key={answer} className={cn(exampleButton, "flex-1 border-hairline-strong font-display text-title text-ink")}>
+          <button key={answer} type="button" className={cn(exampleButton, "flex-1 border-hairline-strong font-display text-title text-ink hover:bg-ink/5")}>
             {answer}
-          </span>
+          </button>
         ))}
       </div>
     </div>
