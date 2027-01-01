@@ -54,6 +54,10 @@ Making a song visible in the library. Needs a level and no unmatched tokens.
 The CEFR difficulty of a song, or the level a learner studies at: A1, A2, B1 or B2.
 _Avoid_: Difficulty, grade
 
+**Category**:
+A group of songs for one situation, such as "Before sleep". An admin decides which songs belong to it.
+_Avoid_: Mood, genre, tag
+
 **License**:
 The legal basis for showing a song: public domain or CC0, CC BY, CC BY-SA, own recording, or written permission.
 
@@ -140,6 +144,10 @@ The small bar on every other page that keeps the loaded song playing and leads b
 **Listen**:
 One time a song was really played: 30 seconds of it, or half of a song shorter than a minute.
 _Avoid_: Play, view, stream
+
+**Continue listening**:
+The songs a person started but didn't finish, without the ones they removed. Everybody has their own.
+_Avoid_: History, recently played
 
 **Full listen**:
 A listen that reached the end of the song. It is counted for the song; a Completion belongs to a learner.
