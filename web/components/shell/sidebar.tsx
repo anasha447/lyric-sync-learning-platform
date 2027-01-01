@@ -1,8 +1,9 @@
 "use client";
 
-import { AudioLines, Pin, PinOff } from "lucide-react";
+import { Pin, PinOff } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { AccountCard } from "./account-card";
 import { isActive, sidebarGroups } from "./nav";
@@ -27,9 +28,9 @@ export function Sidebar() {
       )}
     >
       <div className="flex h-16 shrink-0 items-center">
-        <Link href="/" className="flex h-11 flex-1 items-center rounded-md font-display text-title text-ink">
+        <Link href="/home" className="flex h-11 flex-1 items-center rounded-md font-display text-title text-ink">
           <span className="inline-flex w-(--width-sidebar-collapsed) shrink-0 justify-center">
-            <AudioLines size={22} strokeWidth={1.75} className="text-violet-light" aria-hidden />
+            <Logo className="w-8" />
           </span>
           <span className={cn("-ml-2", whenOpen)}>Deutify</span>
         </Link>

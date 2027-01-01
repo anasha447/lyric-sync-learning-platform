@@ -2,11 +2,6 @@ import { describe, expect, it } from "vitest";
 import { isActive, sidebarGroups, tabItems } from "./nav";
 
 describe("isActive", () => {
-  it("matches Home only on /", () => {
-    expect(isActive("/", "/")).toBe(true);
-    expect(isActive("/library", "/")).toBe(false);
-  });
-
   it("matches a section and its sub-pages", () => {
     expect(isActive("/library", "/library")).toBe(true);
     expect(isActive("/library/a2", "/library")).toBe(true);

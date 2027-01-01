@@ -5,6 +5,6 @@ const POPUP_PAGES = /^\/(login|signup|verify-email|reset-password)([/?#]|$)/;
  * "/\\evil.example" look like a path, but browsers read them as another website.
  */
 export function returnPath(path: string | null): string {
-  if (!path || !/^\/(?![/\\])[\x21-\x5b\x5d-\x7e]*$/.test(path)) return "/";
-  return path.startsWith("/api/") || POPUP_PAGES.test(path) ? "/" : path;
+  if (!path || !/^\/(?![/\\])[\x21-\x5b\x5d-\x7e]*$/.test(path)) return "/home";
+  return path.startsWith("/api/") || POPUP_PAGES.test(path) ? "/home" : path;
 }

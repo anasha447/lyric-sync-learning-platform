@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
 // Self-hosted fonts (ADR-0010): bundled with our assets, never loaded from Google.
 import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource-variable/inter";
+import "@fontsource-variable/figtree";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Providers } from "./providers";
-import { Sidebar } from "@/components/shell/sidebar";
-import { TabBar } from "@/components/shell/tab-bar";
+import { AppShell } from "@/components/shell/app-shell";
 
 export const metadata: Metadata = {
   title: { default: "Deutify", template: "%s · Deutify" },
+  icons: { icon: { url: "/brand/deutify-letter-on-dark.svg", type: "image/svg+xml" } },
   description: "Learn German through music. Lyrics light up in time with the song; every word explains itself.",
 };
 
@@ -29,14 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           >
             Skip to content
           </a>
-          <Sidebar />
-          <main
-            id="main"
-            className="min-h-dvh px-4 pt-8 pb-[calc(var(--height-tab-bar)+2rem)] md:pl-[calc(var(--sidebar-space)+24px)] md:pr-6 md:pb-12 lg:pl-[calc(var(--sidebar-space)+32px)] lg:pr-8"
-          >
-            <div className="mx-auto w-full max-w-(--width-content)">{children}</div>
-          </main>
-          <TabBar />
+          <AppShell>{children}</AppShell>
         </Providers>
       </body>
     </html>
