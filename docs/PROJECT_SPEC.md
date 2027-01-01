@@ -257,6 +257,7 @@ POST /api/admin/songs (multipart)
 | `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
 | `GET /api/auth/accounts?email=&page=`, `/totals`, `/{id}` | identity | ADMIN; the accounts, newest first, 20 a page, with whether the email is confirmed and `signsInWith`. The backend asks with the admin's own token. The role is read from the database, so a former admin is out at once |
 | `GET /api/songs?level=A1&page=` | backend | Published songs only, each with `coverUrl`; cacheable (section 7.7) |
+| `GET /api/search?q=&level=&page=` | backend | Published songs by title, artist and level, 20 a page; `similar` when nothing was found (section 7.12); cacheable |
 | `GET /api/songs/{slug}` | backend | Song + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
 | `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
@@ -335,7 +336,7 @@ Details and reasons: [ADR-0011](adr/0011-caching-strategy.md).
 | What | Where it's cached | Until |
 |---|---|---|
 | Audio | Browser + Cloudflare CDN: public URL `audio/<sha256>.mp3`, `Cache-Control: public, max-age=31536000, immutable` | Forever (a new upload is a new URL) |
-| Published song JSON, library pages | Browser (TanStack Query, `ETag` revalidation), Cloudflare (1 day, and up to 7 days old while the server is down), backend Caffeine | The song is republished, re-analysed or unpublished, or the dictionary is imported again |
+| Published song JSON, library pages, search answers (not in Caffeine) | Browser (TanStack Query, `ETag` revalidation), Cloudflare (1 day, and up to 7 days old while the server is down), backend Caffeine | The song is republished, re-analysed or unpublished, or the dictionary is imported again |
 | Frequent dictionary forms (ingestion) | Backend Caffeine | Size limit |
 | Learner data (reviews, saved words, the week, settings) | Browser memory only; server sends `Cache-Control: private, no-store` | Every change the learner makes |
 
@@ -432,6 +433,32 @@ Built (BE-6.8); the page is FE-6.8. The admin sees who learns here: a list, and 
 - **How many times** a song was finished is counted since BE-6.8. Songs that were stopped halfway aren't recorded for a person.
 - **Never shown:** passwords, Google's id, single review answers.
 - The number of times is in the learner's own export and is deleted with the account.
+
+### 7.12 Finding songs
+Search is built (BE-7.1). The rest is planned; the pages come with Home, Library and the admin panel.
+
+**Search** (`GET /api/search?q=`)
+- Finds published songs by title, artist and level, also together: "A2 sommer". A level typed into the text wins over the chosen one.
+- Every word must appear, in the title or the artist. Titles that start with the text come first.
+- Capitals and accents don't matter; "fur", "fuer" and "für" are the same.
+- Nothing found: up to six songs of any level that are written almost like the text, for "Did you mean". PostgreSQL's `pg_trgm` compares them, so there is no search server.
+- The page asks after Enter, not after every letter. An empty search field shows playlists and categories. What others search for is never shown to visitors.
+
+**Categories** (BE-7.2)
+- For example "Before sleep" or "On the way". The admin creates and renames them, and gives a song up to three.
+- Home, Library and search list a category only from three published songs on.
+- A song's own page always shows its categories, and a click opens one even with a single song.
+
+**Playlists** (BE-7.3), filled by the system
+- Latest, Most listened and Most favourited. A new song is in Latest at once.
+- Most listened stays hidden until the player reports listens (FE-6.6).
+- A song that was offline doesn't become new again: the day it was first published is kept.
+
+**What people search for** (STAT-3)
+- The admin sees each text with how often it was searched and how many songs it found, for today, 30 days and in total. Searches that found nothing show which songs are missing.
+- Like all statistics: totals per day, never who searched, deleted after 12 months. Text that looks like an email address or a phone number isn't saved. The privacy page mentions it.
+
+**Pages for saved words and favourites** (BE-7.4): 20 at a time, like the library.
 
 ---
 
@@ -532,6 +559,7 @@ The web app runs on Cloudflare Workers' free plan ([ADR-0012](adr/0012-web-on-cl
 | **5 · Accounts** (done) | identity-service, Google login, learner profile, guest merge, the login popup |
 | **Backend 1 · Saved words and reviews** | Saved words + sightings (BE-5.4), reviews (BE-5.5), daily goal and the last 7 days (BE-5.8) |
 | **Backend 2 · Admin, statistics and privacy** | Progress per level (BE-6.1), admin songs with covers (BE-6.2), token review (BE-6.3), better meanings by themselves (BE-6.6), statistics (STAT-1, STAT-2), export and deletion (BE-6.4), Akkusativ and Dativ (BE-6.5), AI check of the lyrics (BE-6.7) |
+| **Backend 3 · Finding songs** | Search (BE-7.1), categories (BE-7.2), playlists (BE-7.3), what people search for (STAT-3), saved words and favourites in pages (BE-7.4) |
 | **Server** | A private server, updates with a way back, alarms (OPS-2, OPS-3, OPS-4). Can start any time once the VM is there |
 | **Frontend 1 · Practice** | Review and vocabulary (FE-5.7), daily goal and week (FE-5.8), Fill the gap (LRN-2) |
 | **Frontend 2 · Admin and launch** | Admin pages, counting listens, privacy pages, onboarding, landing page, security headers, seed songs, README — **launch** |
