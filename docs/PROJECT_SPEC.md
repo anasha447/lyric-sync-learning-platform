@@ -264,8 +264,11 @@ POST /api/admin/songs (multipart)
 | `GET`, `PUT /api/admin/songs/{id}/categories` | backend | The categories of a song; `PUT` with `categoryIds` replaces them, three at most |
 | `GET /api/songs/{slug}` | backend | Song + `categories` (`slug`, `name`) + lines + tokens with meanings embedded + confirmed cases (`start`, `end`, `wordCase`, `explanation`), plus `audioUrl` and `coverUrl` (public CDN URLs; `coverUrl` empty when the song uses generated artwork); `ETag` from the song version and the content |
 | `GET`, `PATCH /api/me/learner` | backend | Display name, level, learning reasons, timezone, settings (`playbackSpeed`, `genderColours`), `hintsSeen`; a missing field stays as it is |
-| `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids). Works once; fills only what the learner hasn't chosen yet |
+| `POST /api/me/guest-import` | backend | Same fields plus `completedSongs` (song ids) and `startedSongs` (song id, place, when; the newest ten). Works once; fills only what the learner hasn't chosen yet |
 | `GET /api/favourites` | backend | The learner's favourite songs, newest first, with the same fields as the library's list. A song that is offline is left out until it returns |
+| `GET /api/continue-listening` | backend | The songs the learner started but didn't complete, the last played first, each with `positionMs` and the same fields as the library's list |
+| `PUT /api/continue-listening/{songId}` | backend | `{"positionMs": 42000}`: the learner plays this song and is here now, 204. Nothing changes for a completed song or one removed less than 24 hours ago |
+| `DELETE /api/continue-listening/{songId}` | backend | Removes it, 204. `DELETE …/{songId}/removal` is "Undo" |
 | `PUT`, `DELETE /api/favourites/{songId}` | backend | Adds or removes a song, 204, also the second time. 404 for adding a song outside the library |
 | `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews, favourites. 503 if the identity-service doesn't answer: never half a file |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
@@ -302,7 +305,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/admin/songs/{id}/cases/confirm` | backend | ADMIN; confirms all open ones where the AI agrees with the rule. With `?unchecked=true` also those without an answer from the AI, never those where it disagrees |
 | `POST /api/admin/songs/{id}/publish`, `/unpublish` | backend | ADMIN; publishing needs a level and no unmatched words |
 
-The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress`, `/api/vocab`, `/api/reviews` and `/api/favourites` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
+The backend closes every address that isn't opened on purpose: songs are public, `/api/me`, `/api/progress`, `/api/vocab`, `/api/reviews`, `/api/favourites` and `/api/continue-listening` need a login, `/api/admin` needs the ADMIN role. Without a login the answer is 401, without the right 403. A request that changes something must come from our own site (`Origin`), otherwise 403.
 
 Errors are `application/problem+json` (RFC 9457) with the same shape everywhere: 400 for missing or malformed fields, 413 for uploads over 20 MB, 422 when the content breaks a rule (for example a bad `.lrc` line), 500 for anything unexpected, which is logged and never exposes internals. Where it helps, `errors` lists each problem as `{ "field" | "line", "message" }`.
 
@@ -468,6 +471,7 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 - Ten songs at most. When an eleventh is started, the one played longest ago is deleted, not only hidden.
 - The library's filter "Not completed" shows this same list. A song that was never opened isn't in it. With ten songs, the browser can filter by level and category itself.
 - Everybody has their own list: a learner's is stored with the account and is the same on every device, a guest's stays in the browser and moves to the account at sign-up.
+- A song that was pushed out may come back at once; only a removed one has to wait.
 - A song can be removed, with "Undo" for a few seconds. It comes back only when the person plays it again 24 hours later or more. Library and search always have it.
 - This stores songs that were stopped halfway for a person, which we didn't do before. The admin doesn't see them. They are in the export and are deleted with the account.
 
@@ -507,6 +511,7 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 - `review_card` (id, learner_id, dictionary_entry_id, known_in_a_row, due_on (empty = learned), song_id and line_id (only for picked words), created_at, removed_at) — unique (learner_id, dictionary_entry_id)
 - `review_log` (card_id, day, known, known_before, due_before, reviewed_at) — one answer per card and day
 - `song_completion` (learner_id, song_id, completed_at, times)
+- `started_song` (learner_id, song_id, position_ms, played_at, removed_at)
 - `song_day` (learner_id, day): a day on which the learner finished a song
 
 **statistics** (totals, nothing about a person)

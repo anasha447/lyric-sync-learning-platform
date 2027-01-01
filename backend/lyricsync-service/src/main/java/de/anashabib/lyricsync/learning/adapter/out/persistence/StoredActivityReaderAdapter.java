@@ -7,6 +7,7 @@ import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.FinishedSong;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Heard;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Review;
+import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Started;
 import de.anashabib.lyricsync.learning.application.port.out.dto.StoredActivity.Word;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -65,7 +66,10 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                                 row.getObject("due_on", LocalDate.class), id(row, "song_id"), time(row, "created_at"),
                                 time(row, "removed_at"), answers.getOrDefault(id(row, "id"), List.of()))).list(),
                 jdbc.sql("SELECT song_id, added_at FROM learning.favourite WHERE learner_id = ? ORDER BY added_at, song_id")
-                        .param(accountId).query((row, number) -> new Favourite(id(row, "song_id"), time(row, "added_at"))).list());
+                        .param(accountId).query((row, number) -> new Favourite(id(row, "song_id"), time(row, "added_at"))).list(),
+                jdbc.sql("SELECT * FROM learning.started_song WHERE learner_id = ? ORDER BY played_at DESC, song_id")
+                        .param(accountId).query((row, number) -> new Started(id(row, "song_id"), row.getInt("position_ms"),
+                                time(row, "played_at"), time(row, "removed_at"))).list());
     }
 
     private static UUID id(ResultSet row, String column) throws SQLException {

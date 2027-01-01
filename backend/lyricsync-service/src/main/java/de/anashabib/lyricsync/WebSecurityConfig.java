@@ -66,7 +66,7 @@ class WebSecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/actuator/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/me/**", "/api/progress/**", "/api/vocab/**", "/api/reviews/**",
-                                "/api/favourites/**").authenticated()
+                                "/api/favourites/**", "/api/continue-listening/**").authenticated()
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(login -> login
                         .bearerTokenResolver(WebSecurityConfig::tokenOf)

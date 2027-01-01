@@ -1,6 +1,7 @@
 package de.anashabib.lyricsync;
 
 import de.anashabib.lyricsync.learning.application.port.in.LearnerListUseCase;
+import de.anashabib.lyricsync.learning.application.port.in.ContinueListeningUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.FavouritesUseCase;
 import de.anashabib.lyricsync.catalog.application.port.in.CheckLyricsUseCase;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -94,6 +95,7 @@ class WebSecurityTest {
     @MockitoBean ReviewsUseCase reviews;
     @MockitoBean WeekUseCase week;
     @MockitoBean ProgressUseCase progress;
+    @MockitoBean ContinueListeningUseCase continueListening;
     @MockitoBean FavouritesUseCase favourites;
     @MockitoBean LearnerListUseCase learnerList;
 

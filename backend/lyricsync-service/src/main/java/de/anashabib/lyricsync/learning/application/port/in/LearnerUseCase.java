@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.application.port.in;
 
+import de.anashabib.lyricsync.learning.application.port.in.dto.StartedSong;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import de.anashabib.lyricsync.learning.domain.model.LearnerChange;
 
@@ -20,7 +21,7 @@ public interface LearnerUseCase {
     Learner change(UUID accountId, LearnerChange change);
 
     /** Takes over what a guest did before signing up. Only the first call does something; songs we don't have are skipped. */
-    Learner importGuest(UUID accountId, LearnerChange answers, Collection<UUID> completedSongs);
+    Learner importGuest(UUID accountId, LearnerChange answers, Collection<UUID> completedSongs, Collection<StartedSong> startedSongs);
 
     /** @return false if there is no such song in the library */
     boolean completeSong(UUID accountId, UUID songId);

@@ -1,5 +1,16 @@
 # Development Log
 
+## 2027-01-01 — BE-7.5: Continue listening
+
+- Each learner has a list of the songs they started but didn't complete, the last played first, with the place where they stopped
+- Ten songs at most; an eleventh deletes the one played longest ago (migration V27)
+- A song can be removed and the removal undone; it comes back only when played again 24 hours later or more, and then we forget that it was removed
+- A guest's list moves to the account at sign-up
+- The list is in the export and is deleted with the account
+- The library's filter "Not completed" will show this same list
+
+**Branch:** `feature/BE-7.5-continue-listening`
+
 ## 2027-01-01 — BE-7.3: Sort and filter the library
 
 - The library shows the newest songs first instead of A to Z; it can also sort by most listened (30 days), most favourited and shortest

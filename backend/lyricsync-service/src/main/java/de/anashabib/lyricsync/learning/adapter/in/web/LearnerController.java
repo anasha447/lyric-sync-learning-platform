@@ -42,7 +42,7 @@ class LearnerController {
     /** What the browser kept while there was no account. Works once; later calls change nothing. */
     @PostMapping("/api/me/guest-import")
     LearnerResponse importGuest(Principal account, @RequestBody LearnerRequest request) {
-        return LearnerResponse.from(learners.importGuest(idOf(account), request.toChange(), request.songs()));
+        return LearnerResponse.from(learners.importGuest(idOf(account), request.toChange(), request.songs(), request.started()));
     }
 
     /** The learner played a song to its end. */
