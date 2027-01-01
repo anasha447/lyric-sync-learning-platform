@@ -39,7 +39,6 @@ public class PublishedSongQueryAdapter implements PublishedSongQueryPort {
               AND (:category::text IS NULL OR EXISTS (
                     SELECT 1 FROM catalog.song_category sc JOIN catalog.category c ON c.id = sc.category_id
                     WHERE sc.song_id = s.id AND c.slug = :category))
-              AND s.id <> ALL (:without::uuid[])
             """;
 
     @Override
@@ -64,7 +63,6 @@ public class PublishedSongQueryAdapter implements PublishedSongQueryPort {
         return jdbc.sql(sql)
                 .param("level", filter.level() == null ? null : filter.level().name(), Types.VARCHAR)
                 .param("category", filter.category() == null ? null : filter.category().value(), Types.VARCHAR)
-                .param("without", filter.without().toArray(UUID[]::new))
                 .param("scored", counted.stream().map(Map.Entry::getKey).toArray(UUID[]::new))
                 .param("scores", counted.stream().map(Map.Entry::getValue).toArray(Long[]::new));
     }

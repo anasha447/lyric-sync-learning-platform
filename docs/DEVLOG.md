@@ -3,7 +3,7 @@
 ## 2027-01-01 — BE-7.3: Sort and filter the library
 
 - The library shows the newest songs first instead of A to Z; it can also sort by most listened (30 days), most favourited and shortest
-- Filters for level and category; "Not completed" for signed-in learners, apart from the shared answers
+- Filters for level and category
 - Most listened and most favourited are only offered once at least three songs have real numbers
 - A song that was offline isn't new again: the day it first appeared is kept (migration V26)
 - The admin's list can be sorted by title

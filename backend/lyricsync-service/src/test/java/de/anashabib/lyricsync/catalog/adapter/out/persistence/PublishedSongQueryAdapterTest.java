@@ -24,7 +24,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -106,16 +105,6 @@ class PublishedSongQueryAdapterTest {
 
         assertThat(query.findPublished(new LibraryFilter(null, null, SongOrder.MOST_LISTENED), scores, 0, 20).items())
                 .extracting(SongSummary::slug).containsExactly("die-gedanken-sind-frei", "alle-meine-entchen", "haenschen-klein");
-    }
-
-    @Test
-    void leavesSongsOut() {
-        LibraryFilter filter = new LibraryFilter(CefrLevel.A1, null, SongOrder.LATEST, Set.of(idOf("haenschen-klein")));
-
-        SongPage<SongSummary> page = query.findPublished(filter, Map.of(), 0, 20);
-
-        assertThat(page.items()).extracting(SongSummary::slug).containsExactly("alle-meine-entchen");
-        assertThat(page.totalItems()).isEqualTo(1);
     }
 
     @Test

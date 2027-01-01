@@ -257,7 +257,6 @@ POST /api/admin/songs (multipart)
 | `DELETE /api/auth/account` | identity | `{ password }`, or no body after a Google login in the last 10 minutes; otherwise 403 with `confirmWith`: `PASSWORD`, `GOOGLE`. Deletes the account, its logins and mails, and sends `AccountDeleted` |
 | `GET /api/auth/accounts?email=&page=`, `/totals`, `/{id}` | identity | ADMIN; the accounts, newest first, 20 a page, with whether the email is confirmed and `signsInWith`. The backend asks with the admin's own token. The role is read from the database, so a former admin is out at once |
 | `GET /api/songs?level=&category=&sort=&page=` | backend | Published songs only, each with `coverUrl`; `sort` is `latest` (default), `most-listened`, `most-favourited` or `shortest`; `orders` lists those worth offering now; cacheable (section 7.7) |
-| `GET /api/progress/songs/not-completed` | backend | The same filters and sorting, without the songs this learner completed; never cached |
 | `GET /api/search?q=&level=&page=` | backend | Published songs by title, artist and level, 20 a page; `similar` when nothing was found (section 7.12); cacheable |
 | `GET /api/categories` | backend | Categories with at least three published songs: `slug`, `name`, `songs` (how many); cacheable |
 | `GET /api/categories/{slug}?page=` | backend | One category with a page of its songs, the newest first; also with a single song |
@@ -457,16 +456,17 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 
 **Sorting and filters** (BE-7.3), for the library and for the rows on Home
 - Sort by Latest (the default), Most listened (the last 30 days), Most favourited or Shortest first. The admin's song list can also be sorted by title; learners don't get that.
-- Filter by level, by category and, for signed-in learners, by "Not completed". Filters and sorting can be combined.
+- Filter by level, by category and by "Not completed", which shows the songs under Continue listening and nothing else. Filters and sorting can be combined.
 - Home has no filter menu. It shows rows such as "New songs" and "Short songs"; "See all" opens the library with that choice.
 - Most listened and Most favourited are offered when at least three songs have three listens or favourites each. Until the player reports listens (FE-6.6), Most listened stays hidden.
 - Both can be up to a day old, because Cloudflare keeps the answers that long. The newest songs show at once, because publishing clears the copies.
 - The catalog only sorts. The modules that count hand it a number per song (`SongScores`), so the catalog doesn't depend on them.
 - A song that was offline doesn't become new again: the day it was first published is kept.
-- "Not completed" is personal, so it isn't part of the shared, cached answers.
 
 **Continue listening** (BE-7.5), the first thing on Home
 - Songs a person started but didn't finish, the last played first. Each goes on where they stopped. A finished song leaves the list.
+- Ten songs at most. When an eleventh is started, the one played longest ago is deleted, not only hidden.
+- The library's filter "Not completed" shows this same list. A song that was never opened isn't in it. With ten songs, the browser can filter by level and category itself.
 - Everybody has their own list: a learner's is stored with the account and is the same on every device, a guest's stays in the browser and moves to the account at sign-up.
 - A song can be removed, with "Undo" for a few seconds. It comes back only when the person plays it again 24 hours later or more. Library and search always have it.
 - This stores songs that were stopped halfway for a person, which we didn't do before. The admin doesn't see them. They are in the export and are deleted with the account.

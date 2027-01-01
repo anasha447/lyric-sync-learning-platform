@@ -22,19 +22,15 @@ import static de.anashabib.lyricsync.TestLogin.as;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The library with real listens, favourites and completions, which other modules than the catalog count. */
+/** The library with real listens and favourites, which other modules than the catalog count. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class SortedLibraryApiTest {
-
-    private static final String NOT_COMPLETED = "/api/progress/songs/not-completed";
 
     @Autowired MockMvc mockMvc;
     @Autowired SongRepositoryPort songs;
@@ -92,32 +88,6 @@ class SortedLibraryApiTest {
         mockMvc.perform(get("/api/songs?category=" + category))
                 .andExpect(jsonPath("$.items[*].id", contains(zug.toString(), wind.toString(), mond.toString())))
                 .andExpect(jsonPath("$.orders", contains("latest", "shortest")));
-    }
-
-    @Test
-    void leavesOutWhatThisLearnerHasCompleted() throws Exception {
-        mockMvc.perform(post("/api/progress/songs/" + wind + "/complete").with(as(anna, "MEMBER"))).andExpect(status().is2xxSuccessful());
-
-        mockMvc.perform(get(NOT_COMPLETED + "?category=" + category).with(as(anna, "MEMBER")))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "private, no-store"))
-                .andExpect(jsonPath("$.items[*].id", contains(zug.toString(), mond.toString())))
-                .andExpect(jsonPath("$.totalItems").value(2));
-        // somebody else still has all of them
-        mockMvc.perform(get(NOT_COMPLETED + "?category=" + category).with(as(UUID.randomUUID(), "MEMBER")))
-                .andExpect(jsonPath("$.totalItems").value(3));
-    }
-
-    @Test
-    void notCompletedCanBeSortedAndFilteredToo() throws Exception {
-        mockMvc.perform(get(NOT_COMPLETED + "?level=A2&sort=shortest&category=" + category).with(as(anna, "MEMBER")))
-                .andExpect(jsonPath("$.items[*].id", contains(mond.toString(), wind.toString(), zug.toString())));
-        mockMvc.perform(get(NOT_COMPLETED + "?level=B2&category=" + category).with(as(anna, "MEMBER"))).andExpect(jsonPath("$.totalItems").value(0));
-
-        for (String wrong : new String[]{"level=C1", "sort=title", "category=No!", "page=-1"}) {
-            mockMvc.perform(get(NOT_COMPLETED + "?" + wrong).with(as(anna, "MEMBER"))).andExpect(status().isBadRequest());
-        }
-        mockMvc.perform(get(NOT_COMPLETED)).andExpect(status().isUnauthorized());
     }
 
     @Test
