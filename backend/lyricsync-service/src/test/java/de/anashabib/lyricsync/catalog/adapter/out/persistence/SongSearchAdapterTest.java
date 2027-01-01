@@ -8,6 +8,7 @@ import de.anashabib.lyricsync.catalog.domain.model.Artist;
 import de.anashabib.lyricsync.catalog.domain.model.TestSongs;
 import de.anashabib.lyricsync.catalog.domain.model.enums.CefrLevel;
 import de.anashabib.lyricsync.catalog.domain.search.SongSearch;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,6 +42,7 @@ class SongSearchAdapterTest {
     @Autowired SongSearchAdapter search;
     @Autowired SongPersistenceAdapter songs;
     @Autowired ArtistPersistenceAdapter artists;
+    @Autowired EntityManager jpa;
 
     @BeforeEach
     void someSongsInTheCatalog() {
@@ -52,6 +54,7 @@ class SongSearchAdapterTest {
         songs.save(TestSongs.published(traditional, "Grüße für dich", CefrLevel.A1));
         songs.save(TestSongs.published(schubert, "Der Lindenbaum", CefrLevel.B1));
         songs.save(TestSongs.draft(traditional, TestSongs.draft().lines())); // "Das Model", not published
+        jpa.flush(); // the search is plain SQL and sees only what is written
     }
 
     @Test
