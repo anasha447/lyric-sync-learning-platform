@@ -484,10 +484,10 @@ When `prefers-reduced-motion: reduce` is set:
 - **Disabled:** 40 % opacity, no hover.
 
 ### Play button (signature)
-A 44 px circle (48 px for fingers; on the song page 64 px, on a phone 56 px), `sound` fill, `on-sound` icon. Morph and glow: see Motion. Space bar toggles play anywhere on the song page. Accessible name changes: "Play" / "Pause".
+A 44 px circle (48 px for fingers; on the song page 64 px, on a phone 56 px), `sound` fill, `on-sound` icon. Morph and glow: see Motion. **Space** plays and pauses on every page, also after a click on another button. On Home it starts the song at the top while that one is in sight. It stays a space while somebody writes, belongs to a popup while one is open, and presses the focused button for somebody who uses Tab. Without a song it scrolls. Accessible name changes: "Play" / "Pause".
 
 ### Wave timeline (signature)
-32 px tall hit area (44 px for fingers, 24 px in the phone's mini player, where the row above needs the room), drawing area 8 px. Times in `mono` on both sides: elapsed in `ink`, total in `ink-muted`; the phone's mini player leaves them out. On the song page the times are below the line, and the wave is half as high again.
+32 px tall hit area (44 px for fingers, 24 px in the phone's mini player, where the row below needs the room), drawing area 8 px. Times in `mono` on both sides: elapsed in `ink`, total in `ink-muted`; the phone's mini player leaves them out. On the song page the times are below the line, and the wave is half as high again.
 - **Click or drag:** seeks.
 - **Keyboard:** ←/→ seek ±5 s, Home/End jump to start/end.
 - **Screen readers:** `role="slider"` with `aria-valuetext="1 minute 24 seconds of 3 minutes 5 seconds"`.
@@ -498,7 +498,7 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | the timeline across the width with both times below it, then speed · repeat · play · translation; no box; 128 px | small cover (44 px) and title · repeat · play · a small close, below them the timeline with 12 px of room to the edge; 92 px |
+| **Phone** | the timeline across the width with both times below it, then speed · repeat · play · translation; no box; 128 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · repeat · play · a small close; 88 px |
 | **PC** | under the cover: the timeline, then speed · repeat · play · translation · ⓘ | cover and title · play · timeline with times · repeat · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap in the mini player. Coming back, the lyrics are at the right line.

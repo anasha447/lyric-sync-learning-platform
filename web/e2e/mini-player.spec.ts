@@ -122,6 +122,44 @@ test("the lock screen gets the title, the cover and the controls", async ({ page
   await expect.poll(() => isPaused(page)).toBe(false);
 });
 
+test("Space plays and pauses on every page, also after a click, but not while writing or with Tab", async ({ page }) => {
+  await playTestSong(page);
+  await toLibrary(page);
+  await expect(playerBar(page).getByRole("button", { name: "Pause" })).toBeVisible();
+  const space = async (paused: boolean) => {
+    const before = await page.evaluate(() => window.scrollY);
+    await page.keyboard.press("Space");
+    await expect.poll(() => isPaused(page)).toBe(paused);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+  };
+  await space(true);
+  await space(false);
+
+  // a clicked button doesn't keep the key for itself
+  const repeat = playerBar(page).getByRole("button", { name: "Repeat this song" });
+  await repeat.click();
+  await space(true);
+  await expect(repeat).toHaveAttribute("aria-pressed", "true");
+
+  // somebody who walks with Tab presses the focused button
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(repeat).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(repeat).toHaveAttribute("aria-pressed", "false");
+  expect(await isPaused(page)).toBe(true);
+
+  const search = page.getByRole("searchbox");
+  await search.click();
+  await page.keyboard.type("a b");
+  await expect(search).toHaveValue("a b");
+  expect(await isPaused(page)).toBe(true);
+
+  await goTo(page, "Saved words");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await space(false);
+});
+
 test("phone: the mini player's buttons fit a finger and don't overlap", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", "the phone layout");
   await playTestSong(page);
@@ -131,6 +169,7 @@ test("phone: the mini player's buttons fit a finger and don't overlap", async ({
   await expect(parts[3]).toBeVisible();
   const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
   for (const box of boxes.slice(0, 4)) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  for (const box of boxes.slice(0, 4)) expect(box.y).toBeGreaterThanOrEqual(boxes[4].y + boxes[4].height); // the timeline is on top
   for (const [i, a] of boxes.entries())
     for (const b of boxes.slice(i + 1))
       expect(a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5).toBe(true);

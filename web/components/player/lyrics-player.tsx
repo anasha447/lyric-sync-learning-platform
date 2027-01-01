@@ -10,6 +10,7 @@ import { SongTopBar } from "@/components/songs/song-top-bar";
 import { useAccount } from "@/lib/auth/use-session";
 import { duration, ease } from "@/lib/motion";
 import { useTextWidths } from "@/lib/player/fit-text";
+import { usePageSpaceKey } from "@/lib/player/use-space-key";
 import { useAutoScroll } from "@/lib/player/use-auto-scroll";
 import { usePlayerState, usePlayingSong, type PlayingSong } from "@/lib/player/playing-song";
 import type { Word } from "@/lib/songs";
@@ -107,18 +108,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
     setLookedUp(null);
   }, [player]);
 
-  // Space plays and pauses anywhere on the song page, unless a control has focus
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== " " || event.repeat) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("button, a, input, textarea, select, [role='slider'], [contenteditable]")) return;
-      event.preventDefault();
-      toggle();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggle]);
+  usePageSpaceKey(toggle); // it also closes the word card
 
   const hasGenders = song.lines.some((line) => line.tokens.some((word) => word.gender));
   const controls = {

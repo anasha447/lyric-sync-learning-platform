@@ -7,6 +7,8 @@
 - Translations are bigger and in soft lavender, also on Home and the landing page
 - The word card takes the cover's place on a PC and opens under its line on a phone. "Hear the line" plays only that line
 - "Save word" works: it saves for Review and Saved words, and a second press takes the word out. A guest signs up first, then the word is saved
+- The small player on phones has its timeline above the buttons, like the lyrics page
+- Space plays and pauses on every page, also after a click on another button; not while writing, and with Tab it still presses the focused button
 - Open: after a reload a saved word shows "Save word" again, until FE-5.7 loads the list. Saving it twice does no harm
 
 **Branch:** `feature/FE-5.20-lyrics-page`

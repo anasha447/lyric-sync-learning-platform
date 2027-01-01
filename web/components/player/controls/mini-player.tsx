@@ -46,14 +46,14 @@ function MiniPlayerBar({ song, player, onClose, besideSidebar, away }: PlayingSo
   if (!wide) {
     return (
       <Bar away={away}>
-        <div className="flex h-(--height-mini-player) flex-col pt-2">
-          <div className="flex h-12 items-center gap-1 pr-1 pl-3">
+        <div className="flex h-(--height-mini-player) flex-col pt-1.5">
+          <div className="px-4">{timeline("strip")}</div>
+          <div className="flex h-12 items-center gap-1 pr-1 pl-4">
             {name}
             {repeat}
             {play}
             {closeButton}
           </div>
-          <div className="px-5">{timeline("strip")}</div>
         </div>
       </Bar>
     );

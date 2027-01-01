@@ -13,6 +13,7 @@ import { useRememberSong } from "@/lib/use-started-songs";
 import { keepForReload, takeAfterReload } from "./after-reload";
 import { SongPlayer, type SongPlayerState } from "./song-player";
 import { useLockScreen } from "./use-lock-screen";
+import { SpaceKeyContext, useSpaceKey } from "./use-space-key";
 
 export type PlayingSong = { song: PublicSong; player: SongPlayer };
 
@@ -145,9 +146,10 @@ export function PlayingSongProvider({ children }: { children: ReactNode }) {
     () => ({ current, open, play, startingId, close, translations: { shown: translationsShown, toggle: toggleTranslations }, stageShown, setStageShown }),
     [current, open, play, startingId, close, translationsShown, toggleTranslations, stageShown],
   );
+  const spaceKey = useSpaceKey(current && current.player.toggle);
   return (
     <Context value={value}>
-      {children}
+      <SpaceKeyContext value={spaceKey}>{children}</SpaceKeyContext>
       {current && (
         <>
           {/* the same element for the next song: some phones only let one play that was pressed before */}

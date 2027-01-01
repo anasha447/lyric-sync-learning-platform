@@ -13,6 +13,7 @@ import { ColouredLine } from "@/components/songs/coloured-line";
 import { SongCover } from "@/components/songs/song-cover";
 import { formatTime, spokenTime } from "@/lib/player/controls";
 import { useIsStage, usePlayerState, usePlayingSong, usePlaySong, type PlayingSong } from "@/lib/player/playing-song";
+import { usePageSpaceKey } from "@/lib/player/use-space-key";
 import { songQuery, type Line, type SongSummary } from "@/lib/songs";
 import { continueAt, lineAt, type StartedSong } from "@/lib/started-songs";
 import { useMediaQuery } from "@/lib/use-media-query";
@@ -24,7 +25,7 @@ import { RemoveStarted } from "./remove-started";
  * that is sung right now; without one, the song somebody left (`entry`), or the song of the day.
  */
 export function Stage({ song, entry, today = false }: { song: SongSummary; /** Where it was left. */ entry?: StartedSong; today?: boolean }) {
-  const { current, close, translations } = usePlayingSong();
+  const { current, close, translations, stageShown } = usePlayingSong();
   const loaded = current?.song.id === song.id ? current : null;
   const seconds = entry?.seconds ?? 0;
   const { playing, starting, toggle } = usePlaySong(song, seconds);
@@ -34,6 +35,7 @@ export function Stage({ song, entry, today = false }: { song: SongSummary; /** W
   const hasTranslations = lines?.some((line) => line.translation && !line.instrumental) ?? true;
   const controls = useRef<HTMLDivElement>(null);
   useIsStage(controls);
+  usePageSpaceKey(stageShown ? toggle : null); // also before the song is loaded
 
   const label = playing ? "Now playing" : today && !entry ? "Song of the day" : "Continue listening";
   // a song that was left goes on from there on its page too
