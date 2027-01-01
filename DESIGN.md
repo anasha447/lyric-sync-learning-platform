@@ -29,6 +29,20 @@ typography:
     fontWeight: 700
     lineHeight: 1.1
     letterSpacing: "-0.02em"
+  section:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "2.125rem"
+    fontSizePhone: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
+  statement:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1.625rem"
+    fontSizePhone: "1.375rem"
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: "-0.01em"
   display:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.875rem"
@@ -255,7 +269,7 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 All three are **self-hosted** (`@fontsource-variable`), never loaded from Google's servers: a German court ruled that this leaks visitors' IP addresses (GDPR). `font-display: swap`, with only the weights listed below loaded. All three support German characters (ä, ö, ü, ß, ẞ).
 
 ### Hierarchy
-- **Hero** (700, 46 px; phone 36 px): the landing page only.
+- **Hero** (700, 46 px; phone 36 px), **Section** (700, 34 px; phone 24 px) and **Statement** (700, 26 px; phone 22 px): the landing page only.
 - **Display** (700, 30 px; phone 29 px): the song title on the song page from tablets on, onboarding questions, the song of the day.
 - **Headline** (700, 22 px; phone 21 px): page titles ("Your A2 songs"), section heads on Home, the song title on a phone.
 - **Title** (600, 15 px): song card titles, card headings, option cards.
@@ -302,6 +316,16 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 - **Directions:** spacing and alignment use logical properties (`ms`, `pe`, `text-start`), because Arabic translations are planned (PRODUCT.md, v2). Then only Arabic text runs from right to left; the players, the timeline and the menu stay as they are.
 
 **Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop). Up to 3 songs get larger cards (3 columns from tablets on), so the page doesn't look empty.
+
+**Landing page.** The public front door at `/`, without the sidebar and the phone's navigation. Content is at most 1144 px wide (1080 px without its edges), with 56 px above and below each section (32 px on a phone). Somebody who is signed in goes straight to Home.
+1. **Header:** the logo with the name, "Songs" (not on a phone) and "Log in", which opens the popup.
+2. **Hero:** *"Learn German with songs."* (Hero), one sentence, **Start listening** (48 px, leads to Home), *"Listen and learn for free."*, four lyric lines and the large wave over a 56 px play button. On a 1440 × 900 screen all of it fits without scrolling. A violet and a teal light lie behind it.
+3. **The large wave** runs across the whole page: calm at both edges, tallest above the play button, the same on both sides. It starts with ▶ and is amber up to the place it waits at. Unlike the wave timeline it **stays a wave when paused**: it is the picture of the page, not a control.
+4. **Every word explains itself** with a word card, **Replay the moment** with a review card. Both are pictures: nothing in them can be pressed.
+5. **Pick a song to listen to:** four songs of the library, from different categories and with different covers as far as the library allows. The song card shows the category between level and length. Phones swipe and see a part of the next card.
+6. **A statement** (*"A language belongs in your heart, not just your head."*), centred, without a box, then a last **Start listening**.
+
+The hero shows an example we wrote, without sound. Before the launch a real song that we may use takes its place. The page never hints at a mobile app: no phone frames, no store buttons.
 
 **Home, top to bottom.**
 1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit: *"Learn German with songs."*
