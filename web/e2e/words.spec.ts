@@ -220,6 +220,32 @@ test("a guest who wants to save a word is asked to sign up", async ({ page }) =>
   await expect(page.getByRole("dialog", { name: "Sign up" })).toBeVisible();
 });
 
+test("a guest who logs in while saving a word finds its card again, with the word saved", async ({ page }) => {
+  let signedIn = false;
+  const saves: string[] = [];
+  await page.route(/\/api\/(auth|me|favourites)\//, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/auth/options") return route.fulfill({ json: { google: false } });
+    if (pathname === "/api/me/learner") return route.fulfill({ json: { displayName: "Ana", level: "A2", hintsSeen: [] } });
+    if (pathname === "/api/favourites/ids") return route.fulfill({ json: [] });
+    if (pathname === "/api/auth/login") signedIn = true;
+    return signedIn ? route.fulfill({ json: { email: "a@example.com", emailVerified: true, role: "LEARNER" } }) : route.fulfill({ status: 401, json: {} });
+  });
+  await page.route("**/api/vocab", (route) => {
+    saves.push(route.request().method());
+    return route.fulfill({ status: 201, json: { outcome: "SAVED", word: { id: "saved-1" } } });
+  });
+  await lookUp(page, "Brunnen");
+  await card(page, /der Brunnen/).getByRole("button", { name: "Save word" }).click();
+  await page.getByRole("dialog", { name: "Sign up" }).getByRole("button", { name: "Log in" }).click();
+  const login = page.getByRole("dialog", { name: "Log in" });
+  await login.getByLabel("Email").fill("a@example.com");
+  await login.getByLabel("Password", { exact: true }).fill("sommer-lied-24");
+  await login.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(card(page, /der Brunnen/).getByRole("button", { name: "Saved" })).toBeVisible();
+  expect(saves).toEqual(["POST"]);
+});
+
 test("a learner saves a word, and can take it out again", async ({ page }) => {
   const sent: string[] = [];
   await page.route("**/api/auth/refresh", (route) => route.fulfill({ json: { email: "a@b.de", emailVerified: true, role: "LEARNER" } }));
