@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main
         id="main"
         className={cn(
-          "min-h-dvh px-4 pt-8 pb-[calc(var(--space-bottom)+2rem)] transition-[padding] duration-(--duration-standard) ease-out md:pr-6 md:pb-12 md:pl-[calc(var(--sidebar-space)+24px)] lg:pr-8 lg:pl-[calc(var(--sidebar-space)+32px)]",
+          "min-h-dvh overflow-x-clip px-4 pt-8 pb-[calc(var(--space-bottom)+2rem)] transition-[padding] duration-(--duration-standard) ease-out md:pr-6 md:pb-12 md:pl-[calc(var(--sidebar-space)+24px)] lg:pr-8 lg:pl-[calc(var(--sidebar-space)+32px)]",
           !ownBar && "max-md:min-h-[calc(100dvh-3.5rem)] max-md:pt-4",
         )}
       >

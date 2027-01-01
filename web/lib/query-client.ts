@@ -6,6 +6,9 @@ export const songKeys = {
   page: (level: string | undefined, page: number) => ["songs", "page", level ?? "all", page] as const,
   /** The library's pages for one level (or all), loaded one after another. */
   list: (level: string | undefined) => ["songs", "list", level ?? "all"] as const,
+  search: (text: string) => ["songs", "search", text] as const,
+  categories: () => ["songs", "categories"] as const,
+  category: (slug: string) => ["songs", "category", slug] as const,
   detail: (slug: string) => ["songs", "detail", slug] as const,
 };
 

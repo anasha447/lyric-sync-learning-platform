@@ -1,14 +1,17 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { Logo } from "@/components/logo";
+import { SEARCH_HASH } from "@/components/songs/search-field";
 import { keepTabInside } from "@/lib/focus";
 import { duration, ease } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useStillPage } from "@/lib/use-still-page";
+import { cn } from "@/lib/utils";
 import { AccountCard } from "./account-card";
 import { pageName } from "./nav";
 import { NavList } from "./nav-list";
@@ -17,7 +20,8 @@ const round = "inline-flex size-11 shrink-0 items-center justify-center rounded-
 
 /** Phones: the bar at the top with the menu button and the page's name (DESIGN.md → Layout → App shell). */
 export function PhoneBar() {
-  const name = pageName(usePathname());
+  const pathname = usePathname();
+  const name = pageName(pathname);
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const button = useRef<HTMLButtonElement>(null);
@@ -28,6 +32,11 @@ export function PhoneBar() {
         <Menu size={22} strokeWidth={1.5} aria-hidden />
       </button>
       <p className="truncate font-display text-title text-ink">{name}</p>
+      {pathname === "/home" && (
+        <Link href={`/library${SEARCH_HASH}`} aria-label="Search songs" className={cn(round, "ml-auto")}>
+          <Search size={22} strokeWidth={1.5} aria-hidden />
+        </Link>
+      )}
       <AnimatePresence
         // the focus goes back, unless the login popup has it by now
         onExitComplete={() => document.activeElement === document.body && button.current?.focus({ preventScroll: true })}

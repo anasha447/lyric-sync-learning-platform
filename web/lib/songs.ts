@@ -109,3 +109,36 @@ export const songListQuery = (level: Level | undefined) =>
     getNextPageParam: nextPage,
     retry: retryUnlessClientError,
   });
+
+/** A page of what was found; `similar` is what the person may have meant when that is nothing. */
+export type SearchPage = SongPage & { similar: SongSummary[] };
+
+/** Songs by title, artist and level (docs/PROJECT_SPEC.md → Finding songs). */
+export const searchQuery = (text: string) =>
+  infiniteQueryOptions({
+    queryKey: songKeys.search(text),
+    queryFn: ({ pageParam, signal }) => getJson<SearchPage>(`/api/search?${new URLSearchParams({ q: text, page: String(pageParam) })}`, { signal }),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    retry: retryUnlessClientError,
+  });
+
+export type Category = { slug: string; name: string; songs: number };
+export type CategoryPage = { slug: string; name: string; songs: SongPage };
+
+/** The categories with enough songs for a row of their own. */
+export const categoriesQuery = queryOptions({
+  queryKey: songKeys.categories(),
+  queryFn: ({ signal }) => getJson<Category[]>("/api/categories", { signal }),
+  retry: retryUnlessClientError,
+});
+
+/** One category with its songs, the newest first. */
+export const categoryQuery = (slug: string) =>
+  infiniteQueryOptions({
+    queryKey: songKeys.category(slug),
+    queryFn: ({ pageParam, signal }) => getJson<CategoryPage>(`/api/categories/${encodeURIComponent(slug)}?page=${pageParam}`, { signal }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => nextPage(last.songs),
+    retry: retryUnlessClientError,
+  });
