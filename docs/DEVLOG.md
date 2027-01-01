@@ -2,7 +2,7 @@
 
 ## 2027-01-01 — FE-6.5: Landing page
 
-- `/` is the landing page with the large wave; Home moved to `/home`, and whoever is signed in goes there at once
+- `/` is the landing page with a large wave, over which the amber runs in a loop together with the lyrics; Home moved to `/home`, and whoever is signed in goes there at once
 - Four real songs from different categories and with different covers; `GET /api/songs` and the search send each song's categories
 - The lyrics in the hero are our own example and have no sound yet
 - Figtree replaces Inter; the new logo is in the sidebar and the browser tab

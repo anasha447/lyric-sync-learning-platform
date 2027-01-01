@@ -318,10 +318,11 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 **Song card grid.** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px; 16 px gaps (24 px on desktop). Up to 3 songs get larger cards (3 columns from tablets on), so the page doesn't look empty.
 
 **Landing page.** The public front door at `/`, without the sidebar and the phone's navigation. Content is at most 1144 px wide (1080 px without its edges), with 56 px above and below each section (32 px on a phone). Somebody who is signed in goes straight to Home.
-1. **Header:** the logo with the name, "Songs" (not on a phone) and "Log in", which opens the popup.
+1. **Header:** the logo with the name, "Songs" (not on a phone), "Log in", and **Sign up** with a violet-light border, because most visitors have no account yet. Both open the popup.
 2. **Hero:** *"Learn German with songs."* (Hero), one sentence, **Start listening** (48 px, leads to Home), *"Listen and learn for free."*, four lyric lines and the large wave over a 56 px play button. On a 1440 × 900 screen all of it fits without scrolling. A violet and a teal light lie behind it.
-3. **The large wave** runs across the whole page: calm at both edges, tallest above the play button, the same on both sides. It starts with ▶ and is amber up to the place it waits at. Unlike the wave timeline it **stays a wave when paused**: it is the picture of the page, not a control.
-4. **Every word explains itself** with a word card, **Replay the moment** with a review card. Both are pictures: nothing in them can be pressed.
+3. **The large wave** runs across the whole page: calm at both edges, tallest above the play button, the same on both sides. The line **stands still**, also when paused; only the amber moves over it, from left to right, and then starts again at the left. It runs from the first moment: one round takes 16 s, on a phone 26 s. The button stops it. With reduced motion it waits for a press on ▶.
+   **The lyrics** run with it: the active line keeps its place, with one line above and two below, and the four lines move through it in a loop.
+4. **Every word explains itself** with a word card, **Replay the moment** with a review card. Both are examples: their buttons feel like real ones, but do nothing.
 5. **Pick a song to listen to:** four songs of the library, from different categories and with different covers as far as the library allows. The song card shows the category between level and length. Phones swipe and see a part of the next card.
 6. **A statement** (*"A language belongs in your heart, not just your head."*), centred, without a box, then a last **Start listening**.
 
