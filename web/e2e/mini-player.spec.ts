@@ -71,7 +71,7 @@ test("Review and Saved words let the song play on", async ({ page }) => {
   await playTestSong(page);
   await toLibrary(page);
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeAttached();
-  for (const name of ["Review", "Saved words"]) {
+  for (const name of ["Word cards", "Saved words"]) {
     await expect(page.getByRole("dialog")).toHaveCount(0); // the phone's menu has closed
     await goTo(page, name);
     await expect(page.getByRole("heading", { level: 1, name })).toBeAttached();

@@ -128,7 +128,17 @@ export async function openMenu(page: Page) {
 export async function goTo(page: Page, name: string) {
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   if (await page.getByRole("button", { name: "Menu", exact: true }).isVisible()) await openMenu(page);
-  await nav.getByRole("link", { name }).click();
+  const link = nav.getByRole("link", { name });
+  if (name === "Word cards") {
+    // below Review: in the small sidebar Review leads there itself. Nothing happens until the page has started
+    await expect(async () => {
+      if (!page.url().endsWith("/review/cards") && !(await link.isVisible())) await nav.getByRole("button", { name: /^Review/ }).click({ timeout: 1_000 });
+      if (await link.isVisible()) await link.click({ timeout: 1_000 });
+      await expect(page).toHaveURL(/\/review\/cards$/, { timeout: 1_500 });
+    }).toPass({ timeout: 15_000 });
+    return;
+  }
+  await link.click();
 }
 
 /** What a guest's browser keeps: the first was played last. */

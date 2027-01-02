@@ -21,7 +21,7 @@ test("navigates between sections and marks the current one", async ({ page }, te
 });
 
 test("nothing scrolls sideways", async ({ page }) => {
-  for (const path of ["/", "/home", "/library", "/favourites", "/review", "/vocabulary", "/profile"]) {
+  for (const path of ["/", "/home", "/library", "/favourites", "/review/cards", "/review/gaps", "/vocabulary", "/profile"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeAttached();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -44,7 +44,7 @@ test("keyboard: skip link first, then every nav item is reachable", async ({ pag
   }
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   for (const label of ["Home", "Library", "Favourites", "Review", "Saved words"]) {
-    const link = nav.getByRole("link", { name: label });
+    const link = nav.getByRole(label === "Review" ? "button" : "link", { name: label });
     await link.focus();
     await expect(link).toBeFocused();
     const box = await link.boundingBox();
