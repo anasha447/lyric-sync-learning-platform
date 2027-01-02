@@ -499,7 +499,7 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | the timeline across the width with both times below it, then repeat · back 5 s · play · speed · translation; no box; 128 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · back 5 s · play · a small close; 88 px |
+| **Phone** | the timeline across the width with both times below it, then repeat · back 5 s · play · speed · translation; no box; 124 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · back 5 s · play · a small close; 84 px |
 | **PC** | under the cover: the timeline, then repeat · back 5 s · play · speed · translation | cover and title · back 5 s · play · timeline with times · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap in the mini player. Coming back, the lyrics are at the right line.

@@ -159,6 +159,7 @@ test("Space plays and pauses on every page, also after a click, but not while wr
     await expect.poll(() => isPaused(page)).toBe(paused);
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
   };
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0); // the new page starts at its top
   await space(true);
   await space(false);
 

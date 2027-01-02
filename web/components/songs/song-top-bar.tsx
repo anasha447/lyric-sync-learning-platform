@@ -106,6 +106,7 @@ export function SongTopBar({
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("[role='slider'], input, textarea")) return;
       if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return;
+      clearTimeout(rest);
       byHand.current = true;
     };
     const onScroll = () => {
@@ -132,6 +133,7 @@ export function SongTopBar({
       const { started, playing, onLarge } = latest.current;
       if (progress.get() >= 0.5) return void (progress.get() < 1 && glide(1));
       if (!started || (!playing && window.scrollY > 2)) return;
+      byHand.current = false; // from here on it is the page that scrolls
       glide(0);
       onLarge();
     };
@@ -228,6 +230,7 @@ export function SongTopBar({
           type="button"
           aria-label="Show the large cover"
           onClick={() => {
+            byHand.current = false;
             glide(0);
             if (started) onLarge();
           }}

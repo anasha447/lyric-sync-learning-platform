@@ -32,7 +32,7 @@
 
 @media (width < 48rem) {
   :root {
-    --height-mini-player: 88px; /* the timeline above the buttons, away from the edge */
+    --height-mini-player: 84px; /* the timeline above the buttons, away from the edge */
   }
 }
 /* on a PC the song page's player is beside the lyrics and covers nothing */

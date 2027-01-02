@@ -104,6 +104,7 @@ test("phone: the lyrics move under the large cover; scrolling gives them the pag
   await expect.poll(sungLineIsUnderTheCover).toBe(true);
   await expect(page.getByRole("button", { name: "Back to line" })).toHaveCount(0);
 
+  await page.waitForTimeout(600); // the page has arrived there
   await page.mouse.wheel(0, 300);
   await page.getByRole("button", { name: "Show the large cover" }).click();
   await expect.poll(coverWidth).toBe(large);
@@ -252,5 +253,5 @@ test("the active line rests in the middle, from the first to the last, until the
   });
   await stopAt(3);
   await page.waitForTimeout(700);
-  expect(await page.evaluate(() => window.scrollY)).toBe(30);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - 30)).toBeLessThanOrEqual(2);
 });

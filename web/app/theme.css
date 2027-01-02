@@ -123,7 +123,7 @@
   /* App shell sizes from DESIGN.md → Layout and Components. */
   --width-sidebar: 240px;
   --width-sidebar-collapsed: 64px;
-  --height-player-bar: 128px; /* the song page below 1024 px; on a PC the player is beside the lyrics */
+  --height-player-bar: 124px; /* the song page below 1024 px; on a PC the player is beside the lyrics */
   --height-mini-player: 76px;
   --width-content: 1200px;
   --width-landing: 1144px;

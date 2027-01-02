@@ -57,16 +57,6 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
     if (following && begun) scrollToActive();
   }, [begun, following, scrollToActive]);
 
-  /** The lines have new places (lyrics-list.tsx): puts the sung one in the middle at once, if the page follows it. */
-  const centre = useCallback((anotherLine: boolean) => {
-    const line = sungLine(listRef);
-    const onItsWay = animation.current?.state === "running";
-    if (!following || !line || !(anotherLine || onItsWay)) return false;
-    animation.current?.stop();
-    window.scrollTo({ top: targetFor(line), behavior: "instant" });
-    return true;
-  }, [following, listRef]);
-
   // Somebody has scrolled ahead: the page waits, and goes on with the song once it gets there (see `meets`).
   // Somebody who has scrolled back is left alone.
   const now = useRef({ following, playing });
@@ -74,14 +64,22 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
   const hand = useRef({ touching: false, movedAt: 0, ahead: false });
   const meetAgain = useCallback(() => {
     const { touching, movedAt, ahead } = hand.current;
-    if (now.current.following || !now.current.playing || !ahead || touching || performance.now() - movedAt < REST_MS) return;
+    if (now.current.following || !now.current.playing || !ahead || touching || performance.now() - movedAt < REST_MS) return false;
     const line = sungLine(listRef);
-    if (line && meets(placeOf(line), freeSpace())) setFollowing(true);
+    const met = line !== null && meets(placeOf(line), freeSpace());
+    if (met) setFollowing(true);
+    return met;
   }, [listRef]);
-  useEffect(() => {
-    const frame = requestAnimationFrame(meetAgain); // once the new line has its place
-    return () => cancelAnimationFrame(frame);
-  }, [activeIndex, meetAgain]);
+
+  /** The lines have new places (lyrics-list.tsx): puts the sung one in the middle at once, if the page follows it. */
+  const centre = useCallback((anotherLine: boolean) => {
+    const line = sungLine(listRef);
+    const onItsWay = animation.current?.state === "running";
+    if (!line || !(anotherLine || onItsWay) || !(following || meetAgain())) return false;
+    animation.current?.stop();
+    window.scrollTo({ top: targetFor(line), behavior: "instant" });
+    return true;
+  }, [following, listRef, meetAgain]);
 
   useEffect(() => {
     let rest: ReturnType<typeof setTimeout> | undefined;

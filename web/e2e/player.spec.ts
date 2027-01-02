@@ -27,6 +27,7 @@ test("scrolling away pauses auto-scroll until Back to line", async ({ page }) =>
   const back = page.getByRole("button", { name: "Back to line" });
   await expect(back).toHaveCount(0);
   await page.mouse.move(200, 400);
+  await page.evaluate(() => (document.querySelector("audio")!.playbackRate = 0.1)); // or the song gets there by itself
   await page.mouse.wheel(0, 400);
   await expect(back).toBeVisible();
   await back.click();
