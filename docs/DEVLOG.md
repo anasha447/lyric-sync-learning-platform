@@ -1,5 +1,13 @@
 # Development Log
 
+## 2027-01-02 — FE-5.23: Favourites page
+
+- Favourites have their own look: the three newest covers at the top, then the songs as rows
+- A cover plays the song without leaving the page. A started song shows the time left and goes on from there
+- The heart takes a song out, with Undo for 7 seconds that puts it back in its place. Saved words and Favourites share this code
+
+**Branch:** `feature/FE-5.23-favourites`
+
 ## 2027-01-02 — FE-5.22: Saved words
 
 - Saved words have their page: every word with its meaning, the line it was heard in and its song

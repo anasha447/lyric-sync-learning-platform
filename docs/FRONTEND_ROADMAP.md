@@ -4,7 +4,7 @@ Every frontend ticket from Sprint 3 to launch, in build order. Each ticket follo
 
 The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012), in `web/`. Stack: TypeScript, Tailwind, shadcn/ui, TanStack Query, Motion, Lucide icons, self-hosted fonts.
 
-**Page by page.** Each page is designed first (two options at 1440 and 390 px, the owner chooses) and then built, in this order: landing page, Home with the left menu (FE-5.15), the player across pages (FE-5.16), song page (FE-5.20), Library (FE-5.21), Saved words (FE-5.22), Review (FE-5.7), Favourites, Profile and settings, admin panel.
+**Page by page.** Each page is designed first (two options at 1440 and 390 px, the owner chooses) and then built, in this order: landing page, Home with the left menu (FE-5.15), the player across pages (FE-5.16), song page (FE-5.20), Library (FE-5.21), Saved words (FE-5.22), Favourites (FE-5.23), Review (FE-5.7), Profile and settings, admin panel.
 
 **What we take from other learning sites** (looked at on 2027-01-01, for structure only, never for colours or texts)
 - *For v1:* ← / → for the previous and next line, R repeats it, ? lists the keys; a "Following the song" label; "Words in this song" (5 to 10, after FE-5.7); a thin teal line under saved words (FE-5.7); the time left on the Continue card.
@@ -22,7 +22,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
-**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16, FE-5.20, FE-5.21, FE-5.22), FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16, FE-5.20, FE-5.21, FE-5.22, FE-5.23), FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
 
 ---
 
@@ -59,6 +59,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-5.20** Lyrics page | Design 2B: on a PC the song and its player beside large lyrics, on a phone a player without a box. Translations under the sung line, and under every line when paused. The word card in the cover's place or under its line, with **Hear the line** and **Save word**; a pending save completes after sign-up or log-in | Lines grow, fade and make room; the stopped line stays | FE-5.16, BE-5.4 |
 | **FE-5.21** Library | Option 1: categories with at least three songs, one row with the levels, "Not completed" and "Sort by", then the song cards. "Not completed" works for guests too, and its cards go on where somebody stopped | The address keeps the choice; the orders come from the backend; works at 390 and 1440 px |
 | **FE-5.22** Saved words | Option 1: a list with the word, its meaning and its line; the open word beside it on a PC, in the list on a phone. The backend searches, filters by der, die, das, verbs and other, and sorts | The cover plays only the line; removing has Undo; nothing jumps when a word opens; works at 390 and 1440 px |
+| **FE-5.23** Favourites page | The newest covers at the top, then the songs as rows: play in place, category, level, length, progress of a started song, heart. With empty, guest, loading and error states | The heart has Undo and keeps the place; a started song goes on where the learner stopped; works at 390 and 1440 px |
 | **FE-5.7** Review | Words that are already saved show **Saved** in the word card (FE-5.20 built the button). The player reports a finished song, then *"5 words from this song are ready. Review now?"* Review: cards that turn, Back and Next, the line's audio clip, **Not yet** and **I know it**, Undo, Remove, summary *"Nice work, Anas"*. | One card at a time, gentle card transitions | BE-5.5 |
 | **FE-5.8** Daily goal and week | Today's goal and the last seven days in the account block, Home's card *"5 moments are waiting for you"*, the summary every three days. | Steady Numbers rule | BE-5.8 |
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |

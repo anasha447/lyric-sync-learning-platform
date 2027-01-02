@@ -369,6 +369,12 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 **Search field.** A `card` pill with a magnifier. "Search" stands still, and after it *song*, *artist* and *level* are typed and deleted in turn (90 ms a letter, then 2.5 s to read). It stops as soon as somebody writes. With reduced motion: *"Search song, artist or level"*.
 
+**Favourites.** Built without a canvas, as the owner asked (FE-5.23).
+- **Top:** the three newest covers like records on a table (160 px, 128 px on phones; the newest in front, the others at 88 % turned by 9°), in the heart's soft light. Beside them the title and the number of songs; on phones below them, without the title.
+- **Rows,** the newest first: the cover (64 px, 56 px on phones) plays the song here, the name opens the lyrics, then category, level and length in columns, and the filled heart. Phones show level and length under the name, without the category.
+- **Started songs** show the time left with a thin violet bar, and go on from there.
+- **The heart** takes the song out at once; the toast has Undo for 7 seconds and the song returns to its old place. The loaded song's row is `card`, its button amber while it plays.
+
 **Saved words.** Option 1, "A list, the word beside it", chosen by the owner (FE-5.22).
 - **Above the list:** the search ("German or English", 320 px on a PC; it searches while somebody types), then one row with All, *der*, *die*, *das*, Verbs, Other and the order (Newest, Oldest, Most heard). *der*, *die* and *das* have their colours, the chosen one is violet with `ink`. The address keeps the choice.
 - **A row, 60 px:** the song's cover at 44 px with a small Play button, the word at 18 px, its meaning in `meaning`, and from 1280 px on the line with the word marked in it. Phones put the meaning under the word. Here the whole noun has its gender's colour, article included: it helps to remember the article. In the open word only the article has it.
@@ -651,7 +657,7 @@ Shapes of the real content (cover squares, two text lines) in `ink` at 8 % with 
 ### Empty and error states
 In the middle of the screen on phones and PCs, without a box: the page's own sign from the menu at 32 px on a `card` circle, in a soft light of its colour with two thin rings; the line at `headline` (26 px on a PC); if needed one quiet note; one violet button.
 - **Saved words, empty:** *"Listen to a song and save the words you like."*, with the note *"They are kept here, with the line you heard them in."* → **Browse songs**
-- **Favourites empty:** *"Press the heart on a song to keep it here."* → **Browse songs**
+- **Favourites empty:** *"Press the heart on a song to keep it here."*, with the note *"Then the songs you love are only one step away."* → **Browse songs**
 - **Favourites for a guest:** *"Sign up to keep the songs you like in one place."* → **Sign up**
 - **Review before anything is saved:** *"Play a song and save the words you like."*, with the note *"They come back here, with the line you heard them in."* → **Browse songs**. Empty pages show no example words: they would look like the learner's own.
 - **Saved words for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
@@ -668,7 +674,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 
 - **Onboarding** (3 questions and a last screen): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready"* and fades into Home. Answers live in the browser until sign-up.
 - **Home**, **Library**, **Song**: as in Layout.
-- **Favourites:** the learner's songs, the newest first, in the library's grid. A link in the sidebar and the menu.
+- **Favourites:** as in Layout.
 - **Review:**
   - one card at a time (`card`); the front shows the German word and its line, with a button that plays only this line. **Back** and **Next** beside it move without answering
   - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
