@@ -44,7 +44,11 @@ export function SongGridSkeleton() {
   );
 }
 
-export function ShowMoreSongs({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+type MoreProps = { busy: boolean; onClick: () => void };
+
+export const ShowMoreSongs = (props: MoreProps) => <ShowMore label="Show more songs" {...props} />;
+
+export function ShowMore({ label, busy, onClick }: MoreProps & { label: string }) {
   return (
     <div className="mt-8 flex justify-center">
       <button
@@ -53,7 +57,7 @@ export function ShowMoreSongs({ busy, onClick }: { busy: boolean; onClick: () =>
         disabled={busy}
         className="inline-flex h-(--size-control) items-center rounded-pill border border-hairline px-6 text-label text-violet-light hover:bg-card disabled:opacity-40"
       >
-        Show more songs
+        {label}
       </button>
     </div>
   );

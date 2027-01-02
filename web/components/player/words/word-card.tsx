@@ -233,7 +233,7 @@ function CardContent({ place, lookedUp, signedIn, titleId, onClose, onHear, onSi
 }
 
 /** "die Städte": the article of a plural has its colour, like the word's own. */
-function WithArticle({ text }: { text: string }): ReactNode {
+export function WithArticle({ text }: { text: string }): ReactNode {
   if (!text.startsWith("die ")) return text;
   return (
     <>
