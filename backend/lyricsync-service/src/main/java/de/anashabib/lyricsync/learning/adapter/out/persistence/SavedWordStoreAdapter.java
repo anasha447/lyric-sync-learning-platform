@@ -26,6 +26,8 @@ class SavedWordStoreAdapter implements SavedWordStore {
             WHERE w.learner_id = :learner
             """;
 
+    private static final String NEWEST_FIRST = "ORDER BY w.created_at DESC, w.id";
+
     private final JdbcClient jdbc;
 
     @Override
@@ -66,9 +68,14 @@ class SavedWordStoreAdapter implements SavedWordStore {
 
     @Override
     public List<SavedWord> find(UUID accountId, int skip, int most) {
-        return jdbc.sql(SELECT + "ORDER BY w.created_at DESC, w.id LIMIT :most OFFSET :skip")
+        return jdbc.sql(SELECT + NEWEST_FIRST + " LIMIT :most OFFSET :skip")
                 .param("learner", accountId).param("most", most).param("skip", skip)
                 .query(SavedWordStoreAdapter::savedWord).list();
+    }
+
+    @Override
+    public List<SavedWord> findAll(UUID accountId) {
+        return jdbc.sql(SELECT + NEWEST_FIRST).param("learner", accountId).query(SavedWordStoreAdapter::savedWord).list();
     }
 
     @Override

@@ -1,13 +1,16 @@
 package de.anashabib.lyricsync.learning.adapter.in.web;
-
 import de.anashabib.lyricsync.learning.adapter.in.web.dto.SaveWordRequest;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SavedWordDetails;
+import de.anashabib.lyricsync.learning.domain.model.WordSearch;
+import de.anashabib.lyricsync.learning.domain.model.enums.WordKind;
+import de.anashabib.lyricsync.learning.domain.model.enums.WordOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -25,6 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.UUID;
 
 /** One's own saved words. The account always comes from the login token, never from the request. */
@@ -50,8 +55,17 @@ class SavedWordController {
     }
 
     @GetMapping
-    Page<SavedWordDetails> list(Principal account, @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page) {
-        return savedWords.list(idOf(account), page);
+    Page<SavedWordDetails> list(Principal account, @RequestParam(defaultValue = "") @Size(max = 80) String q,
+                                @RequestParam(required = false) String kind, @RequestParam(defaultValue = "newest") String sort,
+                                @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page) {
+        WordSearch search = new WordSearch(q, kind == null ? null : oneOf(WordKind.values(), kind), oneOf(WordOrder.values(), sort));
+        return savedWords.list(idOf(account), search, page);
+    }
+
+    /** An address says "most-heard" for MOST_HEARD. */
+    private static <E extends Enum<E>> E oneOf(E[] choices, String name) {
+        return Arrays.stream(choices).filter(choice -> choice.name().toLowerCase(Locale.ROOT).replace('_', '-').equals(name)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown choice '" + name + "'"));
     }
 
     @DeleteMapping("/{id}")

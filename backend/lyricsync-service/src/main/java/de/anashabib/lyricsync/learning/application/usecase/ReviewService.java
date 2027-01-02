@@ -1,6 +1,5 @@
 package de.anashabib.lyricsync.learning.application.usecase;
 
-import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Article;
 import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.catalog.PublishedSongs;
 import de.anashabib.lyricsync.catalog.SongSuggestions;
@@ -17,8 +16,6 @@ import de.anashabib.lyricsync.dictionary.WordMeanings.Word;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Card;
-import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Line;
-import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Place;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore;
@@ -144,13 +141,9 @@ class ReviewService implements ReviewsUseCase {
 
     private static Card details(ReviewCard card, Word word, Map<UUID, Clip> clips) {
         Clip clip = shownLine(card, clips);
-        List<Place> places = clip.placesOf(card.entryId()).stream().map(place -> new Place(place.start(), place.end(),
-                place.article() == null ? null : new Article(place.article().start(), place.article().end()))).toList();
         return new Card(card.id(), word.lemma(), word.partOfSpeech(), word.gender(),
                 clip.line().meaningsOf(card.entryId(), word.meanings()),
                 word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect(),
-                card.saved(), card.progress().daysIfKnown(),
-                new Line(clip.line().songSlug(), clip.line().songTitle(), clip.line().text(), clip.line().translation(),
-                        clip.audioUrl(), clip.startMs(), clip.endMs(), places));
+                card.saved(), card.progress().daysIfKnown(), PlayableLine.of(clip, card.entryId()));
     }
 }
