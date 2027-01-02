@@ -46,7 +46,7 @@ export function partnerOf(word: Word, line: readonly Word[]): Word | null {
 }
 
 /** The forms to learn with the word; those the dictionary isn't sure of are left out. */
-export function keyForms(word: Word): { name: string; text: string }[] {
+export function keyForms(word: Pick<Word, "plural" | "present" | "past" | "perfect">): { name: string; text: string }[] {
   return [
     { name: "Plural", text: word.plural },
     { name: "Present", text: word.present },
