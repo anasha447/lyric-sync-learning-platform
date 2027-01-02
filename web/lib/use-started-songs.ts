@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { getJson, sendJson } from "./api";
 import { LEARNER, useAccount } from "./auth/use-session";
 import type { SongPlayer } from "./player/song-player";
+import { rememberHeard } from "./review/guest-words";
+import { REVIEW_COUNT } from "./review/reviews";
 import type { PublicSong, SongSummary } from "./songs";
 import {
   changeGuestSongs,
@@ -106,13 +108,16 @@ const GUEST_SAVES_EVERY_SECONDS = 5;
 
 /**
  * Remembers how far the song has played and when it is finished, and goes on from the place in the
- * address (#at=42). Call it after the player is attached to its <audio>.
+ * address (#at=42). Call it after the player is attached to its <audio>. `onFinished` is for learners,
+ * once the server knows.
  */
-export function useRememberSong(song: PublicSong, player: SongPlayer): void {
+export function useRememberSong(song: PublicSong, player: SongPlayer, onFinished: () => void): void {
   const client = useQueryClient();
   const account = useAccount();
   const who = useRef(account);
   useEffect(() => void (who.current = account), [account]);
+  const finishedRef = useRef(onFinished);
+  useEffect(() => void (finishedRef.current = onFinished));
 
   useEffect(() => {
     const place = placeIn(window.location.hash);
@@ -132,11 +137,16 @@ export function useRememberSong(song: PublicSong, player: SongPlayer): void {
     const report = (method: "PUT" | "POST", path: string, body?: unknown) =>
       // a lost report costs at most a little of the song: nothing to tell the learner
       void sendJson(method, path, body, { keepalive: true }).then(
-        () => client.invalidateQueries({ queryKey: STARTED }),
+        () => {
+          void client.invalidateQueries({ queryKey: STARTED });
+          void client.invalidateQueries({ queryKey: REVIEW_COUNT }); // the song has brought words
+          if (method === "POST") finishedRef.current();
+        },
         () => {},
       );
     const save = () => {
       if (playedFor < COUNTS_AFTER_SECONDS || finished || savedAt === now) return;
+      if (savedAt === null && who.current === null) rememberHeard(song.slug);
       savedAt = now;
       if (who.current) report("PUT", `/api/continue-listening/${song.id}`, { positionMs: Math.round(now * 1000) });
       else if (who.current === null) changeGuestSongs((kept) => played(kept, summaryOf(song), now, new Date()));
@@ -144,7 +154,10 @@ export function useRememberSong(song: PublicSong, player: SongPlayer): void {
     const finish = () => {
       finished = true;
       if (who.current) report("POST", `/api/progress/songs/${song.id}/complete`);
-      else if (who.current === null) changeGuestSongs((kept) => completed(kept, song.id));
+      else if (who.current === null) {
+        rememberHeard(song.slug);
+        changeGuestSongs((kept) => completed(kept, song.id));
+      }
     };
 
     const stopTicks = player.onTick((seconds) => {

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { useToast } from "@/components/toast";
+import { useOfferReview } from "@/lib/review/reviews";
 import { songQuery, type PublicSong, type SongSummary } from "@/lib/songs";
 import { useRememberSong } from "@/lib/use-started-songs";
 import { keepForReload, takeAfterReload } from "./after-reload";
@@ -164,7 +165,7 @@ export function PlayingSongProvider({ children }: { children: ReactNode }) {
 /** What belongs to the sound, whatever page is open. */
 function Sound({ song, player, audioRef }: PlayingSong & { audioRef: RefObject<HTMLAudioElement | null> }) {
   useLayoutEffect(() => player.attach(audioRef.current), [player, audioRef]);
-  useRememberSong(song, player);
+  useRememberSong(song, player, useOfferReview());
   useLockScreen(song, player);
   return null;
 }
