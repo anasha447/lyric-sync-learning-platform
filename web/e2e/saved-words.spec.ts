@@ -66,15 +66,16 @@ test("a word opens with its forms, its line and its song", async ({ page }) => {
   await mockWords(page, [city, rain, stay, quiet]);
   await page.goto("/vocabulary");
   await expect(rows(page)).toHaveCount(4);
-  const secondRow = async () => Object.values((await rows(page).nth(1).boundingBox())!).map(Math.round);
-  // the page itself glides in first
-  let before = await secondRow();
-  await expect(async () => {
-    const last = before;
-    await page.waitForTimeout(100);
-    before = await secondRow();
-    expect(before).toEqual(last);
-  }).toPass();
+  // measured from the heading, because the page itself glides in first
+  const secondRow = () =>
+    rows(page)
+      .nth(1)
+      .evaluate((item) => {
+        const box = item.getBoundingClientRect();
+        const heading = document.querySelector("h1")!.getBoundingClientRect();
+        return [box.left - heading.left, box.top - heading.top, box.width, box.height].map(Math.round);
+      });
+  const before = await secondRow();
 
   await row(page, /^die Stadt/).click();
   const open = openWord(page, /die Stadt/);
