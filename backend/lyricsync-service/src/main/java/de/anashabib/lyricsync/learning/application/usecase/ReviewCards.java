@@ -6,6 +6,7 @@ import de.anashabib.lyricsync.learning.application.port.out.PlayedSongStore.Sour
 import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore;
 import de.anashabib.lyricsync.learning.domain.model.HeardWord;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
+import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntFunction;
 
 /** Which words get a card (ADR-0018). Runs in the caller's transaction, with the learner locked. */
 @Component
@@ -65,25 +68,31 @@ class ReviewCards {
         return !cards.entries(accountId).isEmpty();
     }
 
-    /** Words of the played songs, then random ones from the library. */
-    void pickMore(Learner learner, int count, Instant now) {
-        int missing = count - pick(learner, count, now);
+    /** Words for this exercise: of the played songs, then random ones from the library. */
+    void pickMore(Learner learner, Exercise exercise, Instant now) {
+        int missing = NEW_A_DAY - pick(learner, NEW_A_DAY, number -> exercise, now);
         if (missing == 0) {
             return;
         }
         String level = learner.level() == null ? null : learner.level().name();
         lines.randomWords(level, WORTH_LEARNING, cards.entries(learner.accountId()), missing).forEach(word ->
-                cards.addPicked(learner.accountId(), word.songId(), List.of(new HeardWord(word.entryId(), word.lineId())), learner.dayOf(now), now));
+                cards.addPicked(learner.accountId(), word.songId(), new HeardWord(word.entryId(), word.lineId()), exercise, learner.dayOf(now), now));
+    }
+
+    /** The exercises share today's new words: three start as cards and two as gaps. */
+    void pick(Learner learner, int count, Instant now) {
+        pick(learner, count, number -> number % 2 == 0 ? Exercise.CARD : Exercise.GAP, now);
     }
 
     /** @return how many it found */
-    int pick(Learner learner, int count, Instant now) {
+    private int pick(Learner learner, int count, IntFunction<Exercise> first, Instant now) {
         UUID accountId = learner.accountId();
         Set<UUID> known = cards.entries(accountId);
         List<HeardWord.Song> songs = played.sources(accountId, SONGS_AT_ONCE).stream().map(source -> wordsOf(source, known)).toList();
         Map<UUID, List<HeardWord>> picked = HeardWord.mixed(songs, known, count, random);
+        AtomicInteger number = new AtomicInteger();
         picked.forEach((songId, words) -> {
-            cards.addPicked(accountId, songId, words, learner.dayOf(now), now);
+            words.forEach(word -> cards.addPicked(accountId, songId, word, first.apply(number.getAndIncrement()), learner.dayOf(now), now));
             played.gaveWords(accountId, songId, words.size());
         });
         Set<UUID> knownNow = cards.entries(accountId);

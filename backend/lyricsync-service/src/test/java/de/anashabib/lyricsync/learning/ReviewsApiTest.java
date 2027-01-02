@@ -84,9 +84,9 @@ class ReviewsApiTest {
         play(anna, song);
         finish(anna, song);
 
-        due(anna).andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.cards[?(@.saved == true)]").isEmpty())
+        due(anna).andExpect(jsonPath("$.due").value(3)).andExpect(jsonPath("$.cards[?(@.saved == true)]").isEmpty())
                 .andExpect(jsonPath("$.cards[?(@.lemma == 'ist')]").isEmpty());
-        due(anna).andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.more").value(false));
+        gaps(anna).andExpect(jsonPath("$.due").value(2)).andExpect(jsonPath("$.more").value(false));
     }
 
     @Test
@@ -95,19 +95,21 @@ class ReviewsApiTest {
             play(anna, songWith("a" + i, "b" + i, "c" + i));
         }
 
-        due(anna).andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.more").value(true));
+        due(anna).andExpect(jsonPath("$.more").value(true));
+        assertThat(waiting(anna)).isEqualTo(5);
         assertThat(jdbc.queryForObject("SELECT count(DISTINCT song_id) FROM learning.review_card WHERE learner_id = ?", Integer.class, anna)).isEqualTo(4);
         daysPass(anna, 1);
-        due(anna).andExpect(jsonPath("$.due").value(10)).andExpect(jsonPath("$.cards.length()").value(5)); // five new ones in one session
+        assertThat(waiting(anna)).isEqualTo(10);
     }
 
     @Test
     void fiveMoreWordsOnRequest() throws Exception {
         play(anna, song);
         play(anna, songWith("more1", "more2", "more3", "more4"));
-        due(anna).andExpect(jsonPath("$.due").value(5));
+        assertThat(waiting(anna)).isEqualTo(5);
 
-        more(anna).andExpect(jsonPath("$.due").value(10)).andExpect(jsonPath("$.more").value(false));
+        more(anna).andExpect(jsonPath("$.due").value(8)).andExpect(jsonPath("$.more").value(false));
+        gaps(anna).andExpect(jsonPath("$.due").value(2)); // all five are for the cards
         assertThat(pickedFromOtherSongs(anna)).as("the played songs give their words first").isEqualTo(1);
     }
 
@@ -119,7 +121,7 @@ class ReviewsApiTest {
                 .andExpect(jsonPath("$.cards[?(@.lemma == 'ist')]").isEmpty())
                 .andExpect(jsonPath("$.cards[0].line.audioUrl").isNotEmpty());
         due(anna).andExpect(jsonPath("$.due").value(5));
-        gaps(anna).andExpect(jsonPath("$.due").value(5));
+        gaps(anna).andExpect(jsonPath("$.due").value(0));
     }
 
     @Test
@@ -142,23 +144,23 @@ class ReviewsApiTest {
         counts(anna).andExpect(jsonPath("$.cards").value(0)).andExpect(jsonPath("$.gaps").value(0));
         play(anna, song);
 
-        counts(anna).andExpect(jsonPath("$.cards").value(5)).andExpect(jsonPath("$.gaps").value(5));
+        counts(anna).andExpect(jsonPath("$.cards").value(3)).andExpect(jsonPath("$.gaps").value(2));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM learning.review_card WHERE learner_id = ?", Integer.class, anna)).isZero();
 
         answer(anna, ids(anna).getFirst(), true).andExpect(status().isOk());
-        counts(anna).andExpect(jsonPath("$.cards").value(4)).andExpect(jsonPath("$.gaps").value(5));
+        counts(anna).andExpect(jsonPath("$.cards").value(2)).andExpect(jsonPath("$.gaps").value(2));
         mockMvc.perform(get(REVIEWS + "count")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void onAnotherDayTheSongBringsItsOtherWords() throws Exception {
         play(anna, song);
-        due(anna).andExpect(jsonPath("$.due").value(5));
+        assertThat(waiting(anna)).isEqualTo(5);
         daysPass(anna, 1);
-        due(anna).andExpect(jsonPath("$.due").value(5)); // opening the review again isn't enough
+        assertThat(waiting(anna)).isEqualTo(5); // opening the review again isn't enough
         play(anna, song);
 
-        due(anna).andExpect(jsonPath("$.due").value(7));
+        assertThat(waiting(anna)).isEqualTo(7);
     }
 
     @Test
@@ -181,13 +183,14 @@ class ReviewsApiTest {
     }
 
     @Test
-    void aMissedWordComesBackWithoutItsSongAndBeforeTheOthers() throws Exception {
+    void aMissedWordComesBackWithoutItsSongAndIsAlwaysInTheRound() throws Exception {
         play(anna, song);
         String missed = ids(anna).getLast();
         answer(anna, missed, false);
         daysPass(anna, 1);
 
-        assertThat(ids(anna)).hasSize(5).startsWith(missed);
+        assertThat(ids(anna)).hasSize(3).contains(missed);
+        mockMvc.perform(get(REVIEWS + "due?limit=1").with(as(anna, "MEMBER"))).andExpect(jsonPath("$.cards[0].id").value(missed));
     }
 
     @Test
@@ -249,8 +252,8 @@ class ReviewsApiTest {
         save(anna, lost);
         finish(anna, song);
 
-        due(anna).andExpect(jsonPath("$.due").value(5))
-                .andExpect(jsonPath("$.cards[?(@.saved == true)].lemma").value("lost"));
+        assertThat(waiting(anna)).isEqualTo(5);
+        due(anna).andExpect(jsonPath("$.cards[?(@.saved == true)].lemma").value("lost"));
     }
 
     @Test
@@ -259,12 +262,13 @@ class ReviewsApiTest {
             save(anna, tokenOf(lemma));
         }
         play(anna, song);
-        due(anna).andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.cards[?(@.saved == true)]").value(hasSize(3)));
+        assertThat(waiting(anna)).isEqualTo(5);
+        due(anna).andExpect(jsonPath("$.cards[?(@.saved == true)]").value(hasSize(3)));
 
         for (String lemma : List.of("w4", "w5", "w6", "w7")) {
             save(anna, tokenOf(lemma));
         }
-        due(anna).andExpect(jsonPath("$.due").value(7));
+        assertThat(waiting(anna)).isEqualTo(7);
     }
 
     @Test
@@ -321,10 +325,10 @@ class ReviewsApiTest {
         remove(anna, card).andExpect(status().isNotFound());
         answer(anna, card, true).andExpect(status().isNotFound());
         finish(anna, song);
-        due(anna).andExpect(jsonPath("$.due").value(4));
+        due(anna).andExpect(jsonPath("$.due").value(2));
 
         save(anna, lost);
-        due(anna).andExpect(jsonPath("$.due").value(5));
+        due(anna).andExpect(jsonPath("$.due").value(3));
     }
 
     @Test
@@ -350,7 +354,7 @@ class ReviewsApiTest {
     @Test
     void nothingFromAnUnpublishedSong() throws Exception {
         finish(anna, song);
-        due(anna).andExpect(jsonPath("$.due").value(5));
+        assertThat(waiting(anna)).isEqualTo(5);
         jdbc.update("UPDATE catalog.song SET status = 'READY_FOR_REVIEW', published_at = NULL WHERE id = ?", song);
 
         due(anna).andExpect(jsonPath("$.due").value(0)).andExpect(jsonPath("$.cards").isEmpty());
@@ -393,7 +397,7 @@ class ReviewsApiTest {
             assertThat(threads.invokeAll(Collections.nCopies(8, open)).stream().map(done -> done.resultNow()).toList()).containsOnly(200);
         }
 
-        due(anna).andExpect(jsonPath("$.due").value(5));
+        assertThat(waiting(anna)).isEqualTo(5);
     }
 
     @Test
@@ -401,7 +405,7 @@ class ReviewsApiTest {
         mockMvc.perform(post("/api/me/guest-import").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"completedSongs\": [\"" + song + "\"]}").with(as(anna, "MEMBER"))).andExpect(status().isOk());
 
-        due(anna).andExpect(jsonPath("$.due").value(5));
+        assertThat(waiting(anna)).isEqualTo(5);
     }
 
     @Test
@@ -465,11 +469,13 @@ class ReviewsApiTest {
         String word = card(anna, "lost");
         answer(anna, word, true).andExpect(status().isOk());
         due(anna).andExpect(jsonPath("$.due").value(0));
+        gaps(anna).andExpect(jsonPath("$.due").value(0)); // not twice on one day
+        daysPass(anna, 1);
         gaps(anna).andExpect(jsonPath("$.due").value(1)).andExpect(jsonPath("$.cards[0].id").value(word))
                 .andExpect(jsonPath("$.cards[0].daysIfKnown").value(3));
 
         answerGap(anna, word, false).andExpect(status().isOk());
-        week(anna).andExpect(jsonPath("$.today.reviewedWords").value(1)); // one word, practised twice
+        week(anna).andExpect(jsonPath("$.today.reviewedWords").value(1));
         mockMvc.perform(delete(REVIEWS + word + "/answer?exercise=gaps").with(as(anna, "MEMBER"))).andExpect(status().isNoContent());
         gaps(anna).andExpect(jsonPath("$.due").value(1));
         due(anna).andExpect(jsonPath("$.due").value(0));
@@ -486,6 +492,7 @@ class ReviewsApiTest {
         gaps(anna).andExpect(jsonPath("$.due").value(0));
         answer(anna, word, true).andExpect(status().isOk());
 
+        daysPass(anna, 1);
         save(anna, lost); // brings the gap back, and the card goes on where it was
         gaps(anna).andExpect(jsonPath("$.due").value(1));
         due(anna).andExpect(jsonPath("$.due").value(0));
@@ -497,7 +504,7 @@ class ReviewsApiTest {
     @Test
     void deletingASavedWordTakesItOutOfBoth() throws Exception {
         String saved = JsonPath.read(save(anna, lost).andReturn().getResponse().getContentAsString(), "$.word.id");
-        gaps(anna).andExpect(jsonPath("$.due").value(1));
+        due(anna).andExpect(jsonPath("$.due").value(1));
         mockMvc.perform(delete("/api/vocab/" + saved).with(as(anna, "MEMBER"))).andExpect(status().isNoContent());
 
         due(anna).andExpect(jsonPath("$.due").value(0));
@@ -511,6 +518,7 @@ class ReviewsApiTest {
         jdbc.update("UPDATE learning.review_progress SET known_in_a_row = 4 WHERE card_id = ?::uuid", word);
         answerGap(anna, word, true).andExpect(jsonPath("$.learned").value(true));
         week(anna).andExpect(jsonPath("$.learned").value(1));
+        daysPass(anna, 1);
         due(anna).andExpect(jsonPath("$.due").value(1)); // the card goes on
 
         answer(anna, word, true).andExpect(jsonPath("$.learned").value(true));
@@ -532,6 +540,7 @@ class ReviewsApiTest {
             save(anna, token);
         }
 
+        nextTurn(anna);
         gaps(anna).andExpect(jsonPath("$.cards[?(@.lemma == 'Berg')].line.words[0].article.start").value(4))
                 .andExpect(jsonPath("$.cards[?(@.lemma == 'Berg')].line.words[0].article.end").value(7))
                 .andExpect(jsonPath("$.cards[?(@.lemma == 'gehen')].line.words[0].article.start").isEmpty())
@@ -569,6 +578,8 @@ class ReviewsApiTest {
         mockMvc.perform(get(REVIEWS + "due")).andExpect(status().isUnauthorized());
         mockMvc.perform(post(REVIEWS + card + "/answer").contentType(MediaType.APPLICATION_JSON).content("{}").with(as(anna, "MEMBER")))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(post(REVIEWS + card + "/answer").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"recall\": \"KNOWN\", \"mistake\": \"FORM\"}").with(as(anna, "MEMBER"))).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -578,10 +589,72 @@ class ReviewsApiTest {
         clearInvocations(meanings, lines);
 
         mockMvc.perform(get(REVIEWS + "due?limit=2").with(as(anna, "MEMBER")))
-                .andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.cards.length()").value(2));
+                .andExpect(jsonPath("$.due").value(3)).andExpect(jsonPath("$.cards.length()").value(2));
 
         verify(meanings, times(1)).of(any());
         verify(lines, times(1)).clips(any());
+    }
+
+    @Test
+    void aWordThatWaitsInBothExercisesTakesTurnsAndNeverComesTwiceOnOneDay() throws Exception {
+        play(anna, song);
+        List<String> cards = ids(anna);
+        List<String> gaps = gapIds(anna);
+        assertThat(cards).hasSize(3).doesNotContainAnyElementsOf(gaps);
+        assertThat(gaps).hasSize(2);
+
+        answer(anna, cards.getFirst(), true);
+        assertThat(gapIds(anna)).containsExactlyInAnyOrderElementsOf(gaps); // the word isn't a gap on the same day
+        undo(anna, cards.getFirst());
+        daysPass(anna, 1);
+        nextTurn(anna);
+        assertThat(gapIds(anna)).containsExactlyInAnyOrderElementsOf(cards);
+        assertThat(ids(anna)).containsExactlyInAnyOrderElementsOf(gaps);
+
+        String learnedAsCard = ids(anna).getFirst();
+        jdbc.update("UPDATE learning.review_progress SET known_in_a_row = 5, due_on = NULL WHERE exercise = 'CARD' AND card_id = ?::uuid", learnedAsCard);
+        assertThat(gapIds(anna)).as("nothing to take turns with any more").contains(learnedAsCard);
+    }
+
+    @Test
+    void aSavedWordIsACardFirst() throws Exception {
+        save(anna, lost);
+        save(anna, tokenOf("w7"));
+
+        due(anna).andExpect(jsonPath("$.due").value(2));
+        gaps(anna).andExpect(jsonPath("$.due").value(0));
+    }
+
+    @Test
+    void moreWordsInAGapAreForTheGaps() throws Exception {
+        mockMvc.perform(post(REVIEWS + "more?exercise=gaps").with(as(anna, "MEMBER"))).andExpect(status().isOk());
+
+        counts(anna).andExpect(jsonPath("$.cards").value(0));
+    }
+
+    @Test
+    void aHintKeepsTheBreakAndTheMistakeIsRemembered() throws Exception {
+        save(anna, lost);
+        String word = card(anna, "lost");
+        jdbc.update("UPDATE learning.review_progress SET known_in_a_row = 2 WHERE card_id = ?::uuid", word);
+        mockMvc.perform(post(REVIEWS + word + "/answer?exercise=gaps").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"recall\": \"HELPED\", \"mistake\": \"ARTICLE\"}").with(as(anna, "MEMBER")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.learned").value(false));
+
+        assertThat(jdbc.queryForMap("SELECT known, helped, mistake, day + 7 - due_on AS off FROM learning.review_log r JOIN learning.review_progress g USING (card_id, exercise) WHERE card_id = ?::uuid", word))
+                .containsEntry("known", false).containsEntry("helped", true).containsEntry("mistake", "ARTICLE").containsEntry("off", 0);
+    }
+
+    @Test
+    void theOrderIsMixedAndStaysTheSameAfterAReload() throws Exception {
+        for (int i = 0; i < 9; i++) {
+            save(anna, songToken("m" + i));
+        }
+        List<String> order = ids(anna);
+
+        assertThat(ids(anna)).isEqualTo(order);
+        nextTurn(anna);
+        assertThat(gapIds(anna)).as("another order in the other exercise").hasSameElementsAs(order).isNotEqualTo(order);
     }
 
     private ResultActions due(UUID account) throws Exception {
@@ -590,6 +663,22 @@ class ReviewsApiTest {
 
     private List<String> ids(UUID account) throws Exception {
         return JsonPath.read(due(account).andReturn().getResponse().getContentAsString(), "$.cards[*].id");
+    }
+
+    private List<String> gapIds(UUID account) throws Exception {
+        return JsonPath.read(gaps(account).andReturn().getResponse().getContentAsString(), "$.cards[*].id");
+    }
+
+    /** In both exercises together. */
+    private int waiting(UUID account) throws Exception {
+        int cards = JsonPath.read(due(account).andReturn().getResponse().getContentAsString(), "$.due");
+        int gaps = JsonPath.read(gaps(account).andReturn().getResponse().getContentAsString(), "$.due");
+        return cards + gaps;
+    }
+
+    private UUID songToken(String lemma) {
+        UUID line = line(song("PUBLISHED"), 0, "eine Zeile", null);
+        return token(line, 0, "NOUN", word(lemma));
     }
 
     private ResultActions more(UUID account) throws Exception {
@@ -637,7 +726,7 @@ class ReviewsApiTest {
 
     private ResultActions answer(UUID account, String card, boolean known) throws Exception {
         return mockMvc.perform(post(REVIEWS + card + "/answer").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"known\": " + known + "}").with(as(account, "MEMBER")));
+                .content("{\"recall\": \"" + (known ? "KNOWN" : "MISSED") + "\"}").with(as(account, "MEMBER")));
     }
 
     private ResultActions gaps(UUID account) throws Exception {
@@ -646,7 +735,7 @@ class ReviewsApiTest {
 
     private ResultActions answerGap(UUID account, String card, boolean known) throws Exception {
         return mockMvc.perform(post(REVIEWS + card + "/answer?exercise=gaps").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"known\": " + known + "}").with(as(account, "MEMBER")));
+                .content("{\"recall\": \"" + (known ? "KNOWN" : "MISSED") + "\"}").with(as(account, "MEMBER")));
     }
 
     private ResultActions removeGap(UUID account, String card) throws Exception {
@@ -679,7 +768,12 @@ class ReviewsApiTest {
                 .content("{\"tokenId\": \"" + token + "\"}").with(as(account, "MEMBER"))).andExpect(status().is2xxSuccessful());
     }
 
-    /** Moves everything that happened into the past instead of the clock into the future. */
+    /** Cards become gaps and gaps become cards, as on the next day. */
+    private void nextTurn(UUID account) {
+        jdbc.update("UPDATE learning.review_card SET turn = 1 - turn WHERE learner_id = ?", account);
+    }
+
+    /** Moves everything that happened into the past instead of the clock into the future. Whose turn it is stays. */
     private void daysPass(UUID account, int days) {
         jdbc.update("""
                 UPDATE learning.review_log SET day = day - 10000 - ?, due_before = due_before - ?

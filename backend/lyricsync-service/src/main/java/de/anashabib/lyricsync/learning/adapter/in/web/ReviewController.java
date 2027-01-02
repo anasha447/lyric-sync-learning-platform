@@ -61,7 +61,7 @@ class ReviewController {
     @PostMapping("/{id}/answer")
     ReviewResult answer(Principal account, @PathVariable UUID id, @RequestParam(defaultValue = CARDS) String exercise,
                         @Valid @RequestBody AnswerRequest request) {
-        return reviews.answer(idOf(account), id, exercise(exercise), request.known())
+        return reviews.answer(idOf(account), id, exercise(exercise), request.recall(), request.mistake())
                 .orElseThrow(() -> notFound("You have no word to review with id " + id));
     }
 
