@@ -68,4 +68,11 @@ describe("typing", () => {
     expect(shown("shon", "schön")).toBe("s_hön"); // many keyboards have no ö
     expect(shown("", "Stadt")).toBe("_____");
   });
+
+  it("marks the difference only when the answers are close", () => {
+    expect(compare("Nackt", "Nacht").close).toBe(true);
+    expect(compare("Der Nacht", "Die Nacht").close).toBe(true);
+    expect(compare("Sonnenschein", "sagen").close).toBe(false);
+    expect(compare("Die Sonne", "Die Nacht").close).toBe(false);
+  });
 });

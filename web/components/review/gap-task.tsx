@@ -65,8 +65,7 @@ function Hint({ mistake, typed, gap, meaning }: { mistake: Mistake; typed: strin
 
 /** With the letters marked that weren't typed, if it was close. */
 function RightAnswer({ typed, answer }: { typed: string; answer: string }) {
-  const { letters } = compare(typed, answer);
-  const close = letters.filter(({ right }) => right).length * 2 > letters.length;
+  const { letters, close } = compare(typed, answer);
   return (
     <Word>
       {letters.map(({ letter, right }, i) =>

@@ -1,3 +1,5 @@
+import { withoutNotes } from "./short-meaning";
+
 type Range = { start: number; end: number };
 export type Place = Range & { article: Range | null };
 
@@ -58,7 +60,6 @@ const formsOf = ({ lemma, plural, present, past, perfect }: KnownForms) =>
 const bareEnglish = (text: string) =>
   text
     .toLowerCase()
-    .replace(/\([^)]*\)/g, "")
     .trim()
     .replace(/^(to|the|an?) /, "");
 
@@ -68,15 +69,16 @@ export function findMistake(typed: string, { text, article, word }: Gap, known: 
   if (!word) return "ARTICLE";
   const bare = typed.trim().replace(ARTICLE, "");
   if (article && isRight(bare, word)) return "ARTICLE";
-  if (known.meanings.flatMap((meaning) => meaning.split(/[;,]/)).some((meaning) => bareEnglish(meaning) === bareEnglish(typed))) return "MEANING";
+  if (known.meanings.flatMap((meaning) => withoutNotes(meaning).split(/[;,]/)).some((meaning) => bareEnglish(meaning) === bareEnglish(typed))) return "MEANING";
   if (formsOf(known).some((form) => isRight(bare, form))) return "FORM";
   return compare(bare, word).changes <= (word.length > 6 ? 2 : 1) ? "SPELLING" : "OTHER";
 }
 
 const baseLetter = (letter: string) => letter.normalize("NFD")[0];
 
-/** Lines up what was typed with the answer: which letters of the answer are there, and how many changes lie between them. */
-export function compare(typed: string, wanted: string): { letters: { letter: string; right: boolean }[]; changes: number } {
+/** Lines up what was typed with the answer: which letters of the answer are there, and how many changes lie between them.
+ * Only a close answer is worth marking: "Sonnenschein" for "sagen" has three right letters by chance. */
+export function compare(typed: string, wanted: string): { letters: { letter: string; right: boolean }[]; changes: number; close: boolean } {
   const plain = (text: string) => [...text.normalize("NFC").toLocaleLowerCase("de").trim()].map(baseLetter);
   const from = plain(typed);
   const shown = [...wanted.normalize("NFC")];
@@ -96,5 +98,6 @@ export function compare(typed: string, wanted: string): { letters: { letter: str
     } else if (changes[i][j] === changes[i - 1][j] + 1) i--;
     else j--;
   }
-  return { letters: shown.map((letter, i) => ({ letter, right: right[i] })), changes: changes[from.length][to.length] };
+  const apart = changes[from.length][to.length];
+  return { letters: shown.map((letter, i) => ({ letter, right: right[i] })), changes: apart, close: apart * 2 < to.length };
 }
