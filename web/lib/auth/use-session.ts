@@ -6,7 +6,7 @@ import { markHintSeen, type Hint } from "@/lib/words/hints";
 import { forgetSignIn, guestAnswers, mayBeSignedIn, rememberSignIn } from "./guest";
 
 export type Account = { email: string; emailVerified: boolean; role: "LEARNER" | "ADMIN" };
-export type Learner = { displayName: string | null; level: string | null; hintsSeen: string[] };
+export type Learner = { displayName: string | null; level: string | null; timezone?: string; hintsSeen: string[] };
 
 const SESSION = ["session"] as const;
 /** Everything about the learner has a key that starts like this, and goes when somebody signs in or out. */
@@ -56,6 +56,12 @@ async function loadLearner(client: QueryClient): Promise<Learner> {
   return getJson<Learner>("/api/me/learner");
 }
 
+/** A learner's day ends at their own midnight. Without this, at midnight UTC. */
+function tellTimezone({ timezone }: Learner) {
+  const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (timezone && here && timezone !== here) void sendJson("PATCH", "/api/me/learner", { timezone: here }).catch(() => {}); // the next visit tries again
+}
+
 /** The learner of this account; undefined for guests and while it loads. */
 export function useLearner(): Learner | undefined {
   const client = useQueryClient();
@@ -66,6 +72,7 @@ export function useLearner(): Learner | undefined {
     queryFn: async () => {
       const learner = await loadLearner(client);
       learner.hintsSeen.forEach((hint) => markHintSeen(hint as Hint)); // seen on another device
+      tellTimezone(learner);
       return learner;
     },
   });

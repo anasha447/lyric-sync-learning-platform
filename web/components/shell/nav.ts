@@ -1,6 +1,10 @@
 import { Bookmark, GalleryVerticalEnd, Heart, House, Library, type LucideIcon } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; color: string };
+import type { Exercise } from "@/lib/review/reviews";
+
+/** One of the pages behind an entry that opens. `exercise` has a number: how many words wait in it. */
+export type NavPage = { href: string; label: string; exercise: Exercise };
+export type NavItem = { href: string; label: string; icon: LucideIcon; color: string; pages?: NavPage[] };
 export type NavGroup = { label?: string; items: NavItem[] };
 
 /** The sidebar and the phone's menu (DESIGN.md → Navigation). */
@@ -15,7 +19,16 @@ export const navGroups: NavGroup[] = [
   {
     label: "Learn",
     items: [
-      { href: "/review", label: "Review", icon: GalleryVerticalEnd, color: "text-sound" },
+      {
+        href: "/review",
+        label: "Review",
+        icon: GalleryVerticalEnd,
+        color: "text-sound",
+        pages: [
+          { href: "/review/cards", label: "Word cards", exercise: "cards" },
+          { href: "/review/gaps", label: "Fill the gap", exercise: "gaps" },
+        ],
+      },
       { href: "/vocabulary", label: "Saved words", icon: Bookmark, color: "text-gender-der" },
     ],
   },
@@ -29,5 +42,6 @@ export function isActive(pathname: string, href: string): boolean {
 /** What the phone's top bar calls this page; a page without an entry in the menu has the site's name. */
 export function pageName(pathname: string): string {
   if (isActive(pathname, "/profile")) return "Profile";
-  return navGroups.flatMap(({ items }) => items).find(({ href }) => isActive(pathname, href))?.label ?? "Deutify";
+  const items = navGroups.flatMap((group) => group.items);
+  return [...items.flatMap(({ pages = [] }) => pages), ...items].find(({ href }) => isActive(pathname, href))?.label ?? "Deutify";
 }

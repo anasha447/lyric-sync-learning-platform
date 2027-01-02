@@ -22,7 +22,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
-**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16, FE-5.20, FE-5.21, FE-5.22, FE-5.23), FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16, FE-5.20, FE-5.21, FE-5.22, FE-5.23), FE-5.7, LRN-5, LRN-6, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
 
 ---
 
@@ -60,7 +60,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 | **FE-5.21** Library | Option 1: categories with at least three songs, one row with the levels, "Not completed" and "Sort by", then the song cards. "Not completed" works for guests too, and its cards go on where somebody stopped | The address keeps the choice; the orders come from the backend; works at 390 and 1440 px |
 | **FE-5.22** Saved words | Option 1: a list with the word, its meaning and its line; the open word beside it on a PC, in the list on a phone. The backend searches, filters by der, die, das, verbs and other, and sorts | The cover plays only the line; removing has Undo; nothing jumps when a word opens; works at 390 and 1440 px |
 | **FE-5.23** Favourites page | The newest covers at the top, then the songs as rows: play in place, category, level, length, progress of a started song, heart. With empty, guest, loading and error states | The heart has Undo and keeps the place; a started song goes on where the learner stopped; works at 390 and 1440 px |
-| **FE-5.7** Review | Words that are already saved show **Saved** in the word card (FE-5.20 built the button). The player reports a finished song, then *"5 words from this song are ready. Review now?"* Review: cards that turn, Back and Next, the line's audio clip, **Not yet** and **I know it**, Undo, Remove, summary *"Nice work, Anas"*. | One card at a time, gentle card transitions | BE-5.5 |
+| **FE-5.7** Review | Done, with Fill the gap in Review (LRN-4): word cards that turn, gaps to type, random words, two free words a day for guests, *"5 words are ready to review."* after a song. Still open: words that are already saved show **Saved** in the word card of a song after a reload. | One card at a time, gentle card transitions | BE-5.5 |
 | **FE-5.8** Daily goal and week | Today's goal and the last seven days in the account block, Home's card *"5 moments are waiting for you"*, the summary every three days. | Steady Numbers rule | BE-5.8 |
 | **FE-5.10** Clearer song screen | The active line lights up word by word; the "der die das" legend with letters to switch on; loop and speed in the mini player; thin PC header; word panel on wide screens. | Sound, Marker and Follow-the-Song rules | FE-4.8 |
 | **FE-5.11** One row per line | Every line and translation on one row with even gaps; the active line in the middle; no letters on nouns and no colour moving through the line until words have times. | Marker and Follow-the-Song rules | FE-5.10 |
@@ -97,6 +97,8 @@ Rules and order: PROJECT_SPEC 6.7; statistics: 7.9.
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
 | **LRN-1** Key forms | The word card shows the plural of a noun, and present, past and perfect of a verb. | Two or three quiet lines, no table | Reliability sprint |
+| **LRN-5** Der, die or das | A third exercise under Review: hear the line, choose the article of its noun in three colours. Only nouns whose gender is known. It has its own progress. | One tap per word, no typing; the colours always with their word | FE-5.7 |
+| **LRN-6** Exercises that grow | The answers of all learners say how difficult a word is, without names. Easier words come first. A gap starts with the word alone, later with its article, then with two words of the line; the sound always stays. The admin sees the hardest words of a song. | Nothing says "level up": it just becomes a little harder | FE-5.7 |
 | **LRN-2** Fill the gap | Optional: type the missing word, with forgiving spelling; pause, skip, replay. | The input sits in the line; errors with icon and sentence | FE-5.6 |
 | **LRN-3** Grammar focus | Optional: show Akkusativ, Dativ or both. A small "Akk" or "Dat" after the group; **no box, line or background**. The reason is two short lines in the word card. Verbs are never marked. | Only the small label, in words and not in a gender colour (DESIGN.md, Word card) | BE-6.5, FE-6.3 |
 

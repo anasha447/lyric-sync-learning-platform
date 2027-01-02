@@ -24,6 +24,15 @@ public interface PublishedLines {
     /** Every word of a song that has a dictionary entry, in order; nothing if learners can't see the song. */
     List<SongWord> wordsOf(UUID songId);
 
+    /**
+     * Random words from the whole library, each in one of its lines.
+     *
+     * @param level         songs of this level come first; null if none does
+     * @param partsOfSpeech as in {@link SongWord}
+     * @param without       entries that aren't wanted
+     */
+    List<WordPlace> randomWords(String level, Set<String> partsOfSpeech, Set<UUID> without, int most);
+
     /** Those of the given tokens that are words of this song, if learners can see it. */
     Map<UUID, SungWord> wordsIn(UUID songId, Collection<UUID> tokenIds);
 

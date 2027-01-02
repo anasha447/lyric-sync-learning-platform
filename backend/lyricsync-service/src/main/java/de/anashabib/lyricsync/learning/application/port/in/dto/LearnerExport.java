@@ -58,6 +58,6 @@ public record LearnerExport(Instant exportedAt, Map<String, Object> account, Lea
     public record Progress(String exercise, int knownInARow, LocalDate nextOn, Instant removedAt) {
     }
 
-    public record Answer(String exercise, LocalDate day, boolean known, Instant answeredAt) {
+    public record Answer(String exercise, LocalDate day, boolean known, boolean helped, String mistake, Instant answeredAt) {
     }
 }

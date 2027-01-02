@@ -1,6 +1,8 @@
 package de.anashabib.lyricsync.learning.application.usecase;
 
 import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
+import de.anashabib.lyricsync.learning.domain.model.enums.Mistake;
+import de.anashabib.lyricsync.learning.domain.model.enums.Recall;
 import de.anashabib.lyricsync.catalog.PublishedSongs;
 import de.anashabib.lyricsync.catalog.SongSuggestions;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
@@ -16,6 +18,7 @@ import de.anashabib.lyricsync.dictionary.WordMeanings.Word;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Card;
+import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewCounts;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore;
@@ -26,8 +29,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -64,8 +69,26 @@ class ReviewService implements ReviewsUseCase {
     public DueReviews more(UUID accountId, Exercise exercise, int limit) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
-        reviewCards.pick(learners.getToChange(accountId), ReviewCards.NEW_A_DAY, now);
+        reviewCards.pickMore(learners.getToChange(accountId), exercise, now);
         return waiting(accountId, exercise, limit, now);
+    }
+
+    @Override
+    public DueReviews again(UUID accountId, Exercise exercise, int limit) {
+        List<UUID> round = due(accountId, exercise, limit).cards().stream().map(Card::id).toList();
+        Instant now = Instant.now();
+        reviewCards.exchange(learners.getToChange(accountId), exercise, round, now);
+        return waiting(accountId, exercise, limit, now);
+    }
+
+    @Override
+    public ReviewCounts count(UUID accountId) {
+        Instant now = Instant.now();
+        learners.add(Learner.create(accountId, now));
+        Learner learner = learners.get(accountId);
+        int coming = reviewCards.comingToday(learner, now);
+        return new ReviewCounts(coming - coming / 2 + visible(accountId, Exercise.CARD, now).cards().size(),
+                coming / 2 + visible(accountId, Exercise.GAP, now).cards().size());
     }
 
     @Override
@@ -88,31 +111,46 @@ class ReviewService implements ReviewsUseCase {
         return reviewCards.hasMore(learner.accountId()) && reviewCards.missingToday(learner, now) > 0;
     }
 
+    private record Visible(List<ReviewCard> cards, Map<UUID, Word> words, Map<UUID, Clip> clips) {
+    }
+
     /** One question to the dictionary and one to the catalog, however many words there are. */
-    private DueReviews waiting(UUID accountId, Exercise exercise, int limit, Instant now) {
+    private Visible visible(UUID accountId, Exercise exercise, Instant now) {
         List<ReviewCard> due = cards.findDue(accountId, exercise, learners.get(accountId).dayOf(now));
         Map<UUID, Word> words = dictionary.of(due.stream().map(ReviewCard::entryId).toList());
         Map<UUID, Clip> clips = lines.clips(due.stream().flatMap(card -> card.lineIds().stream()).distinct().toList());
-        List<ReviewCard> visible = due.stream()
+        return new Visible(due.stream()
                 .filter(card -> words.containsKey(card.entryId()) && card.lineIds().stream().anyMatch(clips::containsKey))
-                .filter(card -> exercise != Exercise.GAP || !shownLine(card, clips).placesOf(card.entryId()).isEmpty()).toList();
+                .filter(card -> exercise != Exercise.GAP || !shownLine(card, clips).placesOf(card.entryId()).isEmpty()).toList(), words, clips);
+    }
+
+    private DueReviews waiting(UUID accountId, Exercise exercise, int limit, Instant now) {
+        Visible found = visible(accountId, exercise, now);
+        List<ReviewCard> visible = found.cards();
+        LocalDate today = learners.get(accountId).dayOf(now);
         List<Card> session = Stream.of(visible.stream().filter(ReviewCard::wasMissed),
                         visible.stream().filter(card -> !card.wasMissed() && !card.isNew()),
                         visible.stream().filter(ReviewCard::isNew).limit(ReviewCards.NEW_A_DAY))
                 .flatMap(group -> group).limit(limit)
-                .map(card -> details(card, words.get(card.entryId()), clips)).toList();
-        return new DueReviews(visible.size(), reviewCards.hasMore(accountId), session);
+                .sorted(Comparator.comparing(card -> place(card, exercise, today)))
+                .map(card -> details(card, found.words().get(card.entryId()), found.clips())).toList();
+        return new DueReviews(visible.size(), reviewCards.hasMore(accountId), reviewCards.hasAny(accountId), session);
+    }
+
+    /** A mixed order that is another one each day and in each exercise, and the same after a reload. */
+    private static UUID place(ReviewCard card, Exercise exercise, LocalDate today) {
+        return UUID.nameUUIDFromBytes((card.id() + exercise.name() + today).getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
-    public Optional<ReviewResult> answer(UUID accountId, UUID cardId, Exercise exercise, boolean known) {
+    public Optional<ReviewResult> answer(UUID accountId, UUID cardId, Exercise exercise, Recall recall, Mistake mistake) {
         Instant now = Instant.now();
         LocalDate today = lockAndGetToday(accountId, now);
         return cards.find(accountId, cardId, exercise).map(card -> {
             ReviewProgress progress = card.progress();
             if (progress.isDue(today)) {
-                progress = progress.answer(known, today);
-                cards.answer(card, exercise, known, progress, today, now);
+                progress = progress.answer(recall, today);
+                cards.answer(card, exercise, recall, mistake, progress, today, now);
             }
             return new ReviewResult(progress.dueOn(), progress.learned());
         });

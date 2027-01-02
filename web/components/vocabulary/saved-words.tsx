@@ -13,7 +13,6 @@ import { ShowMore, SongsNotLoaded } from "@/components/songs/song-grid";
 import { SortMenu } from "@/components/sort-menu";
 import { useAccount } from "@/lib/auth/use-session";
 import { duration, ease } from "@/lib/motion";
-import { usePlayingSong } from "@/lib/player/playing-song";
 import { useLineSound } from "@/lib/player/use-line-sound";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
@@ -157,16 +156,12 @@ function WordSearch({ value, onSearch }: { value: string; onSearch: (text: strin
 /** The list, with the open word beside it on a PC, and in its row's place on a phone. */
 function WordList({ words, onRemove }: { words: SavedWord[]; onRemove: (word: SavedWord) => void }) {
   const beside = useMediaQuery("(min-width: 1024px)");
-  const { current } = usePlayingSong();
   const sound = useLineSound();
   const [openId, setOpenId] = useState<string | null>(null);
   const opened = words.find(({ id }) => id === openId);
   const titleId = useId();
 
-  const open = (word: SavedWord) => {
-    current?.player.pause();
-    setOpenId(word.id);
-  };
+  const open = (word: SavedWord) => setOpenId(word.id);
   const close = (word: SavedWord) => {
     setOpenId(null);
     // on a phone the row is back only after this

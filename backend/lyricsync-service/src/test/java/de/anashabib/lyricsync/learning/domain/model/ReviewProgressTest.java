@@ -1,5 +1,6 @@
 package de.anashabib.lyricsync.learning.domain.model;
 
+import de.anashabib.lyricsync.learning.domain.model.enums.Recall;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -22,21 +23,28 @@ class ReviewProgressTest {
         List<Long> breaks = new ArrayList<>();
         while (word.daysIfKnown() != null) {
             LocalDate day = word.dueOn();
-            word = word.answer(true, day);
+            word = word.answer(Recall.KNOWN, day);
             breaks.add(day.until(word.dueOn(), java.time.temporal.ChronoUnit.DAYS));
         }
 
         assertThat(breaks).containsExactly(3L, 7L, 14L, 30L);
         assertThat(word.learned()).isFalse();
-        assertThat(word.answer(true, word.dueOn()).learned()).isTrue();
+        assertThat(word.answer(Recall.KNOWN, word.dueOn()).learned()).isTrue();
     }
 
     @Test
     void notYetComesBackTomorrowAndStartsAgain() {
-        ReviewProgress word = new ReviewProgress(3, TODAY).answer(false, TODAY);
+        ReviewProgress word = new ReviewProgress(3, TODAY).answer(Recall.MISSED, TODAY);
 
         assertThat(word).isEqualTo(new ReviewProgress(0, TODAY.plusDays(1)));
         assertThat(word.daysIfKnown()).isEqualTo(3);
+    }
+
+    @Test
+    void aHintKeepsTheBreakAsLongAsItWas() {
+        assertThat(new ReviewProgress(0, TODAY).answer(Recall.HELPED, TODAY)).isEqualTo(new ReviewProgress(0, TODAY.plusDays(1)));
+        assertThat(new ReviewProgress(1, TODAY).answer(Recall.HELPED, TODAY)).isEqualTo(new ReviewProgress(1, TODAY.plusDays(3)));
+        assertThat(new ReviewProgress(4, TODAY).answer(Recall.HELPED, TODAY)).isEqualTo(new ReviewProgress(4, TODAY.plusDays(30)));
     }
 
     @Test

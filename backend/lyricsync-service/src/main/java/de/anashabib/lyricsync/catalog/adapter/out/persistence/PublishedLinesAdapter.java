@@ -119,6 +119,30 @@ class PublishedLinesAdapter implements PublishedLines {
     }
 
     @Override
+    public List<WordPlace> randomWords(String level, Set<String> partsOfSpeech, Set<UUID> without, int most) {
+        return jdbc.query("""
+                SELECT song_id, line_id, dictionary_entry_id
+                FROM (SELECT DISTINCT ON (t.dictionary_entry_id) t.dictionary_entry_id, l.id AS line_id, s.id AS song_id,
+                             (s.cefr_level = CAST(? AS text)) IS TRUE AS fits
+                      FROM catalog.token t
+                      JOIN catalog.song_line l ON l.id = t.line_id
+                      JOIN catalog.song s ON s.id = l.song_id
+                      WHERE s.status = 'PUBLISHED' AND t.part_of_speech = ANY (?) AND t.dictionary_entry_id IS NOT NULL
+                        AND t.dictionary_entry_id <> ALL (?)
+                      ORDER BY t.dictionary_entry_id, fits DESC, random()) AS word
+                ORDER BY fits DESC, random()
+                LIMIT ?
+                """, statement -> {
+                    statement.setString(1, level);
+                    statement.setArray(2, statement.getConnection().createArrayOf("text", partsOfSpeech.toArray()));
+                    statement.setArray(3, statement.getConnection().createArrayOf("uuid", without.toArray()));
+                    statement.setInt(4, most);
+                },
+                (row, number) -> new WordPlace(row.getObject("song_id", UUID.class), row.getObject("line_id", UUID.class),
+                        row.getObject("dictionary_entry_id", UUID.class)));
+    }
+
+    @Override
     public Map<UUID, SungWord> wordsIn(UUID songId, Collection<UUID> tokenIds) {
         Map<UUID, SungWord> words = new HashMap<>();
         jdbc.query("""

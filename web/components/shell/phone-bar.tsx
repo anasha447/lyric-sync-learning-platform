@@ -9,6 +9,7 @@ import { Logo } from "@/components/logo";
 import { SEARCH_HASH } from "@/components/songs/search-field";
 import { keepTabInside } from "@/lib/focus";
 import { duration, ease } from "@/lib/motion";
+import { useReviewCounts } from "@/lib/review/reviews";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useStillPage } from "@/lib/use-still-page";
 import { cn } from "@/lib/utils";
@@ -25,11 +26,15 @@ export function PhoneBar() {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const button = useRef<HTMLButtonElement>(null);
+  const counts = useReviewCounts();
+  const due = counts.cards + counts.gaps;
+  const label = due > 0 ? `Menu, ${due} ${due === 1 ? "review" : "reviews"} due` : "Menu";
 
   return (
     <div className="sticky top-0 z-30 flex h-14 items-center gap-1 bg-page/82 px-1.5 backdrop-blur-[20px] md:hidden">
-      <button ref={button} type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={round}>
+      <button ref={button} type="button" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)} className={cn(round, "relative")}>
         <Menu size={22} strokeWidth={1.5} aria-hidden />
+        {due > 0 && <span aria-hidden className="absolute top-2 right-2 size-2 rounded-pill bg-sound" />}
       </button>
       <p className="truncate font-display text-title text-ink">{name}</p>
       {pathname === "/home" && (

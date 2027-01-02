@@ -16,6 +16,7 @@ describe("navigation", () => {
 
   it("names the page for the phone's top bar", () => {
     expect(pageName("/vocabulary")).toBe("Saved words");
+    expect(pageName("/review/gaps")).toBe("Fill the gap");
     expect(pageName("/profile")).toBe("Profile");
     expect(pageName("/does-not-exist")).toBe("Deutify");
   });

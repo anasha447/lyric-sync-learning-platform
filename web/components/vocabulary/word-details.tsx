@@ -8,14 +8,16 @@ import { cn } from "@/lib/utils";
 import { articleOf, markedParts, type HeardIn, type SavedWord } from "@/lib/words/word-list";
 import { GENDERS, keyForms } from "@/lib/words/words";
 
-export const genderColour = (word: SavedWord) => (articleOf(word) && word.gender ? GENDERS[word.gender].color : undefined);
+type Named = Pick<SavedWord, "lemma" | "partOfSpeech" | "gender">;
+
+export const genderColour = (word: Named) => (articleOf(word) && word.gender ? GENDERS[word.gender].color : undefined);
 
 /** What the colour says, for screen readers. */
-export const GenderNote = ({ word }: { word: SavedWord }) =>
+export const GenderNote = ({ word }: { word: Named }) =>
   articleOf(word) && word.gender ? <span lang="en" className="sr-only">, {GENDERS[word.gender].name}</span> : null;
 
 /** The line, with the saved word in its colour. Bright words stand out from a quiet line; loud ones are for the open card. */
-export function LineWithWord({ word, line, quiet = false }: { word: SavedWord; line: HeardIn; quiet?: boolean }) {
+export function LineWithWord({ word, line, quiet = false }: { word: Named; line: Pick<HeardIn, "text" | "words">; quiet?: boolean }) {
   return markedParts(line.text, line.words).map(({ text, marked }, i) => (
     <span key={i} className={marked ? cn("text-ink", quiet && "font-semibold", genderColour(word)) : undefined}>
       {text}

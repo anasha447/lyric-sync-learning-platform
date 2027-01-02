@@ -36,13 +36,14 @@ export function useLineSound() {
     });
   }, [songPlayer, stop]);
 
-  const toggle = (id: string, { audioUrl, startMs, endMs }: Sound) => {
+  /** The same line again, from its start. `speed` below 1 is slower. */
+  const play = (id: string, { audioUrl, startMs, endMs }: Sound, speed = 1) => {
     stop();
-    if (playingId === id) return;
     songPlayer?.pause();
     const audio = (audioRef.current ??= new Audio());
     if (audio.getAttribute("src") !== audioUrl) audio.setAttribute("src", audioUrl);
     audio.currentTime = startMs / 1000;
+    audio.playbackRate = speed;
     const watch = () => {
       if (audio.ended || audio.currentTime * 1000 >= endMs) stop();
       else frame.current = requestAnimationFrame(watch);
@@ -55,5 +56,6 @@ export function useLineSound() {
       toast({ icon: AlertCircle, text: "We couldn't play this line. Try again." });
     });
   };
-  return { playingId, toggle };
+  const toggle = (id: string, sound: Sound) => (playingId === id ? stop() : play(id, sound));
+  return { playingId, toggle, play, stop };
 }

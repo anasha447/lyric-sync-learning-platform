@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
 import de.anashabib.lyricsync.learning.adapter.in.web.dto.AnswerRequest;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
+import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewCounts;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,9 +42,21 @@ class ReviewController {
         return reviews.due(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
     }
 
+    /** For the menu, on every page: nothing is picked here. */
+    @GetMapping("/count")
+    ReviewCounts count(Principal account) {
+        return reviews.count(idOf(account));
+    }
+
     @PostMapping("/more")
     DueReviews more(Principal account, @RequestParam(defaultValue = CARDS) String exercise, @RequestParam(defaultValue = SESSION) int limit) {
         return reviews.more(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
+    }
+
+    /** The exercise is opened again and nothing was answered: one or two new words are other ones. */
+    @PostMapping("/again")
+    DueReviews again(Principal account, @RequestParam(defaultValue = CARDS) String exercise, @RequestParam(defaultValue = SESSION) int limit) {
+        return reviews.again(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
     }
 
     @GetMapping("/songs")
@@ -54,7 +67,7 @@ class ReviewController {
     @PostMapping("/{id}/answer")
     ReviewResult answer(Principal account, @PathVariable UUID id, @RequestParam(defaultValue = CARDS) String exercise,
                         @Valid @RequestBody AnswerRequest request) {
-        return reviews.answer(idOf(account), id, exercise(exercise), request.known())
+        return reviews.answer(idOf(account), id, exercise(exercise), request.recall(), request.mistake())
                 .orElseThrow(() -> notFound("You have no word to review with id " + id));
     }
 

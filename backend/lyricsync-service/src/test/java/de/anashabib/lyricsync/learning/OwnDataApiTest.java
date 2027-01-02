@@ -174,7 +174,7 @@ class OwnDataApiTest {
         send(post("/api/vocab"), "{\"tokenId\": \"" + word + "\"}").andExpect(status().isCreated());
         send(post("/api/progress/songs/" + song + "/complete"), null).andExpect(status().isNoContent());
         UUID card = jdbc.queryForObject("SELECT id FROM learning.review_card WHERE learner_id = ?", UUID.class, anna);
-        send(post("/api/reviews/" + card + "/answer"), "{\"known\": true}").andExpect(status().isOk());
+        send(post("/api/reviews/" + card + "/answer"), "{\"recall\": \"KNOWN\"}").andExpect(status().isOk());
         send(put("/api/favourites/" + song), null).andExpect(status().isNoContent());
         // completed songs leave the list, so this one is put there by hand
         jdbc.update("INSERT INTO learning.started_song (learner_id, song_id, position_ms, played_at) VALUES (?, ?, 3000, now())", anna, song);

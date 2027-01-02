@@ -47,14 +47,14 @@ class StoredActivityReaderAdapter implements StoredActivityReader {
                 });
         Map<UUID, List<Answer>> answers = new HashMap<>();
         jdbc.sql("""
-                        SELECT r.card_id, r.exercise, r.day, r.known, r.reviewed_at
+                        SELECT r.card_id, r.exercise, r.day, r.known, r.helped, r.mistake, r.reviewed_at
                         FROM learning.review_log r JOIN learning.review_card c ON c.id = r.card_id
                         WHERE c.learner_id = ? ORDER BY r.day, r.exercise
                         """)
                 .param(accountId)
                 .query(row -> {
                     answers.computeIfAbsent(id(row, "card_id"), card -> new ArrayList<>())
-                            .add(new Answer(row.getString("exercise"), row.getObject("day", LocalDate.class), row.getBoolean("known"), time(row, "reviewed_at")));
+                            .add(new Answer(row.getString("exercise"), row.getObject("day", LocalDate.class), row.getBoolean("known"), row.getBoolean("helped"), row.getString("mistake"), time(row, "reviewed_at")));
                 });
         Map<UUID, List<Progress>> exercises = new HashMap<>();
         jdbc.sql("""
