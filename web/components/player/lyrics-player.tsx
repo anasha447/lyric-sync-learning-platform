@@ -41,7 +41,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
   const { translations } = usePlayingSong();
   const showTranslations = translations.shown;
   const listRef = useRef<HTMLOListElement>(null);
-  const { following, backToSong, follow, finishScroll } = useAutoScroll(started ? activeLine : -1, state.playing, listRef);
+  const { following, backToSong, follow, centre } = useAutoScroll(started ? activeLine : -1, state.playing, listRef);
   const reduceMotion = useReducedMotion() ?? false;
   const hasTranslations = song.lines.some((line) => line.translation && !line.instrumental);
 
@@ -151,7 +151,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
             <SongControls {...controls} />
           </SongColumn>
         ) : (
-          <SongTopBar song={song} hasGenders={hasGenders} started={started} following={following} needsRoom={lookedUp !== null} onLarge={backToSong} reduceMotion={reduceMotion} />
+          <SongTopBar song={song} hasGenders={hasGenders} started={started} playing={state.playing} following={following} needsRoom={lookedUp !== null} onLarge={backToSong} reduceMotion={reduceMotion} />
         )}
 
         <div className="mx-auto w-full max-w-160 lg:max-w-none lg:pr-10">
@@ -164,8 +164,9 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
           <div aria-hidden className={started ? "h-[50vh]" : "h-3 lg:h-[12vh]"} />
           <LyricsList
             listRef={listRef}
-            layout={`${translationsFor} ${started}`}
-            finishScroll={finishScroll}
+            layout={`${translationsFor} ${started} ${activeLine} ${lastLine} ${revealed?.line}`}
+            sung={activeLine}
+            centre={centre}
             reduceMotion={reduceMotion}
             list={{
               lang: "de",

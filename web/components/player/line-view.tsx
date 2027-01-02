@@ -104,7 +104,7 @@ export const LineView = memo(function LineView({
           data-size
           style={{ fontSize: lyricSize(active ? "--text-lyric-active" : "--text-lyric", width) }}
           className={cn(
-            "block font-display text-balance text-ink transition-[font-size] duration-(--duration-slow) ease-out",
+            "block origin-top-left font-display text-balance text-ink",
             active ? "text-lyric-active" : "text-lyric",
           )}
         >
@@ -140,7 +140,7 @@ export const LineView = memo(function LineView({
         <div
           data-translation={revealed ? "revealed" : ""}
         >
-          <p lang="en" className={cn("min-h-0 overflow-hidden text-balance text-meaning transition-[font-size] duration-(--duration-slow) ease-out", active ? "text-translation-active" : "text-translation")}>
+          <p lang="en" className={cn("text-balance text-meaning", active ? "text-translation-active" : "text-translation")}>
             {line.translation}
           </p>
         </div>

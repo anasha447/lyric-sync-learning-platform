@@ -110,6 +110,55 @@ test("phone: the lyrics move under the large cover; scrolling gives them the pag
   await expect.poll(sungLineIsUnderTheCover).toBe(true);
 });
 
+test("phone: scrolling up while the song plays brings the cover, with the sung line under it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "on a PC the cover stays");
+  const cover = page.getByRole("img", { name: /^Cover of/ });
+  const coverWidth = async () => Math.round((await cover.boundingBox())!.width);
+  const large = await coverWidth();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(1.1);
+  await page.evaluate(() => (document.querySelector("audio")!.playbackRate = 0.25));
+  await page.mouse.move(195, 600);
+  await page.mouse.wheel(0, 320);
+  await expect.poll(coverWidth).toBe(48);
+  await page.mouse.wheel(0, -250);
+  await expect.poll(coverWidth).toBe(large);
+  await expect(page.getByRole("button", { name: "Back to line" })).toHaveCount(0);
+  await page.waitForTimeout(600);
+  const [line, image] = [(await page.locator("li[aria-current='true']").boundingBox())!, (await cover.boundingBox())!];
+  expect(line.y).toBeGreaterThan(image.y + image.height);
+});
+
+for (const looking of [false, true]) {
+  test(`no line shakes when the song goes on${looking ? " while somebody looks elsewhere" : ""}`, async ({ page }) => {
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(1.1);
+    await page.evaluate(() => (document.querySelector("audio")!.playbackRate = 0.25)); // a line takes 2 s
+    if (looking) {
+      await page.mouse.move(195, 500);
+      await page.mouse.wheel(0, 60);
+    }
+    await page.waitForTimeout(600);
+    const back = await page.evaluate(async () => {
+      const lines = [...document.querySelectorAll("ol.lyrics > li")];
+      const sung = lines.findIndex((line) => line.ariaCurrent);
+      const tops: number[][] = [];
+      let until = Infinity;
+      while (performance.now() < until) {
+        await new Promise<void>((drawn) => requestAnimationFrame(() => setTimeout(drawn)));
+        tops.push(lines.slice(sung, sung + 5).map((line) => line.getBoundingClientRect().top));
+        if (until === Infinity && lines.findIndex((line) => line.ariaCurrent) !== sung) until = performance.now() + 700;
+      }
+      // how far each line went against its own way
+      return tops[0].map((first, i) => {
+        const way = Math.sign(tops.at(-1)![i] - first);
+        return Math.max(...tops.slice(1).map((now, t) => way === 0 ? Math.abs(now[i] - tops[t][i]) : -way * (now[i] - tops[t][i])));
+      });
+    });
+    expect(Math.max(...back)).toBeLessThan(1);
+  });
+}
+
 test("who scrolls ahead isn't pulled back, and the page goes on with the song once it gets there", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.6);
@@ -153,7 +202,7 @@ test("with reduced motion, the page doesn't stay 8 px too low", async ({ page },
   await expect.poll(top).toBeCloseTo(testInfo.project.name === "phone" ? 0 : 32, 0); // a phone's bar reaches the edge
 });
 
-test("lines are on one row on a PC; on a phone a long one takes two, never below 20 px", async ({ page }, testInfo) => {
+test("lines are on one row on a PC; on a phone a long one takes two, in the same size", async ({ page }, testInfo) => {
   const rows = () => page.getByRole("list", { name: "Lyrics" }).getByRole("listitem").evaluateAll((all) => all.map((line) => {
     // how many rows of its own size the text is high
     const rowsOf = (element: HTMLElement) => {
@@ -169,6 +218,7 @@ test("lines are on one row on a PC; on a phone a long one takes two, never below
   const all = await rows();
   expect(Math.max(...all.map((line) => line.rows))).toBeLessThanOrEqual(testInfo.project.name === "phone" ? 2 : 1);
   expect(Math.min(...all.map((line) => line.size))).toBeGreaterThanOrEqual(20);
+  if (testInfo.project.name === "phone") expect(new Set(all.map((line) => line.size)).size).toBe(1);
 });
 
 test("the active line rests in the middle, from the first to the last, until the learner scrolls", async ({ page }) => {

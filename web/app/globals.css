@@ -27,7 +27,6 @@
     --text-example: 1rem;
     --text-translation-active: 1.1875rem;
     --text-translation: 0.9375rem;
-    --size-lyrics-min: 1.25rem;
   }
 }
 
@@ -103,25 +102,39 @@ body {
 .lyrics[data-resting] [data-line] {
   opacity: 1;
 }
+.lyrics[data-still] [data-line] {
+  transition: none;
+}
+/* takes no room while it's hidden, and can still fade out in its place */
 .lyrics [data-translation] {
-  display: grid;
-  grid-template-rows: 0fr;
+  position: absolute;
+  inset-inline: 0;
   visibility: hidden;
-  opacity: 0;
-  transition-property: grid-template-rows, opacity, visibility;
-  transition-duration: var(--duration-slow);
-  transition-timing-function: var(--ease-out);
 }
 .lyrics[data-translations="all"] [data-translation],
 .lyrics[data-translations="sung"] > [aria-current] [data-translation],
 .lyrics [data-translation="revealed"] {
-  grid-template-rows: 1fr;
+  position: static;
   visibility: visible;
-  opacity: 1;
 }
-.lyrics[data-still] [data-line],
-.lyrics[data-still] [data-translation] {
-  transition: none;
+/* phones: every line has the same size, and a long one takes two rows. The sung one stands out by its light alone */
+@media (width < 48rem) {
+  .lyrics {
+    --size-lyrics-min: 1.375rem;
+    --text-lyric-active: 1.375rem;
+    --text-lyric-active--letter-spacing: 0em;
+    --text-lyric-active--font-weight: 600;
+    --text-lyric: 1.375rem;
+    --text-lyric--font-weight: 600;
+    --text-translation-active: 1rem;
+    --text-translation: 1rem;
+  }
+  .lyrics:not([data-resting]) > :not([aria-current]) [data-line] {
+    opacity: max(0.55, var(--brightness) * 0.85);
+  }
+  .lyrics[data-resting]:has(> [aria-current]) > :not([aria-current]) [data-line] {
+    opacity: 0.78; /* in a pause, to find the line again */
+  }
 }
 
 /* Skeletons: ink at 8 % with a soft shimmer every 1.6 s (DESIGN.md → Components → Skeletons). */

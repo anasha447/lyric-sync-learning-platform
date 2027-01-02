@@ -9,25 +9,37 @@ type Props = {
   list: ComponentProps<"ol"> & Record<`data-${string}`, unknown>;
   children: ReactNode;
   listRef: RefObject<HTMLOListElement | null>;
-  /** A new value: lines get more or less room now, because translations come or go. */
+  /** A new value: lines get more or less room, or another line is sung. */
   layout: string;
-  /** Ends a scroll to the sung line at its place, if one is under way. */
-  finishScroll: () => boolean;
+  /** The line that is sung, or -1. */
+  sung: number;
+  /** Puts the sung line in the middle at once; false when it should stay where it is. */
+  centre: (anotherLine: boolean) => boolean;
   reduceMotion: boolean;
 };
 
-type Before = Map<HTMLElement, { top: number; brightness: string; translated: boolean }>;
+type Look = { top: number; size: number; brightness: number; translated: boolean };
 
 const easing = `cubic-bezier(${ease.out.join(",")})`;
+const textOf = (line: Element) => line.querySelector<HTMLElement>("[data-size]")!;
+const brightOf = (line: Element) => line.querySelector<HTMLElement>("[data-line]")!;
 const translationOf = (line: Element) => line.querySelector<HTMLElement>("[data-translation]");
-const isShown = (element: HTMLElement | null) => element !== null && getComputedStyle(element).visibility === "visible";
-const isOnScreen = (top: number, height = 0) => top + height > 0 && top < window.innerHeight;
+
+function lookOf(line: HTMLElement): Look {
+  const translation = translationOf(line);
+  return {
+    top: line.getBoundingClientRect().top,
+    size: parseFloat(getComputedStyle(textOf(line)).fontSize),
+    brightness: Number(getComputedStyle(brightOf(line)).opacity),
+    translated: translation !== null && getComputedStyle(translation).visibility === "visible",
+  };
+}
 
 /**
- * The lines. When every line gets its translation at once, they are laid out a single time; then the
- * lines on the screen glide from their old places and the translations fade in. Only transforms and
- * opacity move, so it stays smooth with a hundred lines on a phone. The line somebody looks at (the sung
- * one, or the first on the screen after they scrolled) doesn't move at all.
+ * The lyrics. When the song goes on to another line, or translations come or go, all lines get their new
+ * places a single time, and the page its new scroll position. Then the lines on the screen glide from
+ * where they were. Only transforms and opacity move: no height changes little by little, so nothing
+ * shakes, also with a hundred lines on a phone.
  */
 export class LyricsList extends Component<Props> {
   private running: Animation[] = [];
@@ -36,47 +48,42 @@ export class LyricsList extends Component<Props> {
     return [...(this.props.listRef.current?.children ?? [])] as HTMLElement[];
   }
 
-  getSnapshotBeforeUpdate(previous: Props): Before | null {
-    if (previous.layout === this.props.layout) return null;
-    const before: Before = new Map();
-    for (const line of this.lines) {
-      const { top } = line.getBoundingClientRect();
-      // some more than what can be seen: less room brings lines in from below
-      if (top < -window.innerHeight || top > window.innerHeight * 2) continue;
-      before.set(line, { top, brightness: getComputedStyle(line.querySelector("[data-line]")!).opacity, translated: isShown(translationOf(line)) });
-    }
-    return before;
+  getSnapshotBeforeUpdate(previous: Props): Map<HTMLElement, Look> | null {
+    return previous.layout === this.props.layout ? null : new Map(this.lines.map((line) => [line, lookOf(line)]));
   }
 
-  componentDidUpdate(_previous: Props, _state: unknown, before: Before | null) {
+  componentDidUpdate(previous: Props, _state: unknown, before: Map<HTMLElement, Look> | null) {
     const list = this.props.listRef.current;
     if (!before || !list) return;
     this.running.forEach((animation) => animation.cancel());
     this.running = [];
-    list.dataset.still = ""; // no transitions: the new places at once
+    list.dataset.still = ""; // the new brightness at once, to read it
 
-    const free = freeSpace();
-    const canBeSeen = (line: HTMLElement | null) => {
-      const top = line && before.get(line)?.top;
-      return typeof top === "number" && top > free.top - 1 && top < free.bottom;
-    };
-    const sung = list.querySelector<HTMLElement>(":scope > [aria-current]");
-    const kept = canBeSeen(sung) ? sung : this.lines.find(canBeSeen);
-    if (!this.props.finishScroll() && kept) window.scrollBy({ top: kept.getBoundingClientRect().top - before.get(kept)!.top, behavior: "instant" });
-
-    const places = [...before].map(([line, was]) => ({ line, was, rect: line.getBoundingClientRect() }));
-    for (const { line, was, rect } of places) {
-      if (!isOnScreen(was.top, rect.height) && !isOnScreen(rect.top, rect.height)) continue;
-      const text = line.querySelector<HTMLElement>("[data-line]")!;
-      const translation = translationOf(line);
-      const brightness = getComputedStyle(text).opacity;
-      const translated = isShown(translation);
-      const fade = (this.props.reduceMotion ? duration.instant : duration.slow) * 1000;
-      if (!this.props.reduceMotion) this.run(line, [{ transform: `translateY(${was.top - rect.top}px)` }, { transform: "none" }], fade);
-      if (brightness !== was.brightness) this.run(text, [{ opacity: was.brightness }, { opacity: brightness }], fade);
-      if (translation && translated && !was.translated) this.run(translation, [{ opacity: 0 }, { opacity: 1 }], fade);
+    const anotherLine = previous.sung !== this.props.sung;
+    if (!this.props.centre(anotherLine)) {
+      // what somebody looks at keeps its place: the line they stopped at, or the first on the screen
+      const free = freeSpace();
+      const isSeen = (line?: HTMLElement) => line !== undefined && before.get(line)!.top > free.top - 1 && before.get(line)!.top < free.bottom;
+      const sung = this.lines[this.props.sung];
+      const kept = !anotherLine && isSeen(sung) ? sung : this.lines.find(isSeen);
+      const moved = kept ? kept.getBoundingClientRect().top - before.get(kept)!.top : 0;
+      if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: "instant" });
     }
-    void list.offsetHeight;
+
+    const screen = window.innerHeight;
+    const near = (top: number) => top > -screen / 2 && top < screen;
+    const changes = this.lines.map((line) => ({ line, was: before.get(line)!, is: lookOf(line) })).filter(({ was, is }) => near(was.top) || near(is.top));
+    const { reduceMotion } = this.props;
+    const ms = (reduceMotion ? duration.instant : duration.slow) * 1000;
+    for (const { line, was, is } of changes) {
+      const way = Math.max(-screen, Math.min(screen, was.top - is.top)); // after a jump, no further than a screen
+      if (!reduceMotion && way !== 0) this.run(line, [{ transform: `translateY(${way}px)` }, { transform: "none" }], ms);
+      if (!reduceMotion && was.size !== is.size) this.run(textOf(line), [{ transform: `scale(${was.size / is.size})` }, { transform: "none" }], ms);
+      if (was.brightness !== is.brightness) this.run(brightOf(line), [{ opacity: was.brightness }, { opacity: is.brightness }], ms);
+      if (was.translated === is.translated) continue;
+      if (is.translated) this.run(translationOf(line)!, [{ opacity: 0 }, { opacity: 1 }], ms);
+      else this.run(translationOf(line)!, [{ opacity: 1, visibility: "visible" }, { opacity: 0, visibility: "visible" }], duration.instant * 1000);
+    }
     delete list.dataset.still;
   }
 

@@ -24,12 +24,13 @@ const EDGE = 24;
 /**
  * The song below 1024 px (DESIGN.md → Layout → Song page). A large cover stays at the top, and the
  * lyrics move in the space under it. Somebody who scrolls pushes the cover up into a row, and the
- * lyrics get the whole page. At the top of the page, or with a press on the small cover, it is large again.
+ * lyrics get the whole page. Scrolling up, or a press on the small cover, makes it large again.
  */
 export function SongTopBar({
   song,
   hasGenders,
   started,
+  playing,
   following,
   needsRoom,
   onLarge,
@@ -39,6 +40,7 @@ export function SongTopBar({
   hasGenders: boolean;
   /** False until the song has played: then no line is sung yet. */
   started: boolean;
+  playing: boolean;
   /** False while the learner scrolls: then the page moves with their finger, not with the song. */
   following: boolean;
   /** A word is open: its card needs the space. */
@@ -88,8 +90,8 @@ export function SongTopBar({
     [progress, place, cover, reduceMotion],
   );
 
-  const latest = useRef({ onLarge, following, started });
-  useEffect(() => void (latest.current = { onLarge, following, started }));
+  const latest = useRef({ onLarge, following, started, playing });
+  useEffect(() => void (latest.current = { onLarge, following, started, playing }));
 
   // the learner's own scrolling moves the cover; the song's scrolling doesn't
   const byHand = useRef(false);
@@ -99,6 +101,7 @@ export function SongTopBar({
   useEffect(() => {
     let last = window.scrollY;
     let rest: ReturnType<typeof setTimeout> | undefined;
+    let touching = false;
     const onInput = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("[role='slider'], input, textarea")) return;
@@ -112,21 +115,38 @@ export function SongTopBar({
       if (!byHand.current) return;
       const size = coverRef.current?.offsetWidth ?? 0;
       const whole = GAP + size + SMALL_TOP;
-      const pushed = Math.min(1, progress.get() + Math.max(0, moved) / whole);
+      // pulled down again by scrolling up; in a pause only at the top, since then somebody reads
+      const pulls = moved > 0 || latest.current.playing;
+      const share = Math.min(1, Math.max(0, progress.get() + (pulls ? moved / whole : 0)), now / whole);
       progress.stop();
-      progress.set(Math.min(pushed, now / whole));
-      clearTimeout(rest);
-      // back at the top, the sung line comes under the cover again
-      if (now < 2 && latest.current.started) rest = setTimeout(() => latest.current.onLarge(), 160);
-      // never left half way, except at the top, where it belongs to the page
-      if (now > whole && progress.get() < 1) rest = setTimeout(() => glide(1), 160);
+      progress.set(share);
+      waitForRest();
     };
+    const waitForRest = () => {
+      clearTimeout(rest);
+      if (!touching) rest = setTimeout(settle, 200);
+    };
+    /** Never left half way: a row, or the large cover with the song going on under it. */
+    const settle = () => {
+      if (!byHand.current) return;
+      const { started, playing, onLarge } = latest.current;
+      if (progress.get() >= 0.5) return void (progress.get() < 1 && glide(1));
+      if (!started || (!playing && window.scrollY > 2)) return;
+      glide(0);
+      onLarge();
+    };
+    const onTouch = (event: TouchEvent) => {
+      touching = event.touches.length > 0;
+      if (byHand.current) waitForRest();
+    };
+    for (const type of ["touchstart", "touchend", "touchcancel"] as const) window.addEventListener(type, onTouch, { passive: true });
     window.addEventListener("wheel", onInput, { passive: true });
     window.addEventListener("touchmove", onInput, { passive: true });
     window.addEventListener("keydown", onInput);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       clearTimeout(rest);
+      for (const type of ["touchstart", "touchend", "touchcancel"] as const) window.removeEventListener(type, onTouch);
       window.removeEventListener("wheel", onInput);
       window.removeEventListener("touchmove", onInput);
       window.removeEventListener("keydown", onInput);

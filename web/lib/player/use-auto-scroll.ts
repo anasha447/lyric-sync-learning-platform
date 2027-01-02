@@ -8,11 +8,18 @@ import { freeSpace, meets, SCROLL_KEYS, scrollTargetFor } from "./scroll";
 /** How long the page rests before it may follow the song again by itself. */
 const REST_MS = 1500;
 
-const sungLine = (listRef: RefObject<HTMLElement | null>) => listRef.current?.querySelector(":scope > [aria-current]") ?? null;
+const sungLine = (listRef: RefObject<HTMLElement | null>) => listRef.current?.querySelector<HTMLElement>(":scope > [aria-current]") ?? null;
 
-function targetFor(line: Element): number {
-  const rect = line.getBoundingClientRect();
-  return scrollTargetFor(rect.top + window.scrollY, rect.height, freeSpace());
+/** Where it is in the page, also while it still glides there (lyrics-list.tsx). */
+function placeOf(line: HTMLElement) {
+  const list = line.parentElement!;
+  const top = list.getBoundingClientRect().top + line.offsetTop - (line.offsetParent === list ? 0 : list.offsetTop);
+  return { top, bottom: top + line.offsetHeight };
+}
+
+function targetFor(line: HTMLElement): number {
+  const { top, bottom } = placeOf(line);
+  return scrollTargetFor(top + window.scrollY, bottom - top, freeSpace());
 }
 
 /**
@@ -36,7 +43,7 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
       animation.current = animate(0, 1, {
         duration: duration.slow,
         ease: ease.out,
-        // looks for the line again on every frame: when the song starts, the page above it changes too.
+        // looks for the line again on every frame: a cover or a word card may still be on its way.
         // With reduced motion it jumps there at once, and stays there while that happens.
         onUpdate: (share) => window.scrollTo(0, reduceMotion ? target() : from + (target() - from) * share),
       });
@@ -44,29 +51,32 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
     [listRef, reduceMotion],
   );
 
-  // a new line starts: follow it, unless the learner is looking elsewhere
+  // the song begins, or is followed again. From line to line the lines glide themselves: see `centre`
+  const begun = activeIndex !== -1;
   useEffect(() => {
-    if (following && activeIndex !== -1) scrollToActive();
-  }, [activeIndex, following, scrollToActive]);
+    if (following && begun) scrollToActive();
+  }, [begun, following, scrollToActive]);
 
-  /** The lines get new places (lyrics-list.tsx): a scroll that is under way ends at the sung line's new one. */
-  const finishScroll = useCallback(() => {
-    if (animation.current?.state !== "running") return false;
-    animation.current.stop();
-    window.scrollTo({ top: targetFor(sungLine(listRef)!), behavior: "instant" });
-    scrollToActive(); // its text may still be growing
+  /** The lines have new places (lyrics-list.tsx): puts the sung one in the middle at once, if the page follows it. */
+  const centre = useCallback((anotherLine: boolean) => {
+    const line = sungLine(listRef);
+    const onItsWay = animation.current?.state === "running";
+    if (!following || !line || !(anotherLine || onItsWay)) return false;
+    animation.current?.stop();
+    window.scrollTo({ top: targetFor(line), behavior: "instant" });
     return true;
-  }, [listRef, scrollToActive]);
+  }, [following, listRef]);
 
-  // While the learner looks elsewhere, the page waits for them: see `meets`.
+  // Somebody has scrolled ahead: the page waits, and goes on with the song once it gets there (see `meets`).
+  // Somebody who has scrolled back is left alone.
   const now = useRef({ following, playing });
   useEffect(() => void (now.current = { following, playing }));
-  const hand = useRef({ touching: false, movedAt: 0 });
+  const hand = useRef({ touching: false, movedAt: 0, ahead: false });
   const meetAgain = useCallback(() => {
-    const { touching, movedAt } = hand.current;
-    if (now.current.following || !now.current.playing || touching || performance.now() - movedAt < REST_MS) return;
+    const { touching, movedAt, ahead } = hand.current;
+    if (now.current.following || !now.current.playing || !ahead || touching || performance.now() - movedAt < REST_MS) return;
     const line = sungLine(listRef);
-    if (line && meets(line.getBoundingClientRect(), freeSpace())) setFollowing(true);
+    if (line && meets(placeOf(line), freeSpace())) setFollowing(true);
   }, [listRef]);
   useEffect(() => {
     const frame = requestAnimationFrame(meetAgain); // once the new line has its place
@@ -77,6 +87,8 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
     let rest: ReturnType<typeof setTimeout> | undefined;
     const moved = () => {
       hand.current.movedAt = performance.now();
+      const line = sungLine(listRef);
+      hand.current.ahead = line !== null && !meets(placeOf(line), freeSpace()) && placeOf(line).top < window.innerHeight / 2;
       clearTimeout(rest);
       rest = setTimeout(meetAgain, REST_MS + 20);
     };
@@ -121,15 +133,15 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
       window.removeEventListener("keydown", onKey);
       animation.current?.stop();
     };
-  }, [meetAgain]);
+  }, [meetAgain, listRef]);
 
   const backToSong = useCallback(() => {
     setFollowing(true);
     scrollToActive();
   }, [scrollToActive]);
 
-  /** The learner chose a line or a time: follow the song again from there (it scrolls on the next line change). */
+  /** The learner chose a line or a time: follow the song again from there. */
   const follow = useCallback(() => setFollowing(true), []);
 
-  return { following, backToSong, follow, finishScroll };
+  return { following, backToSong, follow, centre };
 }
