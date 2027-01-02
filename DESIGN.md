@@ -649,11 +649,11 @@ Bottom-centre, above the player. `card`, 12 px radius, an icon plus one line. En
 Shapes of the real content (cover squares, two text lines) in `ink` at 8 % with the shimmer, so they show on `page` and on `card`. Never spinners for page loads.
 
 ### Empty and error states
-One calm line plus one action, centred, with a soft generated-art graphic.
-- **Saved words, empty:** *"Listen to a song and save the words you like. They are kept here."* → **Browse songs**
+In the middle of the screen on phones and PCs, without a box: the page's own sign from the menu at 32 px on a `card` circle, in a soft light of its colour with two thin rings; the line at `headline` (26 px on a PC); if needed one quiet note; one violet button.
+- **Saved words, empty:** *"Listen to a song and save the words you like."*, with the note *"They are kept here, with the line you heard them in."* → **Browse songs**
 - **Favourites empty:** *"Press the heart on a song to keep it here."* → **Browse songs**
 - **Favourites for a guest:** *"Sign up to keep the songs you like in one place."* → **Sign up**
-- **Review before anything is saved:** *"Play a song and save words you like. They come back here, with the line you heard them in."* → **Browse songs**. Empty pages show no example words: they would look like the learner's own.
+- **Review before anything is saved:** *"Play a song and save the words you like."*, with the note *"They come back here, with the line you heard them in."* → **Browse songs**. Empty pages show no example words: they would look like the learner's own.
 - **Saved words for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.

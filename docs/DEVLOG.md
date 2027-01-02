@@ -7,7 +7,7 @@
 - The Play button on a cover plays only that line. A song that was playing stops and waits
 - On a PC the open word has its own column, so the list never jumps. On a phone its row grows
 - "Saved" in the open word, or the bookmark at the end of a row, takes a word out. It is deleted only after 7 seconds, so Undo loses nothing that was learned
-- Empty pages show a sentence and a button, no example words, also in Review
+- Empty pages stand in the middle of the screen: the page's sign in a soft light, a sentence and a button. No example words, also in Review
 - Open: "Saved" in the lyrics after a reload comes with FE-5.7
 
 **Branch:** `feature/FE-5.22-saved-words`
