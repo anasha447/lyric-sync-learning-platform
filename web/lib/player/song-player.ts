@@ -97,8 +97,13 @@ export class SongPlayer {
     return this.audio?.currentTime ?? 0;
   }
 
+  /** Right at once; `state.playing` follows a moment later, with the browser's event. */
+  private get sounds(): boolean {
+    return this.audio !== null && !this.audio.paused && this.audio.error === null;
+  }
+
   readonly toggle = () => {
-    if (this.state.playing) {
+    if (this.sounds) {
       this.stopAtMs = null;
       this.held = null;
       this.pause();
@@ -112,12 +117,12 @@ export class SongPlayer {
     this.held = null;
     this.wanted = true;
     this.update();
-    if (!this.state.playing) this.play();
+    if (!this.sounds) this.play();
   };
 
   /** Pauses for a word; a second word keeps the first one's moment. */
   readonly pauseForWord = () => {
-    this.held ??= { seconds: this.time, playing: this.state.playing };
+    this.held ??= { seconds: this.time, playing: this.sounds };
     this.stopAtMs = null;
     this.pause();
   };
@@ -205,7 +210,7 @@ export class SongPlayer {
     this.wanted = true;
     this.jump(line.startMs);
     this.update();
-    if (!this.state.playing) this.play();
+    if (!this.sounds) this.play();
   }
 
   private jump(ms: number) {

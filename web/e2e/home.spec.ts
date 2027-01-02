@@ -94,8 +94,9 @@ test("Continue plays here: the line, the time and both players are one song", as
 
 test("Space starts and pauses the song at the top of Home", async ({ page }) => {
   await mockLibrary(page);
+  await startSongs(page, [{ song: test1, seconds: 1 }]); // the song of the day depends on the date
   await page.goto("/home");
-  await expect(page.getByRole("button", { name: /^(Start listening|Continue)$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
   await page.keyboard.press("Space");
   const pause = page.getByRole("main").getByRole("button", { name: "Pause", exact: true }).first();
   await expect(pause).toBeVisible();

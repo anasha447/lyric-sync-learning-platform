@@ -111,6 +111,20 @@ describe("pausing for a word", () => {
     expect(state().playing).toBe(true);
   });
 
+  it("two quick presses pause and play, though the browser tells us about them later", () => {
+    player.toggle();
+    expect(audio.paused).toBe(false);
+    const late: Event[] = [];
+    const tell = audio.dispatchEvent.bind(audio);
+    audio.dispatchEvent = (event) => late.push(event) > 0;
+    player.toggle();
+    expect(audio.paused).toBe(true);
+    player.toggle();
+    expect(audio.paused).toBe(false);
+    late.forEach(tell);
+    expect(state().playing).toBe(true);
+  });
+
   it("stays paused when the song was paused before, and ends a replay", () => {
     audio.reach(1.5);
     player.pauseForWord();
