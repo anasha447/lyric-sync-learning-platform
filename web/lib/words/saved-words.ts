@@ -1,9 +1,10 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ApiError, sendJson } from "@/lib/api";
 import { LEARNER } from "@/lib/auth/use-session";
 import type { Word } from "@/lib/songs";
+import { WORD_LIST } from "./word-list";
 import { headword } from "./words";
 
 /** Below the learner's key, so it is forgotten when somebody signs out. */
@@ -14,6 +15,10 @@ type Saved = Record<string, string>;
 
 /** One saved word covers every place it stands at. */
 const keyOf = (word: Word) => `${headword(word)}/${word.pos}`;
+
+/** The word was taken out of the list: its card offers to save it again. */
+export const forgetSavedHere = (client: QueryClient, id: string) =>
+  client.setQueryData<Saved>(SAVED, (saved = {}) => Object.fromEntries(Object.entries(saved).filter(([, savedId]) => savedId !== id)));
 
 /** Saves a word for Review and Saved words, or takes it out again. Saving twice does no harm. */
 export function useSavedWord(word: Word, onProblem: (message: string) => void) {
@@ -27,11 +32,13 @@ export function useSavedWord(word: Word, onProblem: (message: string) => void) {
       await sendJson("DELETE", `/api/vocab/${id}`);
       return null;
     },
-    onSuccess: (newId) =>
+    onSuccess: (newId) => {
+      void client.invalidateQueries({ queryKey: WORD_LIST });
       client.setQueryData<Saved>(SAVED, (before = {}) => {
         const others = Object.entries(before).filter(([key]) => key !== keyOf(word));
         return Object.fromEntries(newId ? [...others, [keyOf(word), newId]] : others);
-      }),
+      });
+    },
     onError: (error) => {
       const noEntry = error instanceof ApiError && error.status === 422;
       onProblem(noEntry ? "We don't have this word in our dictionary yet." : "We couldn't save that. Try again.");

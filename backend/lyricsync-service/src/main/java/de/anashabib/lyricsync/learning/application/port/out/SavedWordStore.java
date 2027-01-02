@@ -26,6 +26,9 @@ public interface SavedWordStore {
     /** The newest first. */
     List<SavedWord> find(UUID accountId, int skip, int most);
 
+    /** All of them, the newest first. */
+    List<SavedWord> findAll(UUID accountId);
+
     long count(UUID accountId);
 
     /** @return false if the account has no such word */

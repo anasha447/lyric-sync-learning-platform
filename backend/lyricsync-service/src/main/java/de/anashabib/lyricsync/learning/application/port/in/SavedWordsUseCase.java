@@ -1,8 +1,8 @@
 package de.anashabib.lyricsync.learning.application.port.in;
-
 import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SavedWordDetails;
+import de.anashabib.lyricsync.learning.domain.model.WordSearch;
 
 import java.util.UUID;
 
@@ -16,8 +16,7 @@ public interface SavedWordsUseCase {
      */
     SaveResult save(UUID accountId, UUID tokenId);
 
-    /** The newest first. */
-    Page<SavedWordDetails> list(UUID accountId, int page);
+    Page<SavedWordDetails> list(UUID accountId, WordSearch search, int page);
 
     /** @return false if the learner has no such word */
     boolean remove(UUID accountId, UUID savedWordId);

@@ -161,7 +161,7 @@ Look, feel and motion: [DESIGN.md](../DESIGN.md). Users, voice and onboarding: [
 | `/songs/[slug]` | Player + lyrics |
 | `/review` | Review session |
 | `/library` also with `?q=`, `?category=` or `?level=` | A search, a category or a level |
-| `/vocabulary` | Saved words (search, delete) |
+| `/vocabulary` | Saved words (search, filter, sort, hear the line, delete) |
 | `/settings` | Display name, level, learning reasons, timezone, playback defaults, gender colours, export, delete account |
 | `/impressum`, `/datenschutz` | Legal pages |
 | `/admin/songs`, `/admin/songs/new`, `/admin/songs/[id]/tokens`, `/admin/learners` | Admin |
@@ -287,7 +287,7 @@ POST /api/admin/songs (multipart)
 | `PUT`, `DELETE /api/favourites/{songId}` | backend | Adds or removes a song, 204, also the second time. 404 for adding a song outside the library |
 | `GET /api/me/export` | backend | Everything we store about the learner as one JSON file: account, settings, finished songs, saved words, reviews, favourites. 503 if the identity-service doesn't answer: never half a file |
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
-| `GET /api/vocab?page=`, `DELETE /api/vocab/{id}` | backend | The saved words, newest first, 20 a page, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, or `null` |
+| `GET /api/vocab?q=&kind=&sort=&page=`, `DELETE /api/vocab/{id}` | backend | The saved words, 20 a page, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, with its audio, times and the place of the word, or `null`. `q` finds German and English, also without umlauts ("tur" and "tuer" find "Tür"); `kind` is `der`, `die`, `das`, `verb` or `other`; `sort` is `newest`, `oldest` or `most-heard` |
 | `GET /api/reviews/due?exercise=cards&limit=10` | backend | Picks today's new words first. `due` (how many wait today), `more` (whether the played songs have more words) and `cards`, five new ones at most: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it, with the article that belongs to a noun. `exercise` is `cards` (the default) or `gaps`, here and below |
 | `POST`, `DELETE /api/reviews/{id}/answer?exercise=cards` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `POST /api/reviews/more` | backend | Five more new words; answers like `due` |

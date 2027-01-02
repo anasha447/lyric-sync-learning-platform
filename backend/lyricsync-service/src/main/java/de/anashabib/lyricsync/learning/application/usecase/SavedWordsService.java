@@ -1,25 +1,27 @@
 package de.anashabib.lyricsync.learning.application.usecase;
-
-import de.anashabib.lyricsync.catalog.PublishedLines;
-import de.anashabib.lyricsync.catalog.PublishedLines.Line;
+import de.anashabib.lyricsync.catalog.PublishedLines.Clip;
 import de.anashabib.lyricsync.catalog.PublishedLines.WordPlace;
-import de.anashabib.lyricsync.dictionary.WordMeanings;
+import de.anashabib.lyricsync.catalog.PublishedLines;
 import de.anashabib.lyricsync.dictionary.WordMeanings.Word;
+import de.anashabib.lyricsync.dictionary.WordMeanings;
 import de.anashabib.lyricsync.learning.application.port.in.SavedWordsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.Page;
-import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult.Outcome;
+import de.anashabib.lyricsync.learning.application.port.in.dto.SaveResult;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SavedWordDetails;
-import de.anashabib.lyricsync.learning.application.port.in.dto.SavedWordDetails.HeardIn;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.application.port.out.SavedWordStore;
 import de.anashabib.lyricsync.learning.domain.model.Learner;
 import de.anashabib.lyricsync.learning.domain.model.SavedWord;
+import de.anashabib.lyricsync.learning.domain.model.WordSearch;
+import de.anashabib.lyricsync.learning.domain.model.enums.WordKind;
+import de.anashabib.lyricsync.learning.domain.model.enums.WordOrder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -60,8 +62,25 @@ class SavedWordsService implements SavedWordsUseCase {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<SavedWordDetails> list(UUID accountId, int page) {
-        return Page.of(details(savedWords.find(accountId, page * Page.SIZE, Page.SIZE)), page, savedWords.count(accountId));
+    public Page<SavedWordDetails> list(UUID accountId, WordSearch search, int page) {
+        int skip = page * Page.SIZE;
+        if (search.showsAll() && search.order() == WordOrder.NEWEST) {
+            return Page.of(details(savedWords.find(accountId, skip, Page.SIZE)), page, savedWords.count(accountId));
+        }
+        // the words belong to the dictionary module, so its database can't search our list; one learner's words are few
+        List<SavedWord> all = savedWords.findAll(accountId);
+        Map<UUID, Word> words = dictionary.of(all.stream().map(SavedWord::entryId).toList());
+        List<SavedWord> found = switch (search.order()) {
+            case NEWEST -> all;
+            case OLDEST -> all.reversed();
+            case MOST_HEARD -> all.stream().sorted(Comparator.comparingInt((SavedWord word) -> word.lineIds().size()).reversed()).toList();
+        };
+        found = found.stream().filter(word -> words.containsKey(word.entryId()) && fits(search, words.get(word.entryId()))).toList();
+        return Page.of(details(found.stream().skip(skip).limit(Page.SIZE).toList(), words), page, found.size());
+    }
+
+    private static boolean fits(WordSearch search, Word word) {
+        return search.finds(WordKind.of(word.partOfSpeech(), word.gender()), word.lemma(), word.meanings());
     }
 
     @Override
@@ -77,21 +96,22 @@ class SavedWordsService implements SavedWordsUseCase {
 
     /** One question to the dictionary and one to the catalog, however many words there are. */
     private List<SavedWordDetails> details(List<SavedWord> saved) {
-        Map<UUID, Word> words = dictionary.of(saved.stream().map(SavedWord::entryId).toList());
-        Map<UUID, Line> visible = lines.of(saved.stream().flatMap(word -> word.lineIds().stream()).distinct().toList());
+        return details(saved, dictionary.of(saved.stream().map(SavedWord::entryId).toList()));
+    }
+
+    private List<SavedWordDetails> details(List<SavedWord> saved, Map<UUID, Word> words) {
+        Map<UUID, Clip> visible = lines.clips(saved.stream().flatMap(word -> word.lineIds().stream()).distinct().toList());
         return saved.stream()
                 .filter(word -> words.containsKey(word.entryId())) // imports never delete an entry, but a person could
                 .map(word -> details(word, words.get(word.entryId()), visible))
                 .toList();
     }
 
-    private static SavedWordDetails details(SavedWord saved, Word word, Map<UUID, Line> visible) {
-        Optional<Line> heard = saved.lineIds().stream().map(visible::get).filter(Objects::nonNull).findFirst();
-        HeardIn heardIn = heard.map(line -> new HeardIn(line.songSlug(), line.songTitle(), line.text(), line.translation()))
-                .orElse(null);
+    private static SavedWordDetails details(SavedWord saved, Word word, Map<UUID, Clip> visible) {
+        Optional<Clip> heard = saved.lineIds().stream().map(visible::get).filter(Objects::nonNull).findFirst();
         return new SavedWordDetails(saved.id(), word.lemma(), word.partOfSpeech(), word.gender(),
-                heard.map(line -> line.meaningsOf(saved.entryId(), word.meanings())).orElseGet(() -> PublishedLines.meaningsWithoutLine(word.meanings())),
+                heard.map(clip -> clip.line().meaningsOf(saved.entryId(), word.meanings())).orElseGet(() -> PublishedLines.meaningsWithoutLine(word.meanings())),
                 word.forms().plural(), word.forms().present(), word.forms().past(), word.forms().perfect(),
-                saved.lineIds().size(), saved.savedAt(), heardIn);
+                saved.lineIds().size(), saved.savedAt(), heard.map(clip -> PlayableLine.of(clip, saved.entryId())).orElse(null));
     }
 }

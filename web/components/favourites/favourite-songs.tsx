@@ -1,5 +1,6 @@
 "use client";
 
+import { Heart } from "lucide-react";
 import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { ShowMoreSongs, SongGrid, SongGridSkeleton, SongsNotLoaded } from "@/components/songs/song-grid";
@@ -17,6 +18,8 @@ export function FavouriteSongs() {
   if (account === null) {
     return (
       <EmptyState
+        icon={Heart}
+        color="text-heart"
         line="Sign up to keep the songs you like in one place."
         action={{ label: "Sign up", onClick: () => openAuth({ name: "sign-up" }) }}
       />
@@ -30,7 +33,7 @@ export function FavouriteSongs() {
       </div>
     );
   }
-  if (data) return <EmptyState line="Press the heart on a song to keep it here." action={{ label: "Browse songs", href: "/library" }} />;
+  if (data) return <EmptyState icon={Heart} color="text-heart" line="Press the heart on a song to keep it here." action={{ label: "Browse songs", href: "/library" }} />;
   if (isError) return <SongsNotLoaded line="We couldn't load your favourites." onRetry={() => void refetch()} />;
   return (
     <div aria-busy="true" aria-label="Loading your favourites">

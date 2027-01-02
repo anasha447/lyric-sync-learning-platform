@@ -1,15 +1,33 @@
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 const button =
-  "inline-flex h-(--size-control) items-center rounded-pill bg-violet px-6 text-label text-ink transition-colors duration-(--duration-instant) hover:bg-violet/90";
+  "inline-flex h-12 items-center rounded-pill bg-violet px-8 font-display text-title text-ink transition-[filter] duration-(--duration-instant) hover:brightness-107 active:brightness-90";
 
-/** One line and one action (DESIGN.md → Components → Empty and error states). */
-export function EmptyState({ line, action }: { line: string; action?: { label: string } & ({ href: string } | { onClick: () => void }) }) {
+type Props = {
+  /** The page's own sign, in its colour from the menu. */
+  icon: LucideIcon;
+  color: string;
+  line: string;
+  /** The line is the page's title, where nothing else names the page. */
+  isHeading?: boolean;
+  /** What happens then, if the line alone doesn't say it. */
+  note?: string;
+  action: { label: string } & ({ href: string } | { onClick: () => void });
+};
+
+/** A page without anything yet, in the middle of the screen (DESIGN.md → Components → Empty and error states). */
+export function EmptyState({ icon, color, line, isHeading, note, action }: Props) {
+  const Line = isHeading ? "h1" : "p";
   return (
-    <div className="flex flex-col items-start gap-4 rounded-lg border border-hairline bg-frame p-6">
-      <p className="text-body text-ink-muted">{line}</p>
-      {action &&
-        ("href" in action ? (
+    // the page's own top is 11 rem on a PC and 6 rem on a phone: the rest is the room to be in the middle of
+    <div className="flex min-h-[calc(100dvh-var(--player-space)-var(--space-bottom)-9rem)] flex-col items-center justify-center pb-[6vh] text-center md:min-h-[calc(100dvh-var(--player-space)-12rem)]">
+      <Sign icon={icon} color={color} />
+      <Line className="mt-8 max-w-96 font-display text-headline text-balance text-ink md:text-[1.625rem]">{line}</Line>
+      {note && <p className="mt-2.5 max-w-88 text-reading text-balance text-ink-muted">{note}</p>}
+      <div className="mt-8">
+        {"href" in action ? (
           <Link href={action.href} className={button}>
             {action.label}
           </Link>
@@ -17,7 +35,22 @@ export function EmptyState({ line, action }: { line: string; action?: { label: s
           <button type="button" onClick={action.onClick} className={button}>
             {action.label}
           </button>
-        ))}
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The sign in a soft light, with rings around it like a sound that fades. */
+function Sign({ icon: Icon, color }: Pick<Props, "icon" | "color">) {
+  return (
+    <div aria-hidden className={cn("relative flex size-44 items-center justify-center", color)}>
+      <span className="absolute inset-0 rounded-pill bg-[radial-gradient(closest-side,currentColor,transparent)] opacity-22" />
+      <span className="absolute inset-1 rounded-pill border border-current opacity-10" />
+      <span className="absolute inset-7 rounded-pill border border-current opacity-20" />
+      <span className="relative flex size-20 items-center justify-center rounded-pill bg-card">
+        <Icon size={32} strokeWidth={1.5} />
+      </span>
     </div>
   );
 }

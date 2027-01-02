@@ -1,5 +1,17 @@
 # Development Log
 
+## 2027-01-02 — FE-5.22: Saved words
+
+- Saved words have their page: every word with its meaning, the line it was heard in and its song
+- The backend searches them in German and English, also without umlauts, filters by der, die, das, verbs and other, and sorts by newest, oldest and most heard
+- The Play button on a cover plays only that line. A song that was playing stops and waits
+- On a PC the open word has its own column, so the list never jumps. On a phone its row grows
+- "Saved" in the open word, or the bookmark at the end of a row, takes a word out. It is deleted only after 7 seconds, so Undo loses nothing that was learned
+- Empty pages stand in the middle of the screen: the page's sign in a soft light, a sentence and a button. No example words, also in Review
+- Open: "Saved" in the lyrics after a reload comes with FE-5.7
+
+**Branch:** `feature/FE-5.22-saved-words`
+
 ## 2027-01-02 — FE-5.21: Library in the new design
 
 - Everything is on one screen: the search, the categories with at least three songs, one filter row and the songs

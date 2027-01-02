@@ -369,6 +369,16 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 **Search field.** A `card` pill with a magnifier. "Search" stands still, and after it *song*, *artist* and *level* are typed and deleted in turn (90 ms a letter, then 2.5 s to read). It stops as soon as somebody writes. With reduced motion: *"Search song, artist or level"*.
 
+**Saved words.** Option 1, "A list, the word beside it", chosen by the owner (FE-5.22).
+- **Above the list:** the search ("German or English", 320 px on a PC; it searches while somebody types), then one row with All, *der*, *die*, *das*, Verbs, Other and the order (Newest, Oldest, Most heard). *der*, *die* and *das* have their colours, the chosen one is violet with `ink`. The address keeps the choice.
+- **A row, 60 px:** the song's cover at 44 px with a small Play button, the word at 18 px, its meaning in `meaning`, and from 1280 px on the line with the word marked in it. Phones put the meaning under the word. Here the whole noun has its gender's colour, article included: it helps to remember the article. In the open word only the article has it.
+- **At the end of a row** a filled bookmark in the blue of *der* takes the word out, like **Saved** in the open word.
+- **Play on the cover** plays only the line; amber while it sounds. A song that was playing stops and waits for Play. If the song starts again, the line stops.
+- **An open word:** a `card` beside the list from 1024 px on, 340 px wide. It has its column even while nothing is open, so the list never jumps. On a phone the row itself grows into it. It shows the word at `display`, meanings, plural or verb forms, the line with an amber Play and its translation, the song with "Heard in 3 lines", and **Saved**.
+- **Taking a word out:** a toast says *"die Stadt is removed"* with **Undo** for 7 seconds. Only then is it deleted, with everything learned about it.
+- **If the song isn't in the library now:** a note in place of the cover, and *"The song of this word isn't in the library now."*
+- **Nothing found:** *"No saved word for “Himmel”."* or *"No words with das yet."* → **Show all words**
+
 **Library.** Option 1, "Everything at once", chosen by the owner (FE-5.21). From top to bottom:
 1. **Title and search field** in one row; on a phone the field has the whole width and the title is in the top bar.
 2. **Categories** with at least three songs: a small cover and the name on `card`, four in a row on a PC; phones and tablets swipe. Without one there is no row.
@@ -639,11 +649,11 @@ Bottom-centre, above the player. `card`, 12 px radius, an icon plus one line. En
 Shapes of the real content (cover squares, two text lines) in `ink` at 8 % with the shimmer, so they show on `page` and on `card`. Never spinners for page loads.
 
 ### Empty and error states
-One calm line plus one action, centred, with a soft generated-art graphic.
-- **Saved words, empty:** *"Look up a word in any song to save it."* → **Browse songs**
+In the middle of the screen on phones and PCs, without a box: the page's own sign from the menu at 32 px on a `card` circle, in a soft light of its colour with two thin rings; the line at `headline` (26 px on a PC); if needed one quiet note; one violet button.
+- **Saved words, empty:** *"Listen to a song and save the words you like."*, with the note *"They are kept here, with the line you heard them in."* → **Browse songs**
 - **Favourites empty:** *"Press the heart on a song to keep it here."* → **Browse songs**
 - **Favourites for a guest:** *"Sign up to keep the songs you like in one place."* → **Sign up**
-- **Review and Saved words before anything is saved:** an example of what will be there, clearly marked "Example", with the empty state's line and action.
+- **Review before anything is saved:** *"Play a song and save the words you like."*, with the note *"They come back here, with the line you heard them in."* → **Browse songs**. Empty pages show no example words: they would look like the learner's own.
 - **Saved words for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
 - **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.
@@ -664,7 +674,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
   - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
   - on the back two buttons, **Hard** and **Easy**, with the day the word comes back beneath in `mono`; then **Undo** in the toast. **Remove this word** is a quiet text button
   - the summary at the end: *"Nice work, Anas: 12 reviewed"*
-- **Saved words:** a list of them (gender-coloured lemma with its article, meanings, sightings count), search, sort.
+- **Saved words:** as in Layout.
 - **Profile / Settings:**
   - display name, level, learning reasons, gender colours on or off
   - playback defaults

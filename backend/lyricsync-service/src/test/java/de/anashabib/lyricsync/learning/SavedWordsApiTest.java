@@ -1,5 +1,4 @@
 package de.anashabib.lyricsync.learning;
-
 import com.jayway.jsonpath.JsonPath;
 import de.anashabib.lyricsync.TestcontainersConfiguration;
 import de.anashabib.lyricsync.catalog.PublishedLines;
@@ -17,12 +16,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 
 import static de.anashabib.lyricsync.TestLogin.as;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.times;
@@ -79,7 +81,12 @@ class SavedWordsApiTest {
                 .andExpect(jsonPath("$.items[0].savedAt").isNotEmpty())
                 .andExpect(jsonPath("$.items[0].heardIn.songSlug").value("test-" + song))
                 .andExpect(jsonPath("$.items[0].heardIn.text").value("Der Baum ist alt"))
-                .andExpect(jsonPath("$.items[0].heardIn.translation").value("The tree is old"));
+                .andExpect(jsonPath("$.items[0].heardIn.translation").value("The tree is old"))
+                .andExpect(jsonPath("$.items[0].heardIn.audioUrl").value(endsWith("/audio/" + song + ".mp3")))
+                .andExpect(jsonPath("$.items[0].heardIn.startMs").value(0))
+                .andExpect(jsonPath("$.items[0].heardIn.endMs").value(1500))
+                .andExpect(jsonPath("$.items[0].heardIn.words[0].start").value(5))
+                .andExpect(jsonPath("$.items[0].heardIn.words[0].end").value(9));
     }
 
     @Test
@@ -198,7 +205,59 @@ class SavedWordsApiTest {
         list(anna).andExpect(jsonPath("$.totalItems").value(3)).andExpect(jsonPath("$.items[0].lemma").value("alt")); // newest first
 
         verify(meanings, times(1)).of(any());
-        verify(lines, times(1)).of(any());
+        verify(lines, times(1)).clips(any());
+
+        clearInvocations(meanings, lines);
+        find(anna, "?sort=oldest").andExpect(jsonPath("$.items[0].lemma").value("Baum"));
+        verify(meanings, times(1)).of(any());
+        verify(lines, times(1)).clips(any());
+    }
+
+    @Test
+    void theListCanBeSearchedFilteredAndSorted() throws Exception {
+        save(anna, treeInFirstLine);
+        save(anna, token(secondLine, 1, "Baum", tree));
+        save(anna, token(secondLine, 2, "Tür", entry("Tür", "NOUN", "FEMININE", "door")));
+        save(anna, token(secondLine, 3, "gehen", entry("gehen", "VERB", null, "to go")));
+        save(anna, token(secondLine, 4, "alt", entry("alt", "ADJECTIVE", null, "old")));
+
+        found(anna, "?q=tuer", "Tür");
+        found(anna, "?q=tre", "Baum");
+        found(anna, "?kind=der", "Baum");
+        found(anna, "?kind=verb", "gehen");
+        found(anna, "?kind=other", "alt");
+        found(anna, "?kind=das");
+        found(anna, "?q=o&kind=die", "Tür");
+        found(anna, "?sort=oldest", "Baum", "Tür", "gehen", "alt");
+        found(anna, "?sort=most-heard", "Baum", "alt", "gehen", "Tür");
+        found(UUID.randomUUID(), "?q=baum");
+    }
+
+    @Test
+    void aFoundListHasPagesToo() throws Exception {
+        for (int i = 0; i < 21; i++) {
+            save(anna, token(firstLine, 10 + i, "Wort" + i, entry("Wort" + i, "NOUN", "NEUTER", "word")));
+        }
+
+        find(anna, "?q=word").andExpect(jsonPath("$.totalItems").value(21)).andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items.length()").value(20));
+        find(anna, "?q=word&page=1").andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].lemma").value("Wort0"));
+    }
+
+    @Test
+    void anUnknownChoiceIsRefused() throws Exception {
+        find(anna, "?kind=noun").andExpect(status().isBadRequest());
+        find(anna, "?sort=a-z").andExpect(status().isBadRequest());
+        find(anna, "?q=" + "a".repeat(81)).andExpect(status().isBadRequest());
+    }
+
+    private void found(UUID account, String query, String... lemmas) throws Exception {
+        find(account, query).andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(lemmas.length))
+                .andExpect(jsonPath("$.items[*].lemma").value(equalTo(List.of(lemmas))));
+    }
+
+    private ResultActions find(UUID account, String query) throws Exception {
+        return mockMvc.perform(get(VOCAB + query).with(as(account, "MEMBER")));
     }
 
     private ResultActions save(UUID account, UUID token) throws Exception {
