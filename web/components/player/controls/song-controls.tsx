@@ -1,11 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { GenderLegend } from "@/components/songs/gender-legend";
 import { SoftEdge } from "@/components/songs/soft-edge";
 import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
 import { PlayButton } from "./play-button";
-import { RepeatButton, SpeedButton, TranslationsButton, type Translations } from "./player-toggles";
+import { BackButton, RepeatButton, SpeedButton, TranslationsButton, type Translations } from "./player-toggles";
 import { WaveTimeline } from "./wave-timeline";
 
 export type SongControlsProps = {
@@ -17,29 +15,29 @@ export type SongControlsProps = {
   translations: Translations | null;
 };
 
-function Buttons({ player, state, onToggle, translations, children }: Omit<SongControlsProps, "onSeek"> & { children?: ReactNode }) {
+function Buttons({ player, state, onToggle, translations }: Omit<SongControlsProps, "onSeek">) {
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-5 lg:gap-7">
-      <span className="flex justify-end gap-2 lg:gap-3">
-        <SpeedButton player={player} state={state} />
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 lg:gap-5">
+      <span className="flex items-center justify-end gap-2">
         <RepeatButton player={player} state={state} />
+        <BackButton player={player} />
       </span>
       <PlayButton playing={state.playing} onToggle={onToggle} large />
-      <span className="flex gap-2 lg:gap-3">
+      <span className="flex items-center gap-2">
+        <SpeedButton player={player} state={state} />
         {translations && <TranslationsButton {...translations} />}
-        {children}
       </span>
     </div>
   );
 }
 
 /** On a PC: under the cover, beside the lyrics. */
-export function SongControls({ onSeek, hasGenders, ...controls }: SongControlsProps & { hasGenders: boolean }) {
+export function SongControls({ onSeek, ...controls }: SongControlsProps) {
   const { player, state } = controls;
   return (
     <section aria-label="Player" data-player="song" className="flex flex-col gap-5">
       <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} size="wide" />
-      <Buttons {...controls}>{hasGenders && <GenderLegend above />}</Buttons>
+      <Buttons {...controls} />
     </section>
   );
 }

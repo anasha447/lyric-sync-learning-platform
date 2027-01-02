@@ -54,6 +54,28 @@ test("while the song plays only the sung line is translated; paused, every line 
   expect(await shown()).toBe(2);
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
 });
+
+test("phone: the large cover shrinks into the row at the top while the page scrolls", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "on a PC the cover stays");
+  await page.waitForTimeout(600);
+  const cover = page.getByRole("img", { name: /^Cover of/ });
+  await expect(cover).toHaveCount(1);
+  const large = (await cover.boundingBox())!;
+  expect(large.width).toBeGreaterThan(200);
+  expect(large.x + large.width / 2).toBeCloseTo(195, 0);
+
+  await page.evaluate(() => window.scrollTo(0, 100));
+  await expect.poll(async () => Math.round((await cover.boundingBox())!.y + (await cover.boundingBox())!.height)).toBe(Math.round(large.y + large.height) - 100); // it moves with the page
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(async () => Math.round((await cover.boundingBox())!.width)).toBe(48);
+  const [small, title] = [(await cover.boundingBox())!, (await page.getByRole("heading", { level: 1 }).boundingBox())!];
+  expect(small.y).toBeCloseTo(8, 0);
+  expect(small.x + small.width).toBeLessThanOrEqual(title.x);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(async () => Math.round((await cover.boundingBox())!.width)).toBe(Math.round(large.width));
+});
+
 test("phone: Back leads to the library, and the title is there once", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", "PCs have the sidebar");
   await page.evaluate(() => window.scrollTo(0, 500));

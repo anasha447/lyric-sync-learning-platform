@@ -9,7 +9,7 @@ import { wordGroups } from "@/lib/words/words";
 import { WordButton } from "./words/word-button";
 
 /** How bright a line is, by its distance from the one that is sung. The last one holds for all further away. */
-const BRIGHTNESS = [1, 0.8, 0.7, 0.6];
+const BRIGHTNESS = [1, 0.78, 0.64, 0.55];
 
 /**
  * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active, and the
@@ -71,7 +71,7 @@ export function LineView({
       aria-current={active ? "true" : undefined}
       onClick={onClick}
       className={cn(
-        "group relative -mx-3 rounded-lg px-3 py-3 select-none [-webkit-touch-callout:none] lg:-mx-4 lg:px-4 lg:py-4",
+        "group relative -mx-3 rounded-lg px-3 py-4.5 select-none [-webkit-touch-callout:none] lg:-mx-4 lg:px-4 lg:py-5.5",
         onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-card/30 lg:hover:bg-card/30",
       )}
     >
@@ -84,7 +84,7 @@ export function LineView({
             onPlay(false);
           }}
           className={cn(
-            "absolute top-4 -left-10 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 max-lg:sr-only",
+            "absolute top-5.5 -left-10 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 max-lg:sr-only",
           )}
         >
           <Play size={18} strokeWidth={1.5} aria-hidden />

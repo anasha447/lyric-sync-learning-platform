@@ -371,10 +371,10 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 **Library, for now.** The search field and the level tabs over the grid. A search or a category takes the place of the tabs, with "All songs" as the way back; when nothing is found, *"Did you mean one of these?"* shows the closest titles. The page gets its own design next.
 
 **Song page.** Design 2B, chosen by the owner (FE-5.20). No boxes: the song, its lyrics and its light.
-- **From 1024 px:** two columns. Left, and always in sight: the cover (260 to 400 px, as high as the window allows) with the heart on it, title, artist, level, and the song player. Right: the lyrics, aligned left. There is no bar at the bottom.
-- **Below 1024 px:** one column. A 64 px row at the top with **Back** (to the library), the cover (48 px), title, artist, heart and ⓘ. The song player is at the bottom. Neither has a box: the lyrics blur and fade out under them.
+- **From 1024 px:** two columns. Left, and always in sight: the cover (260 to 400 px, as high as the window allows) with the heart on it, title, artist, level, and the song player. Right: the lyrics, aligned left, with the ⓘ in the top right corner of the page. There is no bar at the bottom.
+- **Below 1024 px:** one column. It starts with a large cover (60 % of the width, at most 300 px) with title, artist and level under it. Scrolling, or the song when it starts, shrinks the cover into a 64 px row at the top: **Back** (to the library), cover (48 px), title, artist, heart and ⓘ. Scrolling back to the top makes it large again. The song player is at the bottom. Neither has a box: the lyrics blur and fade out under them.
 - **Behind everything:** the ambient glow (see Elevation).
-- **While the song plays,** only the sung line is translated, and the lines get quieter with their distance from it.
+- **While the song plays,** only the sung line is translated, and the lines get quieter with their distance from it. The lines have room: about nine fit on a phone. For somebody who scrolls away they are all almost at full strength.
 - **When the learner pauses,** every line is translated and equally bright, so the whole song can be read. The line they stopped at keeps its place, and the others make room around it. Play hides the other translations again. It is the same before the song starts. Opening a word isn't a pause: the translations stay as they are.
 - **The sung line rests in the middle** of the free space, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. Manual scrolling stops it until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
 - **Playing from a line:** jumps to the line's exact start time and plays; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
@@ -439,7 +439,7 @@ Motion is part of Deutify's identity: smooth, unhurried, never bouncy, always ti
    - **Drawing:** SVG, redrawn with `requestAnimationFrame` only while visible and playing.
 4. **The singing line.**
    - The active line grows from Lyric to Lyric Active size over `duration-slow`, and its translation opens below it.
-   - The other lines are `ink` at 80 %, 70 % and 60 %, by their distance from it: never darker, so every line stays readable.
+   - The other lines are `ink` at 78 %, 64 % and 55 %, by their distance from it: never darker, so the coloured nouns keep 3:1 on `page`.
    - Nothing moves through the line: we only know when a line starts and ends, so it wouldn't match the voice. Words light up one by one when we have a time for each word.
    - Auto-scroll moves smoothly over `duration-slow` (`ease-out`). It looks for its line on every frame, so lines that grow or open don't push it away.
 5. **Ambient glow** crossfades between songs over `duration-ambient`.
@@ -471,7 +471,7 @@ When `prefers-reduced-motion: reduce` is set:
 
 **The No-Bounce Rule.** Springs settle without overshoot. Nothing wobbles, jiggles or bounces.
 
-**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll.
+**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll. One exception (owner's decision, FE-5.20): the large cover of the song page shrinks into the row at the top, exactly as fast as the finger moves the page. With reduced motion it scrolls away, and the small one fades in.
 
 ## Components
 
@@ -498,13 +498,13 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | the timeline across the width with both times below it, then speed · repeat · play · translation; no box; 128 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · back 5 s · play · a small close; 88 px |
-| **PC** | under the cover: the timeline, then speed · repeat · play · translation · ⓘ | cover and title · back 5 s · play · timeline with times · close; 76 px |
+| **Phone** | the timeline across the width with both times below it, then repeat · back 5 s · play · speed · translation; no box; 128 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · back 5 s · play · a small close; 88 px |
+| **PC** | under the cover: the timeline, then repeat · back 5 s · play · speed · translation | cover and title · back 5 s · play · timeline with times · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap in the mini player. Coming back, the lyrics are at the right line.
 - **Speed and translation** keep their setting when the learner leaves the song page.
 - **Tablets** have the phone's song player and the PC's mini player.
-- **Back 5 seconds** is a round arrow with a small 5 in it, without a word; screen readers and the tooltip say it. It is where the lyrics can't be tapped: in the mini player and on Home's stage (owner's decision, FE-5.20).
+- **Back 5 seconds** is a round arrow with a small 5 in it, without a word; screen readers and the tooltip say it. It is in every player, always left of Play; on Home's stage right of its button.
 - **Repeat** is only on the song page. It plays the whole song again when it ends, on every page. Off at first, and for this song only. A single line needs no button: a tap on it plays it again.
 - **A press on the cover or title** of the mini player opens the song page. There is no sheet.
 - **Loading a page anew** ends every sound. The song is back at the same moment and plays on if the browser allows it; if not, it waits for Play.

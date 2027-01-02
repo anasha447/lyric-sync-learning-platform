@@ -24,7 +24,7 @@ describe("LineView", () => {
   it("a line that isn't sung is smaller and quieter, with its translation below", () => {
     renderLine({});
     expect(screen.getByText(line.text).closest("[data-size]")).toHaveClass("text-lyric");
-    expect(screen.getByText(line.text).closest("[style*=opacity]")).toHaveStyle({ opacity: 0.8 });
+    expect(screen.getByText(line.text).closest("[style*=opacity]")).toHaveStyle({ opacity: 0.78 });
     expect(screen.getByText(line.translation!)).toHaveClass("text-meaning", "text-translation");
     expect(screen.getByRole("listitem")).not.toHaveAttribute("aria-current");
   });

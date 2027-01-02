@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { OutsidePage } from "@/components/shell/outside-page";
 import { AmbientGlow } from "@/components/songs/ambient-glow";
+import { GenderLegend } from "@/components/songs/gender-legend";
 import { SongColumn } from "@/components/songs/song-column";
 import { SongTopBar } from "@/components/songs/song-top-bar";
 import { useAccount } from "@/lib/auth/use-session";
@@ -145,13 +146,18 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
       <div className="relative lg:grid lg:grid-cols-[var(--width-song)_minmax(0,1fr)] lg:gap-x-[clamp(56px,7vw,112px)]">
         {wide ? (
           <SongColumn song={song} card={card}>
-            <SongControls {...controls} hasGenders={hasGenders} />
+            <SongControls {...controls} />
           </SongColumn>
         ) : (
           <SongTopBar song={song} hasGenders={hasGenders} />
         )}
 
-        <div className="mx-auto w-full max-w-160 lg:max-w-none">
+        <div className="mx-auto w-full max-w-160 lg:max-w-none lg:pr-10">
+          {wide && hasGenders && (
+            <div className="sticky top-4 z-10 -mt-4 -mr-10 flex h-0 justify-end">
+              <GenderLegend />
+            </div>
+          )}
           {/* room above the first line, so it can rest in the middle too */}
           <div aria-hidden className={cn("transition-[height] duration-(--duration-slow) ease-out", started ? "h-[50vh]" : "h-6 lg:h-[12vh]")} />
           <ol ref={listRef} lang="de" aria-label="Lyrics" {...pressAndHold} className="flex flex-col">
@@ -161,7 +167,8 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
                 line={line}
                 width={textWidths[i]}
                 active={i === activeLine}
-                distance={resting ? 0 : Math.abs(i - Math.max(lastLine, 0))}
+                // somebody who looks around can read every line
+                distance={resting ? 0 : Math.min(Math.abs(i - Math.max(lastLine, 0)), following ? Infinity : 1)}
                 showTranslation={(showTranslations && (resting || i === activeLine)) || revealed?.line === i}
                 onPlay={(revealTranslation) => playFrom(i, revealTranslation)}
                 onLookUp={(word, button) => (word.id === lookedUp?.word.id ? closeCard() : lookUp(i, word, button))}

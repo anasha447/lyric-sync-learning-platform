@@ -8,7 +8,7 @@ import { GENDERS } from "@/lib/words/words";
 /**
  * The ⓘ of the song page: it opens what the colours of the nouns mean (DESIGN.md → The Marker Rule).
  */
-export function GenderLegend({ above = false }: { /** Opens upwards. */ above?: boolean }) {
+export function GenderLegend() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
@@ -49,7 +49,7 @@ export function GenderLegend({ above = false }: { /** Opens upwards. */ above?: 
       {open && (
         <div
           id={panelId}
-          className={cn("absolute right-0 z-30 w-60 rounded-lg border border-hairline bg-card p-4 text-left shadow-overlay", above ? "bottom-full mb-1" : "top-full mt-1")}
+          className="absolute top-full right-0 z-30 mt-1 w-60 rounded-lg border border-hairline bg-card p-4 text-left shadow-overlay"
         >
           <p className="text-label text-ink">Nouns show their gender by colour:</p>
           <ul className="mt-2 flex flex-col gap-1 text-body text-ink">

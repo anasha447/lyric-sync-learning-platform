@@ -26,7 +26,7 @@ export function RepeatButton({ player, state }: ControlProps) {
   );
 }
 
-/** For a line somebody missed, where the lyrics can't be tapped. */
+/** For a line somebody missed. */
 export function BackButton({ player }: { player: SongPlayer }) {
   return (
     <button
