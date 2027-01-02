@@ -336,8 +336,8 @@ With a finger, every target is at least 44 × 44 px. With a mouse a control may 
 **App shell.**
 - **Tablet and desktop:** the sidebar on the left (`frame`): 64 px of icons, or 240 px open. While it's open, the page moves aside and is never covered (see Navigation).
 - **Phone:** the top bar with the **menu button** at the left (44 px) and the page's name; the menu slides in from the left.
-- **Both hold, in this order:** the wordmark; Home, Library, Favourites; under "Learn" Review and Saved words; the **account block** at the bottom (see Components).
-- **Reviews due** never hide: the number stands next to Review in amber, and a small amber dot on the phone's menu button says that some wait. Screen readers hear "Menu, 5 reviews due".
+- **Both hold, in this order:** the wordmark; Home, Library, Favourites; under "Learn" Review, which opens **Word cards** and **Fill the gap** below it, and Saved words; the **account block** at the bottom (see Components).
+- **Reviews due** never hide: each exercise has its number in amber; while Review is closed, their sum stands next to it. In the small sidebar an amber dot sits on the icon, and a small amber dot on the phone's menu button says that some wait. Screen readers hear "Menu, 5 reviews due".
 - **The bottom edge:** the song player on the song page, the mini player elsewhere, or nothing. With nothing there, no space is kept for it.
 - **Phone screens:** full height is `100dvh`, never `100vh`. Bars at the bottom add `env(safe-area-inset-bottom)`, so the phone's own bar never lies over a control.
 - **Directions:** spacing and alignment use logical properties (`ms`, `pe`, `text-start`), because Arabic translations are planned (PRODUCT.md, v2). Then only Arabic text runs from right to left; the players, the timeline and the menu stay as they are.
@@ -623,6 +623,7 @@ Signing up and logging in never leave the page: a dialog opens over it.
 - **Rows:** icon (Lucide, 1.5 px stroke) plus the name in Plus Jakarta Sans. Home and Library are `violet-light`, Favourites `heart`, Review (a stack of cards) amber, Saved words (a bookmark) the blue of *der*. Sizes: see Layout.
   - active: `card` background and `ink` text
   - hover: `card` 50 % background
+  - **Review** is a button: it opens its two pages below it and stays open until it is pressed again. In the small sidebar it leads to Word cards
 - **Sidebar (tablet, PC):**
   - **closed:** 64 px of icons; each is a link with its name as a tooltip
   - **opens** when the mouse rests on it for 200 ms, so passing over it does nothing; also with the arrow button and Ctrl+B. On tablets with the button
@@ -659,9 +660,10 @@ In the middle of the screen on phones and PCs, without a box: the page's own sig
 - **Saved words, empty:** *"Listen to a song and save the words you like."*, with the note *"They are kept here, with the line you heard them in."* → **Browse songs**
 - **Favourites empty:** *"Press the heart on a song to keep it here."*, with the note *"Then the songs you love are only one step away."* → **Browse songs**
 - **Favourites for a guest:** *"Sign up to keep the songs you like in one place."* → **Sign up**
-- **Review before anything is saved:** *"Play a song and save the words you like."*, with the note *"They come back here, with the line you heard them in."* → **Browse songs**. Empty pages show no example words: they would look like the learner's own.
+- **Review before the first word:** *"Start with a few random words."*, with the note *"Or play a song. Its words come here, with the line you heard them in."* → **Practise random words**, and a quiet link **Browse songs**. Empty pages show no example words: they would look like the learner's own.
 - **Saved words for a guest:** *"Sign up to keep the words you look up."* → **Sign up to save words**
-- **Review empty:** *"Nothing due. Come back tomorrow, or play a song."* → **Play a song**
+- **Review, done for today:** an amber check, a kind sentence (*"Every word you know makes the next song clearer."*, another one each day) and *"You're done for today, Anas."* → **5 more words**, with a song to listen to below it
+- **Review, a guest's two words are done:** *"You've turned today's 2 free cards."* or *"You've filled today's 2 free gaps."* → **Sign up**, and a quiet **I already have an account**
 - **Error:** *"We couldn't load this song."* → **Try again**, only for failures a retry can fix (network, server). Never a raw error code.
 - **Audio that can't load:** *"We couldn't play this song."* → **Try again**, floating above the player, so the lyrics stay readable.
 - **A song that doesn't exist or isn't published (404):** the 404 page, not "Try again".
@@ -675,11 +677,15 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 - **Onboarding** (3 questions and a last screen): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready"* and fades into Home. Answers live in the browser until sign-up.
 - **Home**, **Library**, **Song**: as in Layout.
 - **Favourites:** as in Layout.
-- **Review:**
-  - one card at a time (`card`); the front shows the German word and its line, with a button that plays only this line. **Back** and **Next** beside it move without answering
-  - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
-  - on the back two buttons, **Hard** and **Easy**, with the day the word comes back beneath in `mono`; then **Undo** in the toast. **Remove this word** is a quiet text button
-  - the summary at the end: *"Nice work, Anas: 12 reviewed"*
+- **Review:** two pages, **Word cards** and **Fill the gap**; none of its own. Thin bars and *"3 of 7"* say how far the round is. Turning a card or typing stops a song that plays; opening the page doesn't.
+  - **Word cards:** one `card` (28 px corners; 520 × 560 px on a PC, on phones as high as the screen allows). The word stands at the same place and in the same size on both sides (44 px, 52 px on a PC; long words smaller), only the article has the gender's colour. The front has a play button for its line, the line and the song; *"Tap to turn"* or *"Click to turn"* only until the learner knows it
+  - a click, Space or Enter turns it: meaning, *"Noun, feminine"*, plural or verb forms, the line with its translation. ← and → beside it (below it on phones) move without answering. With reduced motion the sides fade
+  - **Hard** and **Easy** on the back, without a day. Then *"die Stadt: easy"* with **Undo**. A hard word comes *"once more"* at the end
+  - **…** at the top right: **German first**, **English first** (then the front says nothing in German) and **Remove this word**
+  - **Fill the gap:** the play button with a quiet **Slower** beside it, the line, and the gap as only a line under it. The translation would give the word away, so it comes when the gap is solved or skipped. Its place is kept: nothing moves
+  - *"Not yet. It starts with d… S…"*, then *"It is die Stadt. Type it once."*; *"Stadt is right. Only the article isn't."*; *"Right. die Stadt means city, town."* Buttons for ä ö ü ß, **Skip** and **Check**. The next line plays by itself
+  - **The end of a round:** *"Nice work, Anas: 7 reviewed"* with *"5 easy, 2 hard"*, or *"4 gaps filled"* with *"3 at once, 1 comes back tomorrow"*; **5 more words**, or **Keep going** while some still wait; a song to listen to
+  - **After a song** whose words wait: *"5 words are ready to review."* with **Review now**
 - **Saved words:** as in Layout.
 - **Profile / Settings:**
   - display name, level, learning reasons, gender colours on or off

@@ -153,7 +153,7 @@ _Avoid_: History, recently played
 A listen that reached the end of the song. It is counted for the song; a Completion belongs to a learner.
 
 **Fill the gap**:
-An optional way to play a song in which some lines miss a word and the learner types what they hear.
+An exercise in which a line misses a word and the learner types what they hear: in the review, or as an optional way to play a song.
 _Avoid_: Cloze, quiz
 
 **Grammar focus**:

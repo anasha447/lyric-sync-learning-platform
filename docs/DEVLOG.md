@@ -1,5 +1,16 @@
 # Development Log
 
+## 2027-01-02 — FE-5.7, LRN-4: Word cards and Fill the gap
+
+- Review opens two pages in the menu, each with the number of words that wait. The menu only counts; it never picks words
+- Word cards turn and keep the word in its place. Easy and Hard are saved at once, with Undo. A hard word comes once more at the end
+- Fill the gap: hear the line, type the word. It forgives missing umlauts and capitals, helps after a mistake, and shows the translation only when the gap is solved
+- Random words for somebody who hasn't played a song, or has no words left, from songs of their level
+- Guests get two cards and two gaps a day. Their browser picks and counts them
+- After a song: "5 words are ready to review." The browser tells its timezone, so a day ends at the learner's own midnight
+
+**Branch:** `feature/FE-5.7-review-exercises`
+
 ## 2027-01-02 — FE-5.23: Favourites page
 
 - Favourites have their own look: the three newest covers at the top, then the songs as rows
