@@ -11,6 +11,7 @@ colors:
   violet-light: "#B98AF0"
   teal: "#32989A"
   teal-light: "#4FC1C3"
+  meaning: "#CFC3E3"
   ink: "#F5F3F7"
   ink-muted: "#B9AEC6"
   gender-der: "#6EA8FE"
@@ -65,11 +66,24 @@ typography:
     lineHeight: 1.3
   lyric-active:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "2.875rem"
+    fontSizePhone: "1.9375rem"
+    fontWeight: 700
+    lineHeight: 1.22
+    letterSpacing: "-0.015em"
+  lyric:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
+    fontSize: "1.5625rem"
+    fontSizePhone: "1.3125rem"
+    fontWeight: 500
+    lineHeight: 1.22
+  example-active:
+    fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.5625rem"
     fontSizePhone: "1.3125rem"
     fontWeight: 600
     lineHeight: 1.3
-  lyric:
+  example:
     fontFamily: "Plus Jakarta Sans, system-ui, sans-serif"
     fontSize: "1.125rem"
     fontSizePhone: "1rem"
@@ -85,11 +99,18 @@ typography:
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.6
+  translation-active:
+    fontFamily: "Figtree, system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontSizePhone: "1.1875rem"
+    fontWeight: 400
+    lineHeight: 1.4
   translation:
     fontFamily: "Figtree, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "1.125rem"
+    fontSizePhone: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.45
+    lineHeight: 1.4
   label:
     fontFamily: "Figtree, system-ui, sans-serif"
     fontSize: "0.8125rem"
@@ -202,7 +223,7 @@ The system has two modes:
 - Dark only in v1. Colours are named by their job, so a light theme (v1.1, "Study Lamp") can change the values without touching a component.
 - Light comes from the music: warm amber glows only where sound is.
 - The active lyric is large and white, and rests in the middle of the screen.
-- Nouns carry their gender in colour; "der die das" at the top explains it.
+- Nouns carry their gender in colour; the ⓘ on the song page explains it.
 - Smooth, spring-without-bounce motion; a living sine wave while playing, a straight line when paused.
 - Flat surfaces, hairline borders, almost no shadows.
 - Compact on a PC, roomy for fingers: the size follows the pointer, not only the screen.
@@ -251,6 +272,7 @@ Under red-green colour blindness (deuteranopia, about 1 in 12 men) **die** and *
 - **Card** (`#211735`): elevated content: song cards, option cards, the word card, review cards. Little colour of its own, so der, die and das stay easy on the eyes.
 - **Ink** (`#F5F3F7`): primary text and icons (17.63:1 on `page`, 15.38:1 on `card`).
 - **Ink Muted** (`#B9AEC6`): secondary text, inactive lyric lines, times at rest, placeholders (9.19:1 on `page`, 8.02:1 on `card`).
+- **Meaning** (`#CFC3E3`): the English under a German line, everywhere. Soft lavender belongs to our violets and never competes with the blue, red and green of the nouns (owner's decision, FE-5.20).
 - **Hairline** (`rgba(245, 243, 247, 0.12)`): borders and dividers. `page`, `frame` and `card` are close together (1.15:1 at most), so inputs, sheets and frames that lie on them have this border. Song cards, tiles and the stage don't: their covers show where they are.
 - **Hairline Strong** (`rgba(245, 243, 247, 0.22)`): the same border when its card is hovered or selected.
 - **Error** (`#FF6B6B`): form and load errors, always with an alert icon and a sentence (7.01:1 on `page`, 6.62:1 on `frame`, 6.11:1 on `card`). It only appears in forms and messages, never in lyrics, so it can't be mistaken for **die**. A warning is an icon and normal text, without a colour.
@@ -274,15 +296,16 @@ All three are **self-hosted** (`@fontsource-variable`), never loaded from Google
 
 ### Hierarchy
 - **Hero** (700, 46 px; phone 36 px), **Section** (700, 34 px; phone 24 px) and **Statement** (700, 26 px; phone 22 px): the landing page only.
-- **Display** (700, 30 px; phone 29 px): the song title on the song page from tablets on, onboarding questions, the song of the day.
-- **Headline** (700, 22 px; phone 21 px): page titles ("Your A2 songs"), section heads on Home, the song title on a phone.
+- **Display** (700, 30 px; phone 29 px): the word in the word card on a PC, onboarding questions, the line on Home's stage.
+- **Headline** (700, 22 px; phone 21 px): page titles ("Your A2 songs"), section heads on Home, the song title beside the lyrics.
 - **Title** (600, 15 px): song card titles, card headings, option cards.
-- **Lyric Active** (600, 25 px; phone 21 px): the line being sung.
-- **Lyric** (500, 18 px; phone 16 px): every other lyric line, in `ink-muted`.
+- **Lyric Active** (700, 46 px; phone 31 px): the line being sung.
+- **Lyric** (500, 25 px; phone 21 px): every other lyric line, in `ink`, quieter with its distance (see Motion → The singing line). The landing page shows its example line smaller (**Example**, 25 and 18 px; phone 21 and 16 px).
 - **Body** (Figtree 400, 14 px): everything in the app that isn't one of the others.
 - **Reading** (Figtree 400, 16 px): long texts (Privacy, Impressum), at most 65ch per line, and **text fields on touch devices**: iPhones zoom into a field with smaller text.
-- **Translation** (Figtree 400, 14 px): under each lyric line, in `teal-light`.
-- **Long lines:** a lyric too wide for its row is set smaller until it fits, but never below 15 px. If it still doesn't fit, it goes back to its normal size and takes two even rows. Its place is kept from the start, so nothing moves when it is sung. A PC has room for almost every line on one row; on phones two rows are normal. Translations never shrink; they wrap.
+- **Translation** (Figtree 400, 18 px; phone 15 px) and **Translation Active** (22 px; phone 19 px): under a lyric line, in `meaning`.
+- **Long lines:** a lyric too wide for its row is set smaller until it fits, but never below 26 px (phone 20 px). If it still doesn't fit, it goes back to its normal size and takes two even rows. Translations never shrink; they wrap.
+- **One size on the song page of a phone:** every lyric line is 22 px (600) and every translation 16 px, sung or not. The sung line stands out by its light and its translation. Long lines take two rows in the same size.
 - **Label** (Figtree 500, 0.8125rem, 0.01em): buttons, badges, navigation, form labels. Sentence case, no all-caps.
 - **Mono** (JetBrains Mono 500, 0.8125rem, `font-variant-numeric: tabular-nums`): times (`1:24 / 3:05`), counters, review counts.
 
@@ -335,7 +358,7 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 **Home, top to bottom.** Option 1 of three, chosen by the owner (FE-5.17).
 1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit *"Learn German with songs."*, nothing else. On a PC the search field is at the right; on a phone a search button in the top bar.
 2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Headline), the line (Display: the lyrics are what to look at) and one button.
-   - **The stage is a player.** Its button plays and pauses here, without leaving Home: **Start listening**, **Continue** or **Pause**. Beside it: translation, heart and ✕. **All lyrics**, like the cover, leads to the song page.
+   - **The stage is a player.** Its button plays and pauses here, without leaving Home: **Start listening**, **Continue** or **Pause**. Beside it: back 5 s (once the song is loaded), translation, heart and ✕. **All lyrics**, like the cover, leads to the song page.
    - It shows the loaded song, wherever it was started: *Now playing* with **the line that is sung right now**, its nouns in their colours, its translation and the wave timeline. All players show the same song at the same moment.
    - Without a loaded song: *Continue listening*, the song that was left last, with the line and the time where the person stopped; or *Song of the day*, the same for everybody, all day.
    - While a song is being fetched, three dots take the place of the button's icon.
@@ -348,15 +371,14 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 **Library, for now.** The search field and the level tabs over the grid. A search or a category takes the place of the tabs, with "All songs" as the way back; when nothing is found, *"Did you mean one of these?"* shows the closest titles. The page gets its own design next.
 
-**Song page.**
-- **Header:**
-  - *Desktop and tablet:* a 190 px square cover on the left; title (Display), artist (Title, `ink-muted`) and the level badge on the right. When the song starts, the header glides over `duration-slow` into a thin bar that stays at the top: cover 40 px, title (Title), legend. It stays thin on pause, because growing back would move the lyrics.
-  - *Phone:* the top bar has **Back** (to the library) instead of the menu button, the song's title and the legend. Below it a 76 px cover beside the title (Headline), artist and level badge, so the lyrics start high on the screen.
+**Song page.** Design 2B, chosen by the owner (FE-5.20). No boxes: the song, its lyrics and its light.
+- **From 1024 px:** two columns. Left, and always in sight: the cover (260 to 400 px, as high as the window allows) with the heart on it, title, artist, level, and the song player. Right: the lyrics, aligned left, with the ⓘ in the top right corner of the page. There is no bar at the bottom.
+- **Below 1024 px:** one column. It starts with a large cover (60 % of the width, at most 300 px) with title, artist and level under it. While the song plays, the cover stays and the lyrics move in the space under it, with the sung line in the middle of that space. Scrolling shrinks the cover into a 64 px row at the top, and the lyrics get the whole page: **Back** (to the library), cover (48 px), title, artist, heart and ⓘ. At the top of the page it is large again, with the first lines under it. A press on the small cover makes it large at any time, with the sung line under it. An open word uses the row too, until it closes. The song player is at the bottom. Neither has a box: the lyrics blur and fade out under them.
 - **Behind everything:** the ambient glow (see Elevation).
-- **Lyrics:** centred, max 720 px wide. Lines and translations are on one row where they fit (see Typography → Long lines), with even gaps. The active line rests in the middle of the free space between the bar at the top and the player, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. A line never changes its height, so the lines below don't move; manual scrolling pauses auto-scroll until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
+- **While the song plays,** only the sung line is translated, and the lines get quieter with their distance from it. The lines have room: about nine fit on a phone. For somebody who scrolls away they are all almost at full strength.
+- **When the learner pauses,** every line is translated and easy to read (on phones the line they stopped at is a little brighter). The line they stopped at keeps its place; the others glide apart around it over `duration-slow` while the translations fade in. With reduced motion they only fade. Play hides the other translations again. It is the same before the song starts. Opening a word isn't a pause: the translations stay as they are.
+- **The sung line rests in the middle** of the free space, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. Manual scrolling stops it. It goes on when **"Back to line"** is pressed, when the learner jumps to a line or a time, or **by itself when the song meets the learner**: they have scrolled ahead, rested for 1.5 s, and the sung line has come down to the middle of what they see. Scrolling up is free: the page never pulls them back, until they come down to the sung line again or press the button. Scrolling never changes the song's time.
 - **Playing from a line:** jumps to the line's exact start time and plays; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
-- **Translation:** under each line, switched on or off in the song player.
-- **Song player:** along the bottom (see Components).
 
 **Onboarding.** Full screen on `page`, no shell. One question centred (Display), options below, progress dots at the top, Back on the left, Skip on the right where allowed.
 
@@ -364,9 +386,9 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 Depth comes from **tonal layering and light**, not shadows. Layers from back to front: `page` (background) → `frame` (sidebar, players) → `card` (content). Separation uses hairline borders.
 
-- **Ambient glow:** on the song page, a radial gradient from the cover's dominant colour sits behind the header (top-centre, 70 % of the viewport wide, opacity 0.35, heavily blurred), fading into `page`. It crossfades over 600 ms when the song changes. Generated covers supply their gradient's main colour.
+- **Ambient glow:** on the song page, two wide, soft lights in the two colours of the cover: the stronger one (opacity 0.35) behind the cover, the quieter one (0.15) behind the lyrics. They stay in place while the lyrics scroll, and fade in over 600 ms when the song changes.
 - **Playing glow:** `box-shadow: 0 0 24px 4px rgba(245, 158, 11, 0.40)` around the play button, breathing (see Motion).
-- **Blur:** only the song player, the mini player and the phone's top bar use `backdrop-filter: blur(20px)` over `rgba(24, 16, 40, 0.82)` (`frame`), so lyrics scrolling underneath stay faintly visible. Nowhere else.
+- **Blur:** only the mini player and the phone's top bar use `backdrop-filter: blur(20px)` over `rgba(24, 16, 40, 0.82)` (`frame`), so lyrics scrolling underneath stay faintly visible. The top and bottom of the song page below 1024 px have the same blur over `page` at 70 %, with a soft edge in place of a border. Nowhere else.
 - **Overlay shadow:** popovers and sheets only: `0 16px 48px rgba(0, 0, 0, 0.5)`.
 
 ### Named Rules
@@ -417,11 +439,10 @@ Motion is part of Deutify's identity: smooth, unhurried, never bouncy, always ti
    - **Seeking:** a 10 px `sound` thumb appears on hover or drag, and the wave follows the thumb.
    - **Drawing:** SVG, redrawn with `requestAnimationFrame` only while visible and playing.
 4. **The singing line.**
-   - The active line grows from Lyric to Lyric Active size and from `ink-muted` to `ink` over `duration-standard`.
+   - The active line grows from Lyric to Lyric Active size over `duration-slow`, and its translation opens below it.
+   - The other lines are `ink` at 78 %, 64 % and 55 %, by their distance from it: never darker, so the coloured nouns keep 3:1 on `page`.
    - Nothing moves through the line: we only know when a line starts and ends, so it wouldn't match the voice. Words light up one by one when we have a time for each word.
-   - The row for the active size is always reserved, so nothing below moves.
-   - Lines that are done fade back to `ink-muted`.
-   - Auto-scroll moves smoothly over `duration-slow` (`ease-out`).
+   - From line to line, every line gets its new place once, and all glide there together over `duration-slow` (`ease-out`). Only transforms and opacity move: a height that changes little by little makes the lines around it shake.
 5. **Ambient glow** crossfades between songs over `duration-ambient`.
 
 ### Everyday motion
@@ -431,7 +452,7 @@ Motion is part of Deutify's identity: smooth, unhurried, never bouncy, always ti
   - hover lifts the cover 4 px, over `duration-instant`
   - the cover zooms 1.03 inside its frame
 - **Sidebar and menu:** the sidebar's width and the page beside it move together over `duration-standard`; the phone's menu slides in over `duration-standard`, the page behind it dims.
-- **Word card:** pops from the looked-up word (scale 0.96 → 1, fade) with `spring-soft`; on phones the bottom sheet slides up over `duration-slow`.
+- **Word card:** on a PC it fades in over the cover (`duration-standard`); below 1024 px it opens under its line (`duration-slow`).
 - **Onboarding:**
   - steps slide sideways: the next step enters from 24 px right, the previous one leaves 24 px left
   - the selected option card fills violet and shows its check with `spring-soft`
@@ -443,7 +464,7 @@ Motion is part of Deutify's identity: smooth, unhurried, never bouncy, always ti
 When `prefers-reduced-motion: reduce` is set:
 - every movement becomes a simple crossfade of at most 150 ms
 - the wave is always a **straight line**, the play icon crossfades instead of morphing, and the glow is static
-- auto-scroll jumps instead of gliding, and the cover shrink becomes a crossfade
+- auto-scroll jumps instead of gliding
 - nothing loops
 
 ### Named Rules
@@ -451,7 +472,7 @@ When `prefers-reduced-motion: reduce` is set:
 
 **The No-Bounce Rule.** Springs settle without overshoot. Nothing wobbles, jiggles or bounces.
 
-**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll.
+**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll. One exception (owner's decision, FE-5.20): the large cover of the song page shrinks into the row at the top, exactly as fast as the finger moves the page. Only the learner's own scrolling does that, never the song's. It never stops half way: a short scroll down is enough for the whole page.
 
 ## Components
 
@@ -464,10 +485,10 @@ When `prefers-reduced-motion: reduce` is set:
 - **Disabled:** 40 % opacity, no hover.
 
 ### Play button (signature)
-A 44 px circle (48 px for fingers), `sound` fill, `on-sound` icon. Morph and glow: see Motion. Space bar toggles play anywhere on the song page. Accessible name changes: "Play" / "Pause".
+A 44 px circle (48 px for fingers; on the song page 64 px, on a phone 56 px), `sound` fill, `on-sound` icon. Morph and glow: see Motion. **Space** plays and pauses on every page, also after a click on another button. On Home it starts the song at the top while that one is in sight. It stays a space while somebody writes, belongs to a popup while one is open, and presses the focused button for somebody who uses Tab. Without a song it scrolls. Accessible name changes: "Play" / "Pause".
 
 ### Wave timeline (signature)
-32 px tall hit area (44 px for fingers, 24 px in the phone's mini player, where the row above needs the room), drawing area 8 px. Times in `mono` on both sides: elapsed in `ink`, total in `ink-muted`; the phone's mini player leaves them out.
+32 px tall hit area (44 px for fingers, 24 px in the phone's mini player, where the row below needs the room), drawing area 8 px. Times in `mono` on both sides: elapsed in `ink`, total in `ink-muted`; the phone's mini player leaves them out. On the song page the times are below the line, and the wave is half as high again.
 - **Click or drag:** seeks.
 - **Keyboard:** ←/→ seek ±5 s, Home/End jump to start/end.
 - **Screen readers:** `role="slider"` with `aria-valuetext="1 minute 24 seconds of 3 minutes 5 seconds"`.
@@ -478,18 +499,19 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | speed · repeat · play · translation, below them the timeline with both times; 100 px | small cover (44 px) and title · repeat · play · a small close, below them the timeline with 12 px of room to the edge; 92 px |
-| **PC, tablet** | cover and title · play · timeline with times · speed · repeat · translation; 76 px | cover and title · play · timeline with times · repeat · close; 76 px |
+| **Phone** | the timeline across the width with both times below it, then repeat · back 5 s · play · speed · translation; no box; 124 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · back 5 s · play · a small close; 84 px |
+| **PC** | under the cover: the timeline, then repeat · back 5 s · play · speed · translation | cover and title · back 5 s · play · timeline with times · close; 76 px |
 
-- **Leaving the song page:** the song plays on without a gap, and the bar changes from one view to the other: the learning controls fade, the title and play button stay. Coming back, the lyrics are at the right line.
+- **Leaving the song page:** the song plays on without a gap in the mini player. Coming back, the lyrics are at the right line.
 - **Speed and translation** keep their setting when the learner leaves the song page.
-- **Two bars, one place:** both have the same height on a PC, with the song, Play and the timeline in the same spots, so they seem to be one bar.
-- **Repeat** plays the whole song again when it ends. Off at first, and for this song only. A single line needs no button: a tap on it plays it again.
+- **Tablets** have the phone's song player and the PC's mini player.
+- **Back 5 seconds** is a round arrow with a small 5 in it, without a word; screen readers and the tooltip say it. It is in every player, always left of Play; on Home's stage right of its button.
+- **Repeat** is only on the song page. It plays the whole song again when it ends, on every page. Off at first, and for this song only. A single line needs no button: a tap on it plays it again.
 - **A press on the cover or title** of the mini player opens the song page. There is no sheet.
 - **Loading a page anew** ends every sound. The song is back at the same moment and plays on if the browser allows it; if not, it waits for Play.
 - **Close** (✕) stops the song and removes the bar.
 - **No song loaded:** no bar and no space for it. Opening a song loads it without playing; if another one was playing, it stops.
-- **Pausing for a word:** opening the word card pauses the song. Closing it plays on from the same moment, if the song was playing before. **Replay line** in the card doesn't change that moment.
+- **Pausing for a word:** opening the word card pauses the song. Closing it plays on from the same moment, if the song was playing before. **Hear the line** in the card doesn't change that moment.
 - **Review and Saved words:** the song plays on. Only opening a word or an exercise stops it, and then it waits until the learner presses Play.
 - **Other apps and the lock screen:** the song plays on when the phone is locked or another app is open. The lock screen shows cover, title and artist with play, pause and the timeline. It ends when the tab is closed. Without support in the browser, everything else works as before.
 - Replaying a line needs no button: a tap on the line does it.
@@ -517,10 +539,10 @@ A quiet violet pill: `level-fill` with a 1 px `level-border` and `violet-light` 
 ### Gender token
 A noun in the lyrics is a button (like every word) whose text takes its gender colour. Screen readers say "masculine", "feminine" or "neuter" after it.
 
-A **legend** ("der die das" in their colours, with an info icon) is always in sight at the top of the song page. It opens a small `card` panel: der masculine, die feminine, das neuter. Plurals use their singular's gender.
+A **legend** behind an ⓘ button is always in sight on the song page. It opens a small `card` panel: der masculine, die feminine, das neuter. Plurals use their singular's gender.
 
 ### Lyric line
-The translation sits below each line in `teal-light` (Translation style). A line has two jobs: moving the song to it (time) and explaining its words (meaning). Each device gets its most natural gesture for each:
+The translation sits below its line, in `meaning`; when it shows, see Song page. A line has two jobs: moving the song to it (time) and explaining its words (meaning). Each device gets its most natural gesture for each:
 
 | | Play from the line | Look up a word (word card) |
 |---|---|---|
@@ -528,31 +550,31 @@ The translation sits below each line in `teal-light` (Translation style). A line
 | **PC** | click ▶, the translation, or the line's empty space | click the word |
 | **Keyboard, screen readers** | the line's "Play from: …" button | activate the word's button (Enter/Space) |
 
-- **▶ (PC):** a small play icon in a fixed column at the left edge of the lyrics, so the centred text doesn't move; a round icon button in `ink-muted`, brighter on hover. Shown on hover, on keyboard focus and always on the active line. Never `sound` (the Sound rule). On phones it would crowd the lines, so there it exists only for screen readers.
+- **▶ (PC):** a round icon button in `ink-muted` left of the line, brighter on hover. Shown when the line is hovered or has keyboard focus. Never `sound` (the Sound rule). Below 1024 px it would crowd the lines, so there it exists only for screen readers.
 - **Line hover (PC):** a faint `card` background behind the line.
-- **Words:** each word is a `<button>`: no visible button styling, a 2 px `violet-light` focus ring and a faint `card` hover background. Separable verb partners highlight together when either is looked up.
-- **Press and hold (phone):** while held, the word gets a faint `card` highlight; moving the finger cancels (so scrolling still works). The phone's own text-selection and copy menu is off on lyrics.
+- **Words:** each word is a `<button>`: no visible button styling, a 2 px `violet-light` focus ring and a faint light background on hover. Separable verb partners highlight together when either is looked up.
+- **Press and hold (phone):** while held, the word gets a faint light background; moving the finger cancels (so scrolling still works). The phone's own text-selection and copy menu is off on lyrics.
 - **Translations off:** jumping to a line by tapping one of its words shows that line's translation until the next line starts.
 
 ### Word card
-- **Shape:**
-  - *Phone:* a `card` bottom sheet. If it would cover the word's line, the page scrolls that line above it.
-  - *Tablet and small PC:* a `card` popover at the word, 16 px radius, 360 px wide.
-  - *From 1320 px:* a `frame` panel on the right edge, 320 px wide, from the top to the song player. The lyrics move left by as much as they need, so the card covers no word.
+- **Place:**
+  - *From 1024 px:* exactly in the cover's place, so it covers no lyrics and nothing moves.
+  - *Below:* right under the line the word is in, which the page scrolls into sight together with the card. Scrolling leaves it open.
+- **Look:** `card` with a light in `violet` (30 %) from the top left, no border. The word is highlighted in its line.
 - **Contents:**
-  - the word as sung
   - the **lemma** with its article in the gender colour ("das Herz")
-  - word type and gender in words ("Noun, neuter")
-  - 1–3 meanings
+  - 1–3 meanings, in one line
+  - the word as sung, its type and its gender in words ("Herzen · Noun, neuter")
   - the key forms, one quiet line each: the name in `ink-muted` (Label), the form in `ink` (Body). A noun has its plural ("die Herzen"), a verb its present, past and perfect ("er ruft an", "er rief an", "er hat angerufen"). A form we aren't sure of has no line
   - with Grammar focus on, for a word in a marked group: a `hairline-strong` divider, then the case with the whole group ("Akkusativ: durch diese Straßen", `ink`) and one short reason ("durch + Akkusativ", `ink-muted`). In the lyrics the group only gets a small "Akk" or "Dat" after it in `violet-light`: no box, line or background, and it isn't a button (owner's decision)
-  - **Save to review** (primary) and **Replay line** (secondary)
-- **Behaviour:** opening pauses the song, closing plays it on (see The two players). **Replay line** plays the line once, then pauses.
-- **When saved:** the save icon turns `teal` and a toast confirms ("Saved: das Herz").
+  - **Hear the line:** on a PC the line itself with its translation and an amber play circle; below 1024 px a button with that circle
+  - **Save word** (primary, violet)
+- **Behaviour:** opening pauses the song, closing plays it on (see The two players). **Hear the line** plays the line once, then stops, and the card stays open. Another word replaces the card; a press elsewhere, ✕ or Escape closes it.
+- **When saved:** the button becomes a quiet **Saved** with a filled bookmark in the blue of *der*, like Saved words in the menu. A press takes the word out again. If it can't be saved, a toast says so.
 - **A guest past the guest lookup limit** (see PRODUCT.md): the card still opens, with the word as sung and *"You've used today's 5 free words. Sign up to look up as many as you like."* → **Sign up** and **I already have an account**. After either, the card reopens with the meanings.
 
 ### Sign-up prompt (guests)
-A small dialog (`card`, 24 px radius on phones as a sheet, centred on desktop) when a guest does something that needs an account, such as **Save to review**:
+A small dialog (`card`, 24 px radius on phones as a sheet, centred on desktop) when a guest does something that needs an account, such as **Save word**:
 - one line: *"Sign up to save words and review them later."*
 - **Sign up** (primary) and **I already have an account** (secondary, to Log in)
 - both open the login popup over the page; afterwards the action they started (the save, the word card) completes on its own

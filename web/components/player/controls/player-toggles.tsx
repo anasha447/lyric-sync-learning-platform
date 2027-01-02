@@ -1,6 +1,6 @@
 "use client";
 
-import { Languages, Repeat } from "lucide-react";
+import { Languages, Repeat, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { SongPlayer, SongPlayerState } from "@/lib/player/song-player";
@@ -23,6 +23,24 @@ export function RepeatButton({ player, state }: ControlProps) {
     <ToggleButton label="Repeat this song" pressed={state.repeat} onClick={player.toggleRepeat}>
       <Repeat size={20} strokeWidth={1.5} aria-hidden />
     </ToggleButton>
+  );
+}
+
+/** For a line somebody missed. */
+export function BackButton({ player }: { player: SongPlayer }) {
+  return (
+    <button
+      type="button"
+      onClick={() => player.seekTo(Math.max(0, player.time - 5))}
+      aria-label="Back 5 seconds"
+      title="Back 5 seconds"
+      className="relative inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill text-ink-muted transition-[color,background-color,rotate] duration-(--duration-instant) hover:bg-card/50 hover:text-ink motion-safe:active:-rotate-20"
+    >
+      <RotateCcw size={24} strokeWidth={1.5} aria-hidden />
+      <span aria-hidden className="absolute inset-0 flex items-center justify-center pt-px font-mono text-[0.625rem] font-bold">
+        5
+      </span>
+    </button>
   );
 }
 

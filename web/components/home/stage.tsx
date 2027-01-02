@@ -6,17 +6,18 @@ import Link from "next/link";
 import { useRef } from "react";
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { LevelBadge } from "@/components/level-badge";
-import { TranslationsButton } from "@/components/player/controls/player-toggles";
+import { BackButton, TranslationsButton } from "@/components/player/controls/player-toggles";
 import { WaveTimeline } from "@/components/player/controls/wave-timeline";
 import { StartingDots } from "@/components/songs/cover-play-button";
+import { ColouredLine } from "@/components/songs/coloured-line";
 import { SongCover } from "@/components/songs/song-cover";
 import { formatTime, spokenTime } from "@/lib/player/controls";
 import { useIsStage, usePlayerState, usePlayingSong, usePlaySong, type PlayingSong } from "@/lib/player/playing-song";
+import { usePageSpaceKey } from "@/lib/player/use-space-key";
 import { songQuery, type Line, type SongSummary } from "@/lib/songs";
 import { continueAt, lineAt, type StartedSong } from "@/lib/started-songs";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { cn } from "@/lib/utils";
-import { GENDERS, wordGroups } from "@/lib/words/words";
 import { RemoveStarted } from "./remove-started";
 
 /**
@@ -24,7 +25,7 @@ import { RemoveStarted } from "./remove-started";
  * that is sung right now; without one, the song somebody left (`entry`), or the song of the day.
  */
 export function Stage({ song, entry, today = false }: { song: SongSummary; /** Where it was left. */ entry?: StartedSong; today?: boolean }) {
-  const { current, close, translations } = usePlayingSong();
+  const { current, close, translations, stageShown } = usePlayingSong();
   const loaded = current?.song.id === song.id ? current : null;
   const seconds = entry?.seconds ?? 0;
   const { playing, starting, toggle } = usePlaySong(song, seconds);
@@ -34,6 +35,7 @@ export function Stage({ song, entry, today = false }: { song: SongSummary; /** W
   const hasTranslations = lines?.some((line) => line.translation && !line.instrumental) ?? true;
   const controls = useRef<HTMLDivElement>(null);
   useIsStage(controls);
+  usePageSpaceKey(stageShown ? toggle : null); // also before the song is loaded
 
   const label = playing ? "Now playing" : today && !entry ? "Song of the day" : "Continue listening";
   // a song that was left goes on from there on its page too
@@ -77,11 +79,12 @@ export function Stage({ song, entry, today = false }: { song: SongSummary; /** W
           <button
             type="button"
             onClick={toggle}
-            className="inline-flex h-(--size-control) min-w-40 items-center justify-center gap-2 rounded-pill bg-violet px-6 text-label text-ink transition-[filter,scale] duration-(--duration-instant) hover:brightness-107 active:scale-[0.97] active:brightness-90 max-md:flex-1"
+            className="inline-flex h-(--size-control) items-center justify-center gap-2 rounded-pill bg-violet px-6 md:min-w-40 text-label text-ink transition-[filter,scale] duration-(--duration-instant) hover:brightness-107 active:scale-[0.97] active:brightness-90 max-md:flex-1"
           >
             {starting ? <StartingDots /> : <Icon size={16} strokeWidth={1.5} fill="currentColor" aria-hidden />}
             {playing ? "Pause" : today && !entry && !loaded ? "Start listening" : "Continue"}
           </button>
+          {loaded && <BackButton player={loaded.player} />}
           {hasTranslations && <TranslationsButton {...translations} />}
           <FavouriteButton song={song} />
           {entry ? (
@@ -159,18 +162,9 @@ function HeardLine({ line, showTranslation }: { line: Line | undefined; showTran
   return (
     <div className="flex min-h-15 w-full flex-col gap-1 max-md:min-h-24">
       <p lang="de" className="font-display text-display text-balance text-ink">
-        {wordGroups(line.text, line.tokens).map((group, i) => (
-          <span key={i}>
-            {i > 0 && " "}
-            {group.map(({ text, word }, j) => (
-              <span key={j} className={word?.gender ? GENDERS[word.gender].color : undefined}>
-                {text}
-              </span>
-            ))}
-          </span>
-        ))}
+        <ColouredLine line={line} />
       </p>
-      {showTranslation && line.translation && <p className="text-translation text-teal-light">{line.translation}</p>}
+      {showTranslation && line.translation && <p className="text-translation text-meaning">{line.translation}</p>}
     </div>
   );
 }

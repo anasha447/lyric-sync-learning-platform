@@ -92,6 +92,20 @@ test("Continue plays here: the line, the time and both players are one song", as
   await expect(page).toHaveURL(/\/home$/);
 });
 
+test("Space starts and pauses the song at the top of Home", async ({ page }) => {
+  await mockLibrary(page);
+  await startSongs(page, [{ song: test1, seconds: 1 }]); // the song of the day depends on the date
+  await page.goto("/home");
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  await page.keyboard.press("Space");
+  const pause = page.getByRole("main").getByRole("button", { name: "Pause", exact: true }).first();
+  await expect(pause).toBeVisible();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.keyboard.press("Space");
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector("audio")!.paused)).toBe(true);
+});
+
 test("Play on a new song's card starts it on the stage, and the translation can be hidden", async ({ page }) => {
   await mockLibrary(page);
   await page.goto("/home");

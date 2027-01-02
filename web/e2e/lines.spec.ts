@@ -55,7 +55,8 @@ test("scrolling never changes the song's time", async ({ page }) => {
   expect(await isPaused(page)).toBe(true);
 });
 
-test("the player stays in place while the page opens", async ({ page }) => {
+test("phone: the player stays in place while the page opens", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "on a PC the player is part of the page");
   // every position the player has, from the first frame it exists
   await page.addInitScript(() => {
     const seen = new Set<number>();
@@ -96,9 +97,9 @@ test("phone: with translations off, tapping a line's words shows its translation
   test.skip(testInfo.project.name !== "phone", "touch");
   const controls = playerBar(page);
   await controls.getByRole("button", { name: "Show translations" }).click();
-  await expect(lyrics(page).getByText("Second line")).toHaveCount(0);
+  await expect(lyrics(page).getByText("Second line")).toBeHidden();
 
   await lineItem(page, "Zweite Zeile").getByText("Zweite Zeile").tap();
   await expect(lyrics(page).getByText("Second line")).toBeVisible();
-  await expect(lyrics(page).getByText("First line")).toHaveCount(0);
+  await expect(lyrics(page).getByText("First line")).toBeHidden();
 });

@@ -15,18 +15,20 @@ test("the lines light up in time with the song", async ({ page }) => {
   // measure the song from when the audio actually runs.
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.1);
   await expect(current).toContainText("Zweite Zeile", { timeout: 4_000 });
-  await expect(lyrics.locator('li[data-state="done"]').first()).toContainText("Erste Zeile");
+  await expect(lyrics.getByRole("listitem").first()).not.toHaveAttribute("aria-current");
 });
 
-test("scrolling away pauses auto-scroll until Back to the song", async ({ page }) => {
+test("scrolling away pauses auto-scroll until Back to line", async ({ page }) => {
   await mockApi(page);
   await page.goto("/songs/test-song");
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.locator('li[aria-current="true"]')).toContainText("Erste Zeile");
 
-  const back = page.getByRole("button", { name: "Back to the song" });
+  const back = page.getByRole("button", { name: "Back to line" });
   await expect(back).toHaveCount(0);
+  await page.waitForTimeout(600); // the line has arrived
   await page.mouse.move(200, 400);
+  await page.evaluate(() => (document.querySelector("audio")!.playbackRate = 0.1)); // or the song gets there by itself
   await page.mouse.wheel(0, 400);
   await expect(back).toBeVisible();
   await back.click();
@@ -71,7 +73,7 @@ test("dragging the timeline with a finger keeps following the song", async ({ pa
   await expect.poll(() => audioTime(page)).toBeGreaterThan(1.7);
   // looks once: a check that waits would pass at the end of the song, where the button goes away
   await page.waitForTimeout(300);
-  expect(await page.getByRole("button", { name: "Back to the song" }).count()).toBe(0);
+  expect(await page.getByRole("button", { name: "Back to line" }).count()).toBe(0);
 });
 
 test("audio that can't load says so, and Try again plays it", async ({ page }) => {

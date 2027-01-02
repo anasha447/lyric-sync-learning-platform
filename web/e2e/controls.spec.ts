@@ -55,6 +55,16 @@ test("speed cycles 1, 0.85, 0.75 with the pitch kept", async ({ page }) => {
   await expect(speed).toHaveText("1×");
 });
 
+test("the buttons stand around Play: repeat, back 5 seconds, speed, translations", async ({ page }) => {
+  const controls = playerBar(page);
+  const names = [/^Repeat/, "Back 5 seconds", "Play", /^Speed/, "Show translations"];
+  const boxes = await Promise.all(names.map(async (name) => (await controls.getByRole("button", { name, exact: true }).boundingBox())!));
+  for (const [i, box] of boxes.slice(1).entries()) expect(box.x).toBeGreaterThanOrEqual(boxes[i].x + boxes[i].width);
+  await page.evaluate(() => void (document.querySelector("audio")!.currentTime = 5.5));
+  await controls.getByRole("button", { name: "Back 5 seconds" }).click();
+  expect(await audioTime(page)).toBeCloseTo(0.5, 1);
+});
+
 test("translations can be hidden", async ({ page }) => {
   const lyrics = page.getByRole("list", { name: "Lyrics" });
   await expect(lyrics.getByText("First line")).toBeVisible();
@@ -63,7 +73,7 @@ test("translations can be hidden", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(lyrics.getByText("First line")).toHaveCount(0);
+  await expect(lyrics.getByText("First line")).toBeHidden();
 });
 
 test("the wave eases into a straight line on pause", async ({ page }) => {

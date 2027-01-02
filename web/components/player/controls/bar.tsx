@@ -4,16 +4,13 @@ import type { PublicSong } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 
 /**
- * The bar along the bottom edge. Both players have the same places for the song, Play and the
- * timeline, so on a PC they seem to be one bar when the page changes (DESIGN.md → The two players).
+ * The bar of the mini player along the bottom edge (DESIGN.md → The two players).
  */
 export function Bar({
-  kind,
   away = false,
   className,
   children,
 }: {
-  kind: "song" | "mini";
   /** Waits below the edge, and slides in when it's needed. */
   away?: boolean;
   className?: string;
@@ -22,7 +19,7 @@ export function Bar({
   return (
     <section
       aria-label="Player"
-      data-player={away ? undefined : kind}
+      data-player={away ? undefined : "mini"}
       data-covers={away ? undefined : "bottom"}
       className={cn(
         "fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-frame/82 pb-(--space-bottom) backdrop-blur-[20px] transition-[left,translate,visibility] duration-(--duration-standard) ease-out",

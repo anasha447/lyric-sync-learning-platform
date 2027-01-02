@@ -1,238 +1,179 @@
 "use client";
 
-import { RotateCcw, X } from "lucide-react";
+import { Bookmark, Play, X } from "lucide-react";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
-import { keepTabInside } from "@/lib/focus";
-import { duration, ease, springSoft } from "@/lib/motion";
-import type { Word } from "@/lib/songs";
+import { Fragment, useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
+import { ColouredLine } from "@/components/songs/coloured-line";
+import { useToast } from "@/components/toast";
+import { duration, ease } from "@/lib/motion";
+import { freeSpace, scrollPageTo } from "@/lib/player/scroll";
+import type { Line, Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
-import { cardPosition } from "@/lib/words/card-position";
+import { useSavedWord } from "@/lib/words/saved-words";
 import { articleFor, GENDERS, headword, keyForms, partnerOf, wordTypeLabel } from "@/lib/words/words";
 import { GenderName } from "./word-button";
 
 export type LookedUp = {
   word: Word;
-  /** The words of its line, to find the other half of a split verb. */
-  line: readonly Word[];
+  /** The line it was heard in. */
+  line: Line;
   lineIndex: number;
-  /** Its button in the lyrics: the card opens there, and focus goes back to it. */
+  /** Its button in the lyrics: focus goes back to it. */
   button: HTMLElement;
   /** False when a guest has used up today's word lookups. */
   allowed: boolean;
+  /** Save it as soon as the card is open: the guest pressed Save word and then signed in. */
+  save?: boolean;
 };
 
 type Props = {
   lookedUp: LookedUp;
+  signedIn: boolean;
   onClose: () => void;
-  onReplay: () => void;
-  /** From the guest lookup limit: opens the login popup, and the card again afterwards. */
-  onSignIn: (step: "sign-up" | "log-in") => void;
+  onHear: () => void;
+  /** Opens the login popup, and the card again afterwards. */
+  onSignIn: (step: "sign-up" | "log-in", save: boolean) => void;
 };
 
-export type CardLayout = "sheet" | "popover" | "panel";
+const surface = "bg-card bg-linear-160 from-violet/30 to-transparent to-62% outline-none";
 
 /**
- * The word card (DESIGN.md → Components → Word card): a bottom sheet on phones, a popover at the
- * word on tablets and small PCs, a panel beside the lyrics on wide screens.
+ * The word card (DESIGN.md → Components → Word card). "cover": on a PC, in the cover's place.
+ * "line": below 1024 px, right under the line the word stands in.
  */
-export function WordCard({ layout, ...props }: Props & { layout: CardLayout }) {
-  if (layout === "sheet") return <WordSheet {...props} />;
-  return layout === "panel" ? <WordPanel {...props} /> : <WordPopover {...props} />;
-}
-
-/** Focus moves into the card; closing it with a key or button gives focus back to the word. */
-function useCardFocus({ lookedUp, onClose }: Props) {
+export function WordCard({ place, ...props }: Props & { place: "cover" | "line" }) {
+  const { lookedUp, onClose } = props;
   const cardRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   useEffect(() => cardRef.current?.focus({ preventScroll: true }), []);
+  useCloseOnPressOutside(cardRef, onClose);
+  useInView(cardRef, lookedUp.button, place === "line");
   const close = () => {
     onClose();
     lookedUp.button.focus({ preventScroll: true });
   };
-  return { cardRef, close };
+
+  const card = {
+    ref: cardRef,
+    lang: "en",
+    role: "dialog",
+    "aria-labelledby": titleId,
+    tabIndex: -1,
+    onKeyDown: (event: React.KeyboardEvent) => event.key === "Escape" && close(),
+  } as const;
+  const content = <CardContent {...props} place={place} titleId={titleId} onClose={close} />;
+
+  if (place === "cover") {
+    return (
+      <motion.div
+        {...card}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { duration: duration.standard, ease: ease.out } }}
+        exit={{ opacity: 0, transition: { duration: duration.instant, ease: ease.in } }}
+        className={cn("absolute inset-0 flex flex-col overflow-y-auto rounded-[28px] p-[clamp(20px,1.9vw,28px)]", surface)}
+      >
+        {content}
+      </motion.div>
+    );
+  }
+  return (
+    <motion.div
+      // a tap in the card is not a tap on the line
+      onClick={(event) => event.stopPropagation()}
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1, transition: { duration: duration.slow, ease: ease.out } }}
+      exit={{ height: 0, opacity: 0, transition: { duration: duration.standard, ease: ease.out } }}
+      className="w-full cursor-auto overflow-hidden"
+    >
+      <div {...card} className={cn("mt-4 mb-2 flex flex-col rounded-xl p-4.5", surface)}>
+        {content}
+      </div>
+    </motion.div>
+  );
 }
 
-/** A press anywhere else closes the card; another word replaces it, and the player closes it itself. */
+/** A press anywhere else closes the card, but scrolling doesn't. Another word replaces it, and the player closes it itself. */
 function useCloseOnPressOutside(cardRef: RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
+    let start: { x: number; y: number } | null = null;
+    const onDown = (event: PointerEvent) => (start = { x: event.clientX, y: event.clientY });
+    const onUp = (event: PointerEvent) => {
+      const pressed = start !== null && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 10;
+      start = null;
       const target = event.target as HTMLElement;
-      if (!cardRef.current?.contains(target) && !target.closest("[data-word], [data-player]")) onClose();
+      if (pressed && !cardRef.current?.contains(target) && !target.closest("[data-word], [data-player]")) onClose();
     };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    const onCancel = () => void (start = null);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onCancel);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onCancel);
+    };
   }, [cardRef, onClose]);
 }
 
-function WordPopover(props: Props) {
-  const { lookedUp, onClose } = props;
-  const { cardRef, close } = useCardFocus(props);
-  const titleId = useId();
+const ROOM = 12;
 
-  // keep the card at its word while lines grow, shrink and wrap around it
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    const parent = card?.offsetParent;
-    if (!card || !parent) return;
-    const place = () => {
-      const origin = parent.getBoundingClientRect();
-      const word = lookedUp.button.getBoundingClientRect();
-      const player = parseFloat(getComputedStyle(card).getPropertyValue("--height-player-bar"));
-      const { left, top, side } = cardPosition(
-        { left: word.left - origin.left, top: word.top - origin.top, width: word.width, height: word.height },
-        // not getBoundingClientRect: the card is still scaled down while it pops in
-        { width: card.offsetWidth, height: card.offsetHeight },
-        { width: origin.width, top: -origin.top, bottom: window.innerHeight - player - origin.top },
-      );
-      card.style.left = `${left}px`;
-      card.style.top = `${top}px`;
-      card.style.transformOrigin = side === "below" ? "top" : "bottom";
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(parent);
-    observer.observe(lookedUp.button);
-    return () => observer.disconnect();
-  }, [cardRef, lookedUp]);
-
-  useCloseOnPressOutside(cardRef, onClose);
-
-  return (
-    <motion.div
-      ref={cardRef}
-      role="dialog"
-      aria-labelledby={titleId}
-      tabIndex={-1}
-      onKeyDown={(event) => event.key === "Escape" && close()}
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1, transition: springSoft }}
-      exit={{ opacity: 0, transition: { duration: duration.instant, ease: ease.in } }}
-      className="absolute z-20 w-[360px] rounded-lg border border-hairline bg-card p-4 shadow-overlay outline-none"
-    >
-      <CardContent {...props} titleId={titleId} onClose={close} />
-    </motion.div>
-  );
-}
-
-/** Beside the lyrics, which move aside for it (lyrics-player.tsx), so it covers no word. */
-function WordPanel(props: Props) {
-  const { cardRef, close } = useCardFocus(props);
-  const titleId = useId();
-  useCloseOnPressOutside(cardRef, props.onClose);
-
-  return (
-    <motion.div
-      ref={cardRef}
-      role="dialog"
-      aria-labelledby={titleId}
-      tabIndex={-1}
-      onKeyDown={(event) => event.key === "Escape" && close()}
-      initial={{ opacity: 0, x: 24 }}
-      animate={{ opacity: 1, x: 0, transition: { duration: duration.standard, ease: ease.out } }}
-      exit={{ opacity: 0, transition: { duration: duration.instant, ease: ease.in } }}
-      className="fixed top-0 right-0 bottom-(--height-player-bar) z-30 w-(--width-word-panel) overflow-y-auto border-l border-hairline bg-frame p-6 outline-none"
-    >
-      <CardContent {...props} titleId={titleId} onClose={close} />
-    </motion.div>
-  );
-}
-
-const ABOVE_SHEET = 16;
-
-function WordSheet(props: Props) {
-  const { cardRef, close } = useCardFocus(props);
-  const titleId = useId();
+/** Scrolls as far as needed to see the whole card, and never so far that its line is hidden. */
+function useInView(cardRef: RefObject<HTMLElement | null>, word: HTMLElement, wanted: boolean) {
   const reduceMotion = useReducedMotion() ?? false;
-  const { button: word } = props.lookedUp;
-
-  // the held word's line moves up if the sheet would cover it
   useEffect(() => {
+    const card = cardRef.current;
     const line = word.closest("li");
-    if (!line || !cardRef.current) return;
-    const hidden = line.getBoundingClientRect().bottom + ABOVE_SHEET - (window.innerHeight - cardRef.current.offsetHeight);
-    if (hidden <= 0) return;
-    const scroll = animate(window.scrollY, window.scrollY + hidden, {
+    if (!wanted || !card || !line) return;
+    const free = freeSpace();
+    // the card is still closed: it will reach down from where it starts by its own height
+    const below = card.getBoundingClientRect().top + card.offsetHeight + ROOM - free.bottom;
+    const above = line.getBoundingClientRect().top - ROOM - free.top;
+    const by = Math.min(Math.max(0, below), above);
+    if (by === 0) return;
+    const from = window.scrollY;
+    const scroll = animate(0, by, {
       duration: reduceMotion ? 0 : duration.slow,
       ease: ease.out,
-      onUpdate: (y) => window.scrollTo(0, y),
+      onUpdate: (y) => scrollPageTo(from + y),
     });
     return () => scroll.stop();
-  }, [cardRef, word, reduceMotion]);
-
-  // the finger that held the word lifts over the backdrop; only a new press on it closes the card
-  const pressedBackdrop = useRef(false);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") close();
-    keepTabInside(event);
-  };
-
-  return (
-    <>
-      <motion.div
-        aria-hidden
-        onPointerDown={() => (pressedBackdrop.current = true)}
-        onClick={() => pressedBackdrop.current && close()}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1, transition: { duration: duration.slow, ease: ease.out } }}
-        exit={{ opacity: 0, transition: { duration: duration.standard, ease: ease.in } }}
-        className="fixed inset-0 z-40 bg-page/60"
-      />
-      <motion.div
-        ref={cardRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-        initial={{ y: "100%" }}
-        animate={{ y: 0, transition: { duration: duration.slow, ease: ease.out } }}
-        exit={{ y: "100%", transition: { duration: duration.standard, ease: ease.in } }}
-        className="fixed inset-x-0 bottom-0 z-50 rounded-t-xl border-t border-hairline bg-card px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)] shadow-overlay outline-none"
-      >
-        <CardContent {...props} titleId={titleId} onClose={close} />
-      </motion.div>
-    </>
-  );
+  }, [cardRef, word, wanted, reduceMotion]);
 }
 
-const button = "inline-flex h-(--size-control) items-center justify-center gap-2 rounded-pill px-6 text-label transition-colors duration-(--duration-instant)";
+const button = "inline-flex h-12 items-center justify-center gap-2 rounded-pill font-display text-title whitespace-nowrap transition-[filter,background-color,border-color] duration-(--duration-instant)";
+const primary = `${button} bg-violet text-ink hover:brightness-107 active:brightness-90`;
 const secondary = `${button} border border-hairline text-violet-light hover:border-hairline-strong`;
 
-function CardContent({ lookedUp, titleId, onClose, onReplay, onSignIn }: Props & { titleId: string }) {
+function CardContent({ place, lookedUp, signedIn, titleId, onClose, onHear, onSignIn }: Props & { place: "cover" | "line"; titleId: string }) {
   const { word, line, allowed } = lookedUp;
-  const partner = partnerOf(word, line);
+  const partner = partnerOf(word, line.tokens);
   const sung = partner ? [word, partner].sort((a, b) => a.start - b.start).map((w) => w.text).join(" … ") : word.text;
   const gender = word.gender && GENDERS[word.gender];
   const article = articleFor(word);
   const wordType = wordTypeLabel(word.pos);
+  const kind = wordType && gender ? `${wordType}, ${gender.name}` : wordType;
   const forms = keyForms(word);
+  const title = cn("min-w-0 font-display text-headline break-words text-ink", place === "cover" ? "lg:text-display" : "text-[1.625rem] font-bold");
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        {allowed ? (
-          <div className="min-w-0">
-            <p lang="de" className="text-label text-ink-muted">
-              {sung}
-            </p>
-            <h2 id={titleId} lang="de" className={cn("font-display text-headline break-words", gender ? gender.color : "text-ink")}>
-              {article && `${article} `}
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <h2 id={titleId} lang="de" className={title}>
+          {allowed ? (
+            <>
+              {article && <span className={gender ? gender.color : undefined}>{article} </span>}
               {headword(word)}
               <GenderName word={word} />
-            </h2>
-            {wordType && <p className="text-label text-ink-muted">{gender ? `${wordType}, ${gender.name}` : wordType}</p>}
-          </div>
-        ) : (
-          <h2 id={titleId} lang="de" className="min-w-0 font-display text-headline break-words text-ink">
-            {sung}
-          </h2>
-        )}
+            </>
+          ) : (
+            sung
+          )}
+        </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close the word card"
-          className="-mt-2 -mr-2 inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
+          className="-mt-1.5 -mr-2.5 inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill text-ink-muted hover:text-ink"
         >
           <X size={20} strokeWidth={1.5} aria-hidden />
         </button>
@@ -241,46 +182,113 @@ function CardContent({ lookedUp, titleId, onClose, onReplay, onSignIn }: Props &
       {allowed ? (
         <>
           {word.meanings.length > 0 ? (
-            <ul className="flex flex-col gap-1 text-body text-ink">
-              {word.meanings.map((meaning) => (
-                <li key={meaning}>{meaning}</li>
-              ))}
-            </ul>
+            <p data-meanings className="text-[1.0625rem] leading-snug text-ink">
+              {word.meanings.join(", ")}
+            </p>
           ) : (
-            <p className="text-body text-ink-muted">We don&apos;t have a meaning for this word yet.</p>
+            <p className="text-reading text-ink-muted">We don&apos;t have a meaning for this word yet.</p>
           )}
+          <p className="mt-1.5 text-label text-ink-muted">
+            <span lang="de">{sung}</span>
+            {kind && ` · ${kind}`}
+          </p>
           {forms.length > 0 && (
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1">
+            <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5">
               {forms.map(({ name, text }) => (
                 <Fragment key={name}>
                   <dt className="text-label text-ink-muted">{name}</dt>
-                  <dd lang="de" className="text-body text-ink">
-                    {text}
+                  <dd lang="de" className="text-reading text-ink">
+                    <WithArticle text={text} />
                   </dd>
                 </Fragment>
               ))}
             </dl>
           )}
-          <button type="button" onClick={onReplay} className={secondary}>
-            <RotateCcw size={18} strokeWidth={1.5} aria-hidden />
-            Replay line
-          </button>
+          {place === "cover" && <HeardLine line={line} onHear={onHear} />}
+          <div className="mt-auto flex gap-2.5 pt-4">
+            {place === "line" && (
+              <button type="button" onClick={onHear} className={cn(button, "flex-1 gap-2.5 bg-ink/8 pr-3 pl-1.5 text-ink hover:bg-ink/12")}>
+                <PlayMark />
+                Hear the line
+              </button>
+            )}
+            <SaveButton {...{ lookedUp, signedIn, onSignIn }} />
+          </div>
         </>
       ) : (
         <>
-          <p className="text-body text-ink">
-            You&apos;ve used today&apos;s 5 free words. Sign up to look up as many as you like.
-          </p>
-          <div className="flex flex-col gap-2">
-            <button type="button" onClick={() => onSignIn("sign-up")} className={`${button} bg-violet text-ink hover:bg-violet/90`}>
+          <p className="mt-2 text-reading text-ink">You&apos;ve used today&apos;s 5 free words. Sign up to look up as many as you like.</p>
+          <div className="mt-auto flex flex-col gap-2 pt-4">
+            <button type="button" onClick={() => onSignIn("sign-up", false)} className={primary}>
               Sign up
             </button>
-            <button type="button" onClick={() => onSignIn("log-in")} className={secondary}>
+            <button type="button" onClick={() => onSignIn("log-in", false)} className={secondary}>
               I already have an account
             </button>
           </div>
         </>
       )}
-    </div>
+    </>
+  );
+}
+
+/** "die Städte": the article of a plural has its colour, like the word's own. */
+function WithArticle({ text }: { text: string }): ReactNode {
+  if (!text.startsWith("die ")) return text;
+  return (
+    <>
+      <span className={GENDERS.FEMININE.color}>die</span>
+      {text.slice(3)}
+    </>
+  );
+}
+
+const PlayMark = () => (
+  <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-pill bg-sound text-on-sound">
+    <Play size={15} fill="currentColor" strokeWidth={1.5} />
+  </span>
+);
+
+/** The line the word was heard in. */
+function HeardLine({ line, onHear }: { line: Line; onHear: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onHear}
+      aria-label="Hear the line"
+      className="mt-3.5 flex w-full shrink-0 items-center gap-3 rounded-lg bg-ink/5 p-2.5 text-left transition-colors duration-(--duration-instant) hover:bg-ink/10"
+    >
+      <PlayMark />
+      <span className="min-w-0">
+        <span lang="de" className="line-clamp-2 text-reading leading-snug text-ink">
+          <ColouredLine line={line} />
+        </span>
+        {line.translation && <span className="line-clamp-2 text-label text-meaning">{line.translation}</span>}
+      </span>
+    </button>
+  );
+}
+
+function SaveButton({ lookedUp: { word, save }, signedIn, onSignIn }: Pick<Props, "lookedUp" | "signedIn" | "onSignIn">) {
+  const toast = useToast();
+  const { saved, saving, setSaved } = useSavedWord(word, (text) => toast({ icon: Bookmark, text }));
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!save || asked.current) return;
+    asked.current = true;
+    setSaved(true);
+  }, [save, setSaved]);
+
+  return (
+    <button
+      type="button"
+      aria-pressed={saved}
+      disabled={saving || word.meanings.length === 0}
+      onClick={() => (signedIn ? setSaved(!saved) : onSignIn("sign-up", true))}
+      className={cn(saved ? `${button} bg-ink/8 text-ink hover:bg-ink/12` : primary, "flex-1 px-4 disabled:opacity-60")}
+    >
+      <Bookmark size={16} strokeWidth={1.5} fill={saved ? "currentColor" : "none"} aria-hidden className={saved ? "text-gender-der" : undefined} />
+      {saved ? "Saved" : "Save word"}
+    </button>
   );
 }

@@ -21,19 +21,25 @@
     --text-statement: 1.375rem;
     --text-display: 1.8125rem;
     --text-headline: 1.3125rem;
-    --text-lyric-active: 1.3125rem;
-    --text-lyric: 1rem;
+    --text-lyric-active: 1.9375rem;
+    --text-lyric: 1.3125rem;
+    --text-example-active: 1.3125rem;
+    --text-example: 1rem;
+    --text-translation-active: 1.1875rem;
+    --text-translation: 0.9375rem;
   }
 }
 
 @media (width < 48rem) {
   :root {
-    --height-mini-player: 92px; /* room below the timeline, away from the edge */
-    --height-player-bar: 100px; /* two rows: the controls, and the timeline below them */
+    --height-mini-player: 84px; /* the timeline above the buttons, away from the edge */
   }
 }
-:root:has([data-player="song"]) {
-  --player-space: var(--height-player-bar);
+/* on a PC the song page's player is beside the lyrics and covers nothing */
+@media (width < 64rem) {
+  :root:has([data-player="song"]) {
+    --player-space: var(--height-player-bar);
+  }
 }
 :root:has([data-player="mini"]) {
   --player-space: var(--height-mini-player);
@@ -79,6 +85,59 @@ body {
 /* The Steady Numbers rule: changing numbers never jump. */
 .font-mono {
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The lyrics (components/player/lyrics-list.tsx). Said once for all lines: which translations show
+ * ("all", "sung" or "off"), and how bright the lines are (each knows its own --brightness).
+ */
+html:has(.lyrics) {
+  overflow-anchor: none; /* the page keeps its place itself (lyrics-list.tsx) */
+}
+.lyrics [data-line] {
+  opacity: var(--brightness);
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+/* somebody who looks around can read every line */
+.lyrics[data-looking]:not([data-resting]) > :not([aria-current]) [data-line] {
+  opacity: 0.78;
+}
+.lyrics[data-resting] [data-line] {
+  opacity: 1;
+}
+.lyrics[data-still] [data-line] {
+  transition: none;
+}
+/* takes no room while it's hidden, and can still fade out in its place */
+.lyrics [data-translation] {
+  position: absolute;
+  inset-inline: 0;
+  visibility: hidden;
+}
+.lyrics[data-translations="all"] [data-translation],
+.lyrics[data-translations="sung"] > [aria-current] [data-translation],
+.lyrics [data-translation="revealed"] {
+  position: static;
+  visibility: visible;
+}
+/* phones: every line has the same size, and a long one takes two rows. The sung one stands out by its light alone */
+@media (width < 48rem) {
+  .lyrics {
+    --size-lyrics-min: 1.375rem;
+    --text-lyric-active: 1.375rem;
+    --text-lyric-active--letter-spacing: 0em;
+    --text-lyric-active--font-weight: 600;
+    --text-lyric: 1.375rem;
+    --text-lyric--font-weight: 600;
+    --text-translation-active: 1rem;
+    --text-translation: 1rem;
+  }
+  .lyrics:not([data-resting]) > :not([aria-current]) [data-line] {
+    opacity: max(0.55, var(--brightness) * 0.85);
+  }
+  .lyrics[data-resting]:has(> [aria-current]) > :not([aria-current]) [data-line] {
+    opacity: 0.78; /* in a pause, to find the line again */
+  }
 }
 
 /* Skeletons: ink at 8 % with a soft shimmer every 1.6 s (DESIGN.md → Components → Skeletons). */

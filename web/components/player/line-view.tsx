@@ -1,47 +1,62 @@
 import { Play } from "lucide-react";
-import { Fragment, type MouseEvent, type Ref } from "react";
+import { AnimatePresence } from "motion/react";
+import { Fragment, memo, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
-import { lyricRoom, lyricSize } from "@/lib/player/fit-text";
+import { lyricSize } from "@/lib/player/fit-text";
 import { cn } from "@/lib/utils";
 import type { Line, Word } from "@/lib/songs";
 import { wordGroups } from "@/lib/words/words";
 import { WordButton } from "./words/word-button";
 
-export type LineState = "upcoming" | "active" | "done";
+/** How bright a line is, by its distance from the one that is sung. The last one holds for all further away. */
+const BRIGHTNESS = [1, 0.78, 0.64, 0.55];
+export const FARTHEST = BRIGHTNESS.length - 1;
 
 /**
- * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active
- * and turns white (DESIGN.md → Motion). A long line gets smaller text, and
+ * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active, and the
+ * others get quieter with their distance from it (DESIGN.md → Motion). A long line gets smaller text, and
  * two rows before it gets too small to read.
  *
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
  * PC ▶, the translation or the empty space, since a click on a word opens its word card; for
  * keyboards and screen readers the "Play from: …" button.
+ *
+ * Whether translations show, and that all lines are bright while the song rests, is said once around all
+ * lines (globals.css → .lyrics): a hundred lines don't have to be drawn again for it.
  */
-export function LineView({
+export const LineView = memo(function LineView({
   line,
+  index = line.index,
   width,
-  state,
-  showTranslation,
+  active,
+  distance,
+  revealed = false,
   onPlay,
   onLookUp,
+  onCloseWord,
   lookedUpId,
-  ref,
+  card,
 }: {
   line: Line;
+  index?: number;
   /** How wide its text is, in em (fit-text.ts). */
   width: number;
-  state: LineState;
-  showTranslation: boolean;
+  active: boolean;
+  /** How many lines away the song is, up to FARTHEST. */
+  distance: number;
+  /** Its translation shows, though translations are off. */
+  revealed?: boolean;
   /** Plays from this line; `revealTranslation` when a tap on its words should show the translation. */
-  onPlay?: (revealTranslation: boolean) => void;
+  onPlay?: (index: number, revealTranslation: boolean) => void;
   /** A click or key on a word that opens its card; press and hold is handled around all lines. */
-  onLookUp?: (word: Word, button: HTMLElement) => void;
+  onLookUp?: (index: number, word: Word, button: HTMLElement) => void;
+  /** A click on the word that is open. */
+  onCloseWord?: () => void;
   /** The word whose card is open: it's highlighted, together with the other half of a split verb. */
   lookedUpId?: string;
-  ref?: Ref<HTMLLIElement>;
+  /** The word card, below 1024 px: it opens under its line. */
+  card?: ReactNode;
 }) {
-  const active = state === "active";
   const label = line.instrumental ? "Instrumental" : line.text;
 
   const onClick = (event: MouseEvent<HTMLLIElement>) => {
@@ -50,23 +65,22 @@ export function LineView({
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-word]");
     const word = button && line.tokens.find((token) => token.id === button.dataset.word);
     if (word && onLookUp && wordClickLooksUp(pointerType, event.detail)) {
-      onLookUp(word, button);
+      if (word.id === lookedUpId) onCloseWord?.();
+      else onLookUp(index, word, button);
       return;
     }
     if (!onPlay) return;
     const onWords = (event.target as HTMLElement).closest("[data-words]") !== null;
-    if (lineClickPlays(pointerType, onWords)) onPlay(lineClickRevealsTranslation(pointerType, onWords));
+    if (lineClickPlays(pointerType, onWords)) onPlay(index, lineClickRevealsTranslation(pointerType, onWords));
   };
 
   return (
     <li
-      ref={ref}
       aria-current={active ? "true" : undefined}
-      data-state={state}
       onClick={onClick}
       className={cn(
-        "group relative flex flex-col items-center gap-1 rounded-md py-3 text-center select-none [-webkit-touch-callout:none]",
-        onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-card/30 md:hover:bg-card/30",
+        "group relative -mx-3 rounded-lg px-3 py-4.5 select-none [-webkit-touch-callout:none] lg:-mx-4 lg:px-4 lg:py-5.5",
+        onPlay && "cursor-pointer transition-colors duration-(--duration-instant) active:bg-card/30 lg:hover:bg-card/30",
       )}
     >
       {onPlay && (
@@ -75,25 +89,23 @@ export function LineView({
           aria-label={`Play from: ${label}`}
           onClick={(event) => {
             event.stopPropagation();
-            onPlay(false);
+            onPlay(index, false);
           }}
           className={cn(
-            "absolute top-3 left-0 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted transition-opacity duration-(--duration-instant) hover:text-ink max-md:sr-only",
-            active ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            "absolute top-5.5 -left-10 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 max-lg:sr-only",
           )}
         >
           <Play size={18} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      {/* always as high as the active size, so nothing below moves when the line grows */}
-      <div className="@container w-full md:px-12">
-      <p className="flex items-end justify-center" style={{ minHeight: lyricRoom(width) }}>
+      <div data-line className="@container w-full" style={{ "--brightness": BRIGHTNESS[distance] } as CSSProperties}>
+      <p>
         <span
           data-size
           style={{ fontSize: lyricSize(active ? "--text-lyric-active" : "--text-lyric", width) }}
           className={cn(
-            "font-display text-balance transition-[font-size,line-height,color] duration-(--duration-standard) ease-out",
-            active ? "text-lyric-active text-ink" : "text-lyric text-ink-muted",
+            "block origin-top-left font-display text-balance text-ink",
+            active ? "text-lyric-active" : "text-lyric",
           )}
         >
           <span data-words>
@@ -124,12 +136,17 @@ export function LineView({
           </span>
         </span>
       </p>
-      </div>
-      {showTranslation && line.translation && !line.instrumental && (
-        <p lang="en" className="w-full text-translation text-balance text-teal-light md:px-12">
-          {line.translation}
-        </p>
+      {line.translation && !line.instrumental && (
+        <div
+          data-translation={revealed ? "revealed" : ""}
+        >
+          <p lang="en" className={cn("text-balance text-meaning", active ? "text-translation-active" : "text-translation")}>
+            {line.translation}
+          </p>
+        </div>
       )}
+      </div>
+      <AnimatePresence>{card}</AnimatePresence>
     </li>
   );
-}
+});

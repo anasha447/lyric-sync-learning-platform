@@ -54,7 +54,7 @@ test("looking up a word pauses the song and shows what it means", async ({ page 
   await expect(open).toBeVisible();
   await expect(open).toContainText("Tore");
   await expect(open).toContainText("Noun, neuter");
-  await expect(open.getByRole("listitem")).toHaveText(["gate"]);
+  await expect(open.locator("[data-meanings]")).toHaveText("gate");
   expect(await isPaused(page)).toBe(true);
 
   // letting go didn't count as a tap on the line
@@ -63,13 +63,13 @@ test("looking up a word pauses the song and shows what it means", async ({ page 
   expect(await audioTime(page)).toBe(paused);
 });
 
-test("closing the card plays on from the word, also after Replay line", async ({ page }) => {
+test("closing the card plays on from the word, also after Hear the line", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page)).toBeGreaterThan(0.1);
   await lookUp(page, "Brunnen");
   await expect(card(page, /der Brunnen/)).toBeVisible();
   const paused = await audioTime(page);
-  await page.getByRole("button", { name: "Replay line" }).click();
+  await page.getByRole("button", { name: "Hear the line" }).click();
   await expect.poll(() => isPaused(page)).toBe(false);
   await page.getByRole("button", { name: "Close the word card" }).click();
   await page.waitForTimeout(200);
@@ -81,10 +81,10 @@ test("closing the card plays on from the word, also after Replay line", async ({
 test("either half of a split verb shows the whole verb and highlights both", async ({ page }) => {
   await lookUp(page, "an");
   await expect(card(page, "anrufen")).toContainText("rufe … an");
-  const highlight = "rgb(33, 23, 53)";
-  await expect(word(page, "rufe")).toHaveCSS("background-color", highlight);
-  await expect(word(page, "an")).toHaveCSS("background-color", highlight);
-  await expect(word(page, "dich")).not.toHaveCSS("background-color", highlight);
+  const none = "rgba(0, 0, 0, 0)";
+  await expect(word(page, "rufe")).not.toHaveCSS("background-color", none);
+  await expect(word(page, "an")).not.toHaveCSS("background-color", none);
+  await expect(word(page, "Ich")).toHaveCSS("background-color", none);
 });
 
 test("the card shows a noun's plural and a verb's tenses", async ({ page }) => {
@@ -100,9 +100,9 @@ test("the card shows a noun's plural and a verb's tenses", async ({ page }) => {
   await expect(card(page, /das Tor/).getByRole("definition")).toHaveCount(0);
 });
 
-test("Replay line plays the line once and stops at its end", async ({ page }) => {
+test("Hear the line plays the line once and stops at its end", async ({ page }) => {
   await lookUp(page, "rufe");
-  await page.getByRole("button", { name: "Replay line" }).click();
+  await page.getByRole("button", { name: "Hear the line" }).click();
   await expect.poll(() => isPaused(page)).toBe(false);
   await expect.poll(() => isPaused(page), { timeout: 10_000 }).toBe(true);
   expect(await audioTime(page)).toBeGreaterThan(2.9);
@@ -126,7 +126,7 @@ test("a guest gets five words a day; the sixth card asks to sign up", async ({ p
   for (const text of ["Am", "Brunnen", "vor", "dem", "Tore", "Brunnen"]) {
     await word(page, text).focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog").getByRole("button", { name: "Replay line" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Hear the line" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
@@ -139,21 +139,20 @@ test("a guest gets five words a day; the sixth card asks to sign up", async ({ p
   await expect(page.getByRole("dialog", { name: "Sign up" })).toBeVisible();
 });
 
-test("PC: the card stays on screen at its word, and a press elsewhere closes it", async ({ page }) => {
-  test.skip(isPhone(), "the popover is the tablet and small PC layout");
-  await page.setViewportSize({ width: 1200, height: 900 });
-  for (const text of ["Brunnen", "Linde"]) {
-    await word(page, text).click();
-    const open = card(page, new RegExp(text));
+test("PC: the card takes the cover's place, and a press elsewhere closes it", async ({ page }) => {
+  test.skip(isPhone(), "the wide layout");
+  for (const [width, height] of [[1440, 900], [1024, 700]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(600);
+    const before = (await word(page, "Tore").boundingBox())!;
+    await word(page, "Tore").click();
+    const open = card(page, /das Tor/);
     await expect(open).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(1);
-    await page.waitForTimeout(500); // the pop has settled
-    const [box, at] = [(await open.boundingBox())!, (await word(page, text).boundingBox())!];
-    const gap = box.y > at.y ? box.y - (at.y + at.height) : at.y - (box.y + box.height);
-    expect(gap).toBeGreaterThanOrEqual(7);
-    expect(gap).toBeLessThan(10);
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(900 - 76);
+    await page.waitForTimeout(400);
+    const [box, cover] = [(await open.boundingBox())!, (await page.getByRole("img", { name: /^Cover of/ }).boundingBox())!];
+    for (const side of ["x", "y", "width", "height"] as const) expect(box[side]).toBeCloseTo(cover[side], 0);
+    expect((await word(page, "Tore").boundingBox())!.y).toBeCloseTo(before.y, 0); // no lyrics move
+    await expect(open.getByRole("button", { name: "Save word" })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }
@@ -165,7 +164,6 @@ test("PC: the card stays on screen at its word, and a press elsewhere closes it"
   await page.getByRole("heading", { level: 1 }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
-
 test("phone: a tap plays from the line, and a moving finger scrolls instead of opening a card", async ({ page }) => {
   test.skip(!isPhone(), "touch");
   await hold(page, word(page, "Tore"), 700, -40);
@@ -178,47 +176,102 @@ test("phone: a tap plays from the line, and a moving finger scrolls instead of o
 });
 
 test("phone: the card stays after the finger lifts, and a tap beside it closes it", async ({ page }) => {
-  test.skip(!isPhone(), "the sheet is the phone layout");
+  test.skip(!isPhone(), "the phone layout");
   await lookUp(page, "Brunnen");
   await page.waitForTimeout(700); // longer than the closing animation
   await expect(card(page, /der Brunnen/)).toBeVisible();
-  await page.touchscreen.tap(195, 100);
+  await page.touchscreen.tap(160, 24);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await isPaused(page)).toBe(true);
 });
 
-test("phone: a card never covers the word that was held", async ({ page }) => {
-  test.skip(!isPhone(), "the sheet is the phone layout");
-  await page.setViewportSize({ width: 390, height: 560 });
-  await word(page, "Linde").evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().bottom - 400));
+
+test("phone: the card opens under its line, and both can be seen", async ({ page }) => {
+  test.skip(!isPhone(), "the phone layout");
+  await page.setViewportSize({ width: 390, height: 640 });
+  await word(page, "Linde").evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().bottom - 480));
   await word(page, "Linde").focus();
   await page.keyboard.press("Enter");
   const open = card(page, /die Linde/);
   await expect(open).toBeVisible();
-  await page.waitForTimeout(700); // slid in and scrolled
-  const [line, sheet] = [(await lyrics(page).getByRole("listitem").last().boundingBox())!, (await open.boundingBox())!];
-  expect(line.y + line.height).toBeLessThanOrEqual(sheet.y);
-  expect(line.y).toBeGreaterThan(0);
+  await page.waitForTimeout(700); // opened and scrolled
+  const [sung, box] = [(await word(page, "Linde").boundingBox())!, (await open.boundingBox())!];
+  const player = (await page.getByRole("region", { name: "Player" }).boundingBox())!;
+  expect(box.y).toBeGreaterThan(sung.y + sung.height);
+  expect(box.y + box.height).toBeLessThanOrEqual(player.y);
+  expect(sung.y).toBeGreaterThan(64);
 });
 
-test("wide PC: the card opens in a panel beside the lyrics and covers no word", async ({ page }) => {
-  test.skip(isPhone(), "the panel is the wide layout");
-  for (const width of [1440, 1320]) {
-    await page.setViewportSize({ width, height: 900 });
-    await word(page, "Tore").click();
-    const open = card(page, /das Tor/);
-    await expect(open).toBeVisible();
-    await page.waitForTimeout(600);
-    const [panel, column] = [(await open.boundingBox())!, (await lyrics(page).boundingBox())!];
-    expect(panel.x + panel.width).toBeGreaterThan(width - 20);
-    expect(column.x + column.width).toBeLessThanOrEqual(panel.x);
-    expect(column.x).toBeGreaterThanOrEqual(264);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(word(page, "Tore")).toBeFocused();
-  }
+test("phone: scrolling leaves the card open", async ({ page }) => {
+  test.skip(!isPhone(), "touch");
+  await lookUp(page, "Brunnen");
+  await expect(card(page, /der Brunnen/)).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: 600 }] });
+  for (const y of [570, 540, 510]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 200, y }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(500);
+  await expect(card(page, /der Brunnen/)).toBeVisible();
 });
 
+test("a guest who wants to save a word is asked to sign up", async ({ page }) => {
+  await lookUp(page, "Brunnen");
+  await card(page, /der Brunnen/).getByRole("button", { name: "Save word" }).click();
+  await expect(page.getByRole("dialog", { name: "Sign up" })).toBeVisible();
+});
+
+test("a guest who logs in while saving a word finds its card again, with the word saved", async ({ page }) => {
+  let signedIn = false;
+  const saves: string[] = [];
+  await page.route(/\/api\/(auth|me|favourites)\//, (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === "/api/auth/options") return route.fulfill({ json: { google: false } });
+    if (pathname === "/api/me/learner") return route.fulfill({ json: { displayName: "Ana", level: "A2", hintsSeen: [] } });
+    if (pathname === "/api/favourites/ids") return route.fulfill({ json: [] });
+    if (pathname === "/api/auth/login") signedIn = true;
+    return signedIn ? route.fulfill({ json: { email: "a@example.com", emailVerified: true, role: "LEARNER" } }) : route.fulfill({ status: 401, json: {} });
+  });
+  await page.route("**/api/vocab", (route) => {
+    saves.push(route.request().method());
+    return route.fulfill({ status: 201, json: { outcome: "SAVED", word: { id: "saved-1" } } });
+  });
+  await lookUp(page, "Brunnen");
+  await card(page, /der Brunnen/).getByRole("button", { name: "Save word" }).click();
+  await page.getByRole("dialog", { name: "Sign up" }).getByRole("button", { name: "Log in" }).click();
+  const login = page.getByRole("dialog", { name: "Log in" });
+  await login.getByLabel("Email").fill("a@example.com");
+  await login.getByLabel("Password", { exact: true }).fill("sommer-lied-24");
+  await login.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(card(page, /der Brunnen/).getByRole("button", { name: "Saved" })).toBeVisible();
+  expect(saves).toEqual(["POST"]);
+});
+
+test("a learner saves a word, and can take it out again", async ({ page }) => {
+  const sent: string[] = [];
+  await page.route("**/api/auth/refresh", (route) => route.fulfill({ json: { email: "a@b.de", emailVerified: true, role: "LEARNER" } }));
+  await page.route("**/api/me/learner", (route) => route.fulfill({ json: { displayName: "Ana", level: "A2", hintsSeen: [] } }));
+  await page.route("**/api/favourites/ids", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/vocab**", (route) => {
+    sent.push(`${route.request().method()} ${new URL(route.request().url()).pathname} ${route.request().postData()}`);
+    return route.request().method() === "POST" ? route.fulfill({ status: 201, json: { outcome: "SAVED", word: { id: "saved-1" } } }) : route.fulfill({ status: 204 });
+  });
+  await page.route("**/api/vocab/**", (route) => {
+    sent.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
+    return route.fulfill({ status: 204 });
+  });
+  await page.evaluate((key) => localStorage.setItem(key, "true"), "lyricsync.signed-in");
+  await page.reload();
+  await expect(word(page, "Brunnen")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Favourite/ })).toBeEnabled(); // we know who is here
+  await lookUp(page, "Brunnen");
+  const open = card(page, /der Brunnen/);
+  await open.getByRole("button", { name: "Save word" }).click();
+  await expect(open.getByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true");
+  expect(JSON.parse(sent[0].split(" ").slice(2).join(" ")).tokenId).toMatch(/\/Brunnen$/);
+  await open.getByRole("button", { name: "Saved" }).click();
+  await expect(open.getByRole("button", { name: "Save word" })).toBeVisible();
+  expect(sent[1]).toBe("DELETE /api/vocab/saved-1");
+});
 test("the hint shows once, in the words of the device, and never again", async ({ page }) => {
   const mine = isPhone() ? hint(page) : page.getByText("Click a word to see what it means.");
   const other = isPhone() ? page.getByText("Click a word to see what it means.") : hint(page);

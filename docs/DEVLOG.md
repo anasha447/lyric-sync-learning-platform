@@ -1,5 +1,25 @@
 # Development Log
 
+## 2027-01-02 — FE-5.20: Lyrics page in the new design
+
+- On a PC the cover, title and player stay on the left, and large lyrics run on the right. Phones and tablets have a row at the top and a player without a box at the bottom
+- While the song plays, only the sung line is translated. When the learner pauses, every line is, and the line they stopped at keeps its place. Opening a word doesn't change that
+- Translations are bigger and in soft lavender, also on Home and the landing page
+- The word card takes the cover's place on a PC and opens under its line on a phone. "Hear the line" plays only that line
+- "Save word" works: it saves for Review and Saved words, and a second press takes the word out. A guest signs up first, then the word is saved
+- The small player on phones has its timeline above the buttons, like the lyrics page
+- Phones have a large cover at the top, and the lyrics move under it. Scrolling shrinks the cover into a row and gives the lyrics the whole page; at the top, or with a press on the small cover, it is large again
+- The page follows the song by itself. Scrolling is free in both directions; whoever scrolled ahead is picked up once the sung line gets there. "Back to the song" is called "Back to line" now
+- Pausing and changing lines is smooth and nothing shakes: the lines get their new places once and only glide, instead of growing little by little
+- On phones all lyrics have one size, 22 px
+- More room between the lines, and a clearer fade with distance from the sung one
+- Every player has a button that goes back 5 seconds; repeat is only on the lyrics page now
+- Two very quick presses on Play no longer count as one
+- Space plays and pauses on every page, also after a click on another button; not while writing, and with Tab it still presses the focused button
+- Open: after a reload a saved word shows "Save word" again, until FE-5.7 loads the list. Saving it twice does no harm
+
+**Branch:** `feature/FE-5.20-lyrics-page`
+
 ## 2027-01-02 — FE-5.16: One player for the whole site
 
 - A song plays on when the learner goes to another page. There, a small player has the title, Play, the timeline and Close; a press on the title leads back to the line
