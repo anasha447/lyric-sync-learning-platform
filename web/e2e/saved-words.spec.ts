@@ -131,7 +131,10 @@ test("the button on the cover plays only the line, and stops the song", async ({
   await page.goto("/songs/test-song");
   await playerBar(page).getByRole("button", { name: "Play", exact: true }).click();
   await expect(playerBar(page).getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  await (isPhone() ? page.getByRole("link", { name: /Back|Library/ }).first().click() : Promise.resolve());
+  if (isPhone()) {
+    await page.getByRole("link", { name: /Back|Library/ }).first().click();
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible(); // the song page has none
+  }
   await goTo(page, "Saved words");
   const song = playerBar(page);
   await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible(); // it plays on
