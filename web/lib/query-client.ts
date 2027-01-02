@@ -4,8 +4,8 @@ import { QueryClient } from "@tanstack/react-query";
 export const songKeys = {
   all: ["songs"] as const,
   page: (level: string | undefined, page: number) => ["songs", "page", level ?? "all", page] as const,
-  /** The library's pages for one level (or all), loaded one after another. */
-  list: (level: string | undefined) => ["songs", "list", level ?? "all"] as const,
+  /** The library's pages for one level (or all) in one order, loaded one after another. */
+  list: (level: string | undefined, sort: string) => ["songs", "list", level ?? "all", sort] as const,
   search: (text: string) => ["songs", "search", text] as const,
   categories: () => ["songs", "categories"] as const,
   category: (slug: string) => ["songs", "category", slug] as const,

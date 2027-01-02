@@ -1,21 +1,23 @@
 import Link from "next/link";
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { LevelBadge } from "@/components/level-badge";
+import { ProgressBar } from "@/components/home/progress-bar";
 import { formatTime, spokenTime } from "@/lib/player/controls";
 import type { SongSummary } from "@/lib/songs";
+import { continueAt, type StartedSong } from "@/lib/started-songs";
 import { cn } from "@/lib/utils";
 import { CoverPlayButton } from "./cover-play-button";
 import { SongCover } from "./song-cover";
 
 /**
  * Cover, title, level and length; deliberately no artist (DESIGN.md → Components → Song card).
- * The card leads to the song page; Play and the heart lie above that link, because a button can't be inside one. Hover lifts the cover 4 px, zooms it 1.03 inside its frame.
+ * The card leads to the song page; Play and the heart lie above that link, because a button can't be inside one. A `started` song goes on where somebody stopped. Hover lifts the cover 4 px, zooms it 1.03 inside its frame.
  */
-export function SongCard({ song, category }: { song: SongSummary; category?: string }) {
+export function SongCard({ song, category, started }: { song: SongSummary; category?: string; started?: StartedSong }) {
   return (
     <div className="group relative h-full">
       <Link
-        href={`/songs/${song.slug}`}
+        href={started ? continueAt(started) : `/songs/${song.slug}`}
         prefetch={false} // a click asks for the page again anyway, and every page counts (docs/TRAFFIC.md)
         className="flex h-full flex-col gap-3 rounded-lg bg-card p-3"
       >
@@ -32,11 +34,12 @@ export function SongCard({ song, category }: { song: SongSummary; category?: str
         <p lang="de" className="line-clamp-2 font-display text-title text-ink">
           {song.title}
         </p>
-        <SongFacts song={song} category={category} className="mt-auto" />
+        {started && <ProgressBar entry={started} className="mt-auto h-[3px]" />}
+        <SongFacts song={song} category={category} className={started ? undefined : "mt-auto"} />
       </Link>
       {/* as high as the cover, so the button sits in its corner */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex aspect-square items-end justify-end p-2 transition-transform duration-(--duration-instant) ease-out group-hover:-translate-y-1">
-        <CoverPlayButton song={song} />
+        <CoverPlayButton song={song} seconds={started?.seconds} />
       </div>
       <FavouriteButton
         song={song}

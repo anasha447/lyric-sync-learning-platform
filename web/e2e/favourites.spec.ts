@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockApi, testSong } from "./fixtures";
+import { goTo, mockApi, testSong } from "./fixtures";
 
 // DESIGN.md → Components → Favourite button (FE-5.13)
 
@@ -57,7 +57,7 @@ test("a learner keeps a song, finds it in Favourites and takes it out", async ({
   await expect(page).toHaveURL(/\/library$/); // the card's link didn't open
   await expect.poll(() => server.requests).toEqual([`PUT ${tree.id}`]);
 
-  await page.getByRole("main").getByRole("link", { name: "Favourites" }).click();
+  await goTo(page, "Favourites");
   await expect(page.getByRole("heading", { level: 1, name: "Favourites" })).toBeVisible();
   const cards = page.getByRole("main").getByRole("listitem");
   await expect(cards).toHaveCount(2);

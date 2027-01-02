@@ -130,3 +130,11 @@ export async function goTo(page: Page, name: string) {
   if (await page.getByRole("button", { name: "Menu", exact: true }).isVisible()) await openMenu(page);
   await nav.getByRole("link", { name }).click();
 }
+
+/** What a guest's browser keeps: the first was played last. */
+export async function startSongs(page: Page, songs: { song: object; seconds: number }[]) {
+  const started = songs.map((entry, i) => ({ ...entry, playedAt: new Date(Date.UTC(2027, 0, 1, 12 - i)).toISOString() }));
+  await page.addInitScript((value) => {
+    if (!localStorage.getItem("lyricsync.guest-songs")) localStorage.setItem("lyricsync.guest-songs", value);
+  }, JSON.stringify({ started, removed: [], completed: [] }));
+}

@@ -1,5 +1,14 @@
 # Development Log
 
+## 2027-01-02 — FE-5.21: Library in the new design
+
+- Everything is on one screen: the search, the categories with at least three songs, one filter row and the songs
+- "Not completed" shows the songs somebody started, with their progress. A card or its Play button goes on where they stopped. Guests have it too
+- Songs can be sorted: latest, most listened, most favourited, shortest first. The backend says which of them make sense now
+- The address keeps the choice, so Back from a song returns to the same list
+
+**Branch:** `feature/FE-5.21-library`
+
 ## 2027-01-02 — FE-5.20: Lyrics page in the new design
 
 - On a PC the cover, title and player stay on the left, and large lyrics run on the right. Phones and tablets have a row at the top and a player without a box at the bottom

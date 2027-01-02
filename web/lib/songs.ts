@@ -96,14 +96,18 @@ export const songQuery = (slug: string) =>
 
 export const nextPage = (last: SongPage) => (last.page + 1 < last.totalPages ? last.page + 1 : undefined);
 
-/** The library, a page at a time ("Show more songs"), optionally for one level. */
-export const songListQuery = (level: Level | undefined) =>
+/** The library names the orders worth offering now; a copy from before they existed, in a cache, doesn't. */
+export type LibraryPage = SongPage & { orders?: string[] };
+
+/** The library, a page at a time ("Show more songs"), optionally for one level and in another order. */
+export const songListQuery = (level: Level | undefined, sort = "latest") =>
   infiniteQueryOptions({
-    queryKey: songKeys.list(level),
+    queryKey: songKeys.list(level, sort),
     queryFn: ({ pageParam, signal }) => {
       const params = new URLSearchParams({ page: String(pageParam) });
       if (level) params.set("level", level);
-      return getJson<SongPage>(`/api/songs?${params}`, { signal });
+      if (sort !== "latest") params.set("sort", sort);
+      return getJson<LibraryPage>(`/api/songs?${params}`, { signal });
     },
     initialPageParam: 0,
     getNextPageParam: nextPage,

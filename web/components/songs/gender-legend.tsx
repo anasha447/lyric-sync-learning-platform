@@ -1,7 +1,8 @@
 "use client";
 
 import { Info } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
+import { useDismiss } from "@/lib/use-dismiss";
 import { cn } from "@/lib/utils";
 import { GENDERS } from "@/lib/words/words";
 
@@ -14,14 +15,7 @@ export function GenderLegend() {
   const openerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
+  useDismiss(rootRef, open, useCallback(() => setOpen(false), []));
 
   return (
     <div

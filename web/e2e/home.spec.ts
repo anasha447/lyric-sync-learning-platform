@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { audioTime, goTo, mockApi, playerBar, silentWav, testSong, wordsSong } from "./fixtures";
+import { audioTime, goTo, mockApi, playerBar, silentWav, startSongs, testSong, wordsSong } from "./fixtures";
 
 const summary = (slug: string, title: string, level: string, id = slug) => ({ id, slug, title, artist: "Someone Famous", level, durationMs: 185_000 });
 const list = (items: unknown[]) => ({ items, page: 0, size: 20, totalItems: items.length, totalPages: 1 });
@@ -13,14 +13,6 @@ async function mockLibrary(page: Page) {
   await page.route(/\/api\/songs\?/, (route) => route.fulfill({ json: list(all) }));
   await page.route(/\/api\/categories$/, (route) => route.fulfill({ json: [{ slug: "before-sleep", name: "Before sleep", songs: 3 }] }));
   await page.route(/\/api\/categories\/before-sleep/, (route) => route.fulfill({ json: { slug: "before-sleep", name: "Before sleep", songs: list([well]) } }));
-}
-
-/** What a guest's browser keeps: the first was played last. */
-async function startSongs(page: Page, songs: { song: object; seconds: number }[]) {
-  const started = songs.map((entry, i) => ({ ...entry, playedAt: new Date(Date.UTC(2027, 0, 1, 12 - i)).toISOString() }));
-  await page.addInitScript((value) => {
-    if (!localStorage.getItem("lyricsync.guest-songs")) localStorage.setItem("lyricsync.guest-songs", value);
-  }, JSON.stringify({ started, removed: [], completed: [] }));
 }
 
 const stage = (page: Page) => page.getByRole("region", { name: /^(Continue listening|Now playing)$/ });
