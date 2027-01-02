@@ -4,10 +4,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * @param due  how many words wait today, also those that aren't in this answer
- * @param more whether the played songs have more new words
+ * @param due   how many words wait today, also those that aren't in this answer
+ * @param more  whether the played songs have more new words
+ * @param begun whether the learner ever had a word to review
  */
-public record DueReviews(int due, boolean more, List<Card> cards) {
+public record DueReviews(int due, boolean more, boolean begun, List<Card> cards) {
 
     /**
      * Both sides of a card.

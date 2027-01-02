@@ -34,6 +34,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -106,8 +107,47 @@ class ReviewsApiTest {
         play(anna, songWith("more1", "more2", "more3", "more4"));
         due(anna).andExpect(jsonPath("$.due").value(5));
 
-        more(anna).andExpect(jsonPath("$.due").value(9)).andExpect(jsonPath("$.more").value(false));
-        more(anna).andExpect(jsonPath("$.due").value(9));
+        more(anna).andExpect(jsonPath("$.due").value(10)).andExpect(jsonPath("$.more").value(false));
+        assertThat(pickedFromOtherSongs(anna)).as("the played songs give their words first").isEqualTo(1);
+    }
+
+    @Test
+    void withoutAPlayedSongRandomWordsComeOnlyOnRequest() throws Exception {
+        due(anna).andExpect(jsonPath("$.due").value(0)).andExpect(jsonPath("$.begun").value(false));
+
+        more(anna).andExpect(jsonPath("$.due").value(5)).andExpect(jsonPath("$.begun").value(true))
+                .andExpect(jsonPath("$.cards[?(@.lemma == 'ist')]").isEmpty())
+                .andExpect(jsonPath("$.cards[0].line.audioUrl").isNotEmpty());
+        due(anna).andExpect(jsonPath("$.due").value(5));
+        gaps(anna).andExpect(jsonPath("$.due").value(5));
+    }
+
+    @Test
+    void randomWordsAreOfTheLearnersLevelAndNeverTheSameTwice() throws Exception {
+        UUID fitting = songWith("fit1", "fit2", "fit3", "fit4", "fit5", "fit6");
+        jdbc.update("UPDATE catalog.song SET cefr_level = 'B2' WHERE id = ?", fitting);
+        mockMvc.perform(patch("/api/me/learner").contentType(MediaType.APPLICATION_JSON).content("{\"level\": \"B2\"}")
+                .with(as(anna, "MEMBER"))).andExpect(status().isOk());
+
+        more(anna);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM learning.review_card c JOIN catalog.song s ON s.id = c.song_id
+                WHERE c.learner_id = ? AND s.cefr_level = 'B2'
+                """, Integer.class, anna)).isEqualTo(5);
+        more(anna).andExpect(jsonPath("$.due").value(10));
+    }
+
+    @Test
+    void theNumbersInTheMenuDoNotPickWords() throws Exception {
+        counts(anna).andExpect(jsonPath("$.cards").value(0)).andExpect(jsonPath("$.gaps").value(0));
+        play(anna, song);
+
+        counts(anna).andExpect(jsonPath("$.cards").value(5)).andExpect(jsonPath("$.gaps").value(5));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM learning.review_card WHERE learner_id = ?", Integer.class, anna)).isZero();
+
+        answer(anna, ids(anna).getFirst(), true).andExpect(status().isOk());
+        counts(anna).andExpect(jsonPath("$.cards").value(4)).andExpect(jsonPath("$.gaps").value(5));
+        mockMvc.perform(get(REVIEWS + "count")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -554,6 +594,17 @@ class ReviewsApiTest {
 
     private ResultActions more(UUID account) throws Exception {
         return mockMvc.perform(post(REVIEWS + "more").with(as(account, "MEMBER"))).andExpect(status().isOk());
+    }
+
+    private ResultActions counts(UUID account) throws Exception {
+        return mockMvc.perform(get(REVIEWS + "count").with(as(account, "MEMBER"))).andExpect(status().isOk());
+    }
+
+    private Integer pickedFromOtherSongs(UUID account) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM learning.review_card c
+                WHERE c.learner_id = ? AND NOT EXISTS (SELECT FROM learning.played_song p WHERE p.learner_id = c.learner_id AND p.song_id = c.song_id)
+                """, Integer.class, account);
     }
 
     private ResultActions songs(UUID account) throws Exception {

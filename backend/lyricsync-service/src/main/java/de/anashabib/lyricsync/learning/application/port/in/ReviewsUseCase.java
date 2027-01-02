@@ -3,6 +3,7 @@ package de.anashabib.lyricsync.learning.application.port.in;
 import de.anashabib.lyricsync.learning.domain.model.enums.Exercise;
 import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
+import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewCounts;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
 
 import java.util.Optional;
@@ -16,7 +17,10 @@ public interface ReviewsUseCase {
      */
     DueReviews due(UUID accountId, Exercise exercise, int limit);
 
-    /** Five more new words, also if today's were already picked. */
+    /** Counts the words that wait, and today's new ones before they are picked. */
+    ReviewCounts count(UUID accountId);
+
+    /** Five more new words, also if today's were already picked: from the played songs, then random ones from the library. */
     DueReviews more(UUID accountId, Exercise exercise, int limit);
 
     SongsToHear songs(UUID accountId);

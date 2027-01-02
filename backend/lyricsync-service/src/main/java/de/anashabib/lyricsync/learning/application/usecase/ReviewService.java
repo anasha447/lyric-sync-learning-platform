@@ -16,6 +16,7 @@ import de.anashabib.lyricsync.dictionary.WordMeanings.Word;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews.Card;
+import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewCounts;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
 import de.anashabib.lyricsync.learning.application.port.out.LearnerStore;
 import de.anashabib.lyricsync.learning.application.port.out.ReviewCardStore;
@@ -64,8 +65,18 @@ class ReviewService implements ReviewsUseCase {
     public DueReviews more(UUID accountId, Exercise exercise, int limit) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
-        reviewCards.pick(learners.getToChange(accountId), ReviewCards.NEW_A_DAY, now);
+        reviewCards.pickMore(learners.getToChange(accountId), ReviewCards.NEW_A_DAY, now);
         return waiting(accountId, exercise, limit, now);
+    }
+
+    @Override
+    public ReviewCounts count(UUID accountId) {
+        Instant now = Instant.now();
+        learners.add(Learner.create(accountId, now));
+        Learner learner = learners.get(accountId);
+        int coming = reviewCards.comingToday(learner, now);
+        return new ReviewCounts(coming + visible(accountId, Exercise.CARD, now).cards().size(),
+                coming + visible(accountId, Exercise.GAP, now).cards().size());
     }
 
     @Override
@@ -88,20 +99,28 @@ class ReviewService implements ReviewsUseCase {
         return reviewCards.hasMore(learner.accountId()) && reviewCards.missingToday(learner, now) > 0;
     }
 
+    private record Visible(List<ReviewCard> cards, Map<UUID, Word> words, Map<UUID, Clip> clips) {
+    }
+
     /** One question to the dictionary and one to the catalog, however many words there are. */
-    private DueReviews waiting(UUID accountId, Exercise exercise, int limit, Instant now) {
+    private Visible visible(UUID accountId, Exercise exercise, Instant now) {
         List<ReviewCard> due = cards.findDue(accountId, exercise, learners.get(accountId).dayOf(now));
         Map<UUID, Word> words = dictionary.of(due.stream().map(ReviewCard::entryId).toList());
         Map<UUID, Clip> clips = lines.clips(due.stream().flatMap(card -> card.lineIds().stream()).distinct().toList());
-        List<ReviewCard> visible = due.stream()
+        return new Visible(due.stream()
                 .filter(card -> words.containsKey(card.entryId()) && card.lineIds().stream().anyMatch(clips::containsKey))
-                .filter(card -> exercise != Exercise.GAP || !shownLine(card, clips).placesOf(card.entryId()).isEmpty()).toList();
+                .filter(card -> exercise != Exercise.GAP || !shownLine(card, clips).placesOf(card.entryId()).isEmpty()).toList(), words, clips);
+    }
+
+    private DueReviews waiting(UUID accountId, Exercise exercise, int limit, Instant now) {
+        Visible found = visible(accountId, exercise, now);
+        List<ReviewCard> visible = found.cards();
         List<Card> session = Stream.of(visible.stream().filter(ReviewCard::wasMissed),
                         visible.stream().filter(card -> !card.wasMissed() && !card.isNew()),
                         visible.stream().filter(ReviewCard::isNew).limit(ReviewCards.NEW_A_DAY))
                 .flatMap(group -> group).limit(limit)
-                .map(card -> details(card, words.get(card.entryId()), clips)).toList();
-        return new DueReviews(visible.size(), reviewCards.hasMore(accountId), session);
+                .map(card -> details(card, found.words().get(card.entryId()), found.clips())).toList();
+        return new DueReviews(visible.size(), reviewCards.hasMore(accountId), reviewCards.hasAny(accountId), session);
     }
 
     @Override

@@ -5,6 +5,7 @@ import de.anashabib.lyricsync.learning.application.port.in.dto.SongsToHear;
 import de.anashabib.lyricsync.learning.adapter.in.web.dto.AnswerRequest;
 import de.anashabib.lyricsync.learning.application.port.in.ReviewsUseCase;
 import de.anashabib.lyricsync.learning.application.port.in.dto.DueReviews;
+import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewCounts;
 import de.anashabib.lyricsync.learning.application.port.in.dto.ReviewResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,12 @@ class ReviewController {
     @GetMapping("/due")
     DueReviews due(Principal account, @RequestParam(defaultValue = CARDS) String exercise, @RequestParam(defaultValue = SESSION) int limit) {
         return reviews.due(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
+    }
+
+    /** For the menu, on every page: nothing is picked here. */
+    @GetMapping("/count")
+    ReviewCounts count(Principal account) {
+        return reviews.count(idOf(account));
     }
 
     @PostMapping("/more")

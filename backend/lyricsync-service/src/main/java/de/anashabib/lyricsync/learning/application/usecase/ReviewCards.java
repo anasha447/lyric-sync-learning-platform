@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -54,17 +55,41 @@ class ReviewCards {
         return !played.sources(accountId, 1).isEmpty();
     }
 
-    void pick(Learner learner, int count, Instant now) {
+    /** What {@link #pick} would bring today. A little too many while a song has fewer words than it may give. */
+    int comingToday(Learner learner, Instant now) {
+        int left = played.sources(learner.accountId(), SONGS_AT_ONCE).stream().mapToInt(Source::wordsLeft).sum();
+        return left == 0 ? 0 : Math.min(left, missingToday(learner, now));
+    }
+
+    boolean hasAny(UUID accountId) {
+        return !cards.entries(accountId).isEmpty();
+    }
+
+    /** Words of the played songs, then random ones from the library. */
+    void pickMore(Learner learner, int count, Instant now) {
+        int missing = count - pick(learner, count, now);
+        if (missing == 0) {
+            return;
+        }
+        String level = learner.level() == null ? null : learner.level().name();
+        lines.randomWords(level, WORTH_LEARNING, cards.entries(learner.accountId()), missing).forEach(word ->
+                cards.addPicked(learner.accountId(), word.songId(), List.of(new HeardWord(word.entryId(), word.lineId())), learner.dayOf(now), now));
+    }
+
+    /** @return how many it found */
+    int pick(Learner learner, int count, Instant now) {
         UUID accountId = learner.accountId();
         Set<UUID> known = cards.entries(accountId);
         List<HeardWord.Song> songs = played.sources(accountId, SONGS_AT_ONCE).stream().map(source -> wordsOf(source, known)).toList();
-        HeardWord.mixed(songs, known, count, random).forEach((songId, words) -> {
+        Map<UUID, List<HeardWord>> picked = HeardWord.mixed(songs, known, count, random);
+        picked.forEach((songId, words) -> {
             cards.addPicked(accountId, songId, words, learner.dayOf(now), now);
             played.gaveWords(accountId, songId, words.size());
         });
         Set<UUID> knownNow = cards.entries(accountId);
         songs.stream().filter(song -> song.words().stream().allMatch(word -> knownNow.contains(word.entryId())))
                 .forEach(song -> played.isUsedUp(accountId, song.id()));
+        return picked.values().stream().mapToInt(List::size).sum();
     }
 
     private HeardWord.Song wordsOf(Source source, Set<UUID> known) {
