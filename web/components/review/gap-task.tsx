@@ -9,6 +9,7 @@ import { usePlayingSong } from "@/lib/player/playing-song";
 import { useLineSound } from "@/lib/player/use-line-sound";
 import { checkGap, cutLine, firstLetters } from "@/lib/review/gaps";
 import type { ReviewCard } from "@/lib/review/reviews";
+import { shortMeaning } from "@/lib/review/short-meaning";
 import { cn } from "@/lib/utils";
 import { fullName } from "@/lib/words/word-list";
 
@@ -46,7 +47,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
   const next = useRef<HTMLButtonElement>(null);
   const hearing = sound.playingId === card.id;
   const over = phase === "solved" || phase === "skipped";
-  const meaning = card.meanings.length > 0 ? ` means ${card.meanings.join(", ")}` : "";
+  const meaning = card.meanings.length > 0 ? ` means ${shortMeaning(card.meanings)}` : "";
 
   const start = useRef(() => sound.play(card.id, line));
   useEffect(() => {

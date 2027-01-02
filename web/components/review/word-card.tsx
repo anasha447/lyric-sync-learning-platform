@@ -11,6 +11,7 @@ import { usePlayingSong } from "@/lib/player/playing-song";
 import { useLineSound } from "@/lib/player/use-line-sound";
 import { usePageSpaceKey } from "@/lib/player/use-space-key";
 import type { ReviewCard } from "@/lib/review/reviews";
+import { shortMeaning } from "@/lib/review/short-meaning";
 import { cn } from "@/lib/utils";
 import { readStored, writeStored } from "@/lib/words/storage";
 import { articleOf } from "@/lib/words/word-list";
@@ -110,7 +111,7 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
           className="grid min-h-(--height-review-card) transform-3d"
         >
           <Side shown={!turned} fades={reduceMotion}>
-            {english ? <h2 className="max-w-full font-display text-display break-words text-ink">{card.meanings.join(", ")}</h2> : word}
+            {english ? <h2 className="max-w-full font-display text-display break-words text-ink">{shortMeaning(card.meanings)}</h2> : word}
             <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
               {english ? (
                 line.translation && <p className="text-[1.1875rem] leading-snug text-balance text-meaning">{line.translation}</p>
@@ -145,7 +146,7 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
           <Side shown={turned} fades={reduceMotion} back>
             {word}
             {card.meanings.length > 0 && (
-              <p className="mt-1.5 max-w-full font-display text-[1.5rem] leading-[1.33] font-semibold break-words text-ink">{card.meanings.join(", ")}</p>
+              <p className="mt-1.5 max-w-full font-display text-[1.5rem] leading-[1.33] font-semibold break-words text-ink">{shortMeaning(card.meanings)}</p>
             )}
             <p className="mt-0.5 text-label text-ink-muted">{kindOf(card)}</p>
             <div className="flex flex-1 flex-col items-center gap-7 py-7">

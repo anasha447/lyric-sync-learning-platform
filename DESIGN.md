@@ -679,7 +679,7 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 - **Favourites:** as in Layout.
 - **Review:** two pages, **Word cards** and **Fill the gap**; none of its own. Thin bars and *"3 of 7"* say how far the round is. Turning a card or typing stops a song that plays; opening the page doesn't.
   - **Word cards:** one `card` (28 px corners; 520 × 560 px on a PC, on phones as high as the screen allows). The word stands at the same place and in the same size on both sides (44 px, 52 px on a PC; long words smaller), only the article has the gender's colour. The front has a play button for its line, the line and the song; *"Tap to turn"* or *"Click to turn"* only until the learner knows it
-  - a click, Space or Enter turns it: meaning, *"Noun, feminine"*, plural or verb forms, the line with its translation. ← and → beside it (below it on phones) move without answering. With reduced motion the sides fade
+  - a click, Space or Enter turns it: the first short meanings (the song's word card has them all), *"Noun, feminine"*, plural or verb forms, the line with its translation. ← and → beside it (below it on phones) move without answering. With reduced motion the sides fade
   - **Hard** and **Easy** on the back, without a day. Then *"die Stadt: easy"* with **Undo**. A hard word comes *"once more"* at the end
   - **…** at the top right: **German first**, **English first** (then the front says nothing in German) and **Remove this word**
   - **Fill the gap:** the play button with a quiet **Slower** beside it, the line, and the gap as only a line under it. The translation would give the word away, so it comes when the gap is solved or skipped. Its place is kept: nothing moves
