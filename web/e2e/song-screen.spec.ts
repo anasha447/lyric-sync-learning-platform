@@ -120,7 +120,8 @@ test("phone: scrolling up while the song plays brings the cover, with the sung l
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(1.1);
   await page.evaluate(() => (document.querySelector("audio")!.playbackRate = 0.25));
   await page.mouse.move(195, 600);
-  await page.mouse.wheel(0, 320);
+  await page.waitForTimeout(600);
+  await page.mouse.wheel(0, 90); // a short way is enough
   await expect.poll(coverWidth).toBe(48);
   await page.mouse.wheel(0, -250);
   await expect.poll(coverWidth).toBe(large);

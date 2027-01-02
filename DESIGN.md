@@ -472,7 +472,7 @@ When `prefers-reduced-motion: reduce` is set:
 
 **The No-Bounce Rule.** Springs settle without overshoot. Nothing wobbles, jiggles or bounces.
 
-**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll. One exception (owner's decision, FE-5.20): the large cover of the song page shrinks into the row at the top, exactly as fast as the finger moves the page. Only the learner's own scrolling does that, never the song's. If they stop half way in the middle of a song, it goes on into the row.
+**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll. One exception (owner's decision, FE-5.20): the large cover of the song page shrinks into the row at the top, exactly as fast as the finger moves the page. Only the learner's own scrolling does that, never the song's. It never stops half way: a short scroll down opens the whole page, a longer one up brings the cover back.
 
 ## Components
 

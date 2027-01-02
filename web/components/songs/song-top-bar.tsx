@@ -102,17 +102,19 @@ export function SongTopBar({
     let last = window.scrollY;
     let rest: ReturnType<typeof setTimeout> | undefined;
     let touching = false;
+    let down = false;
     const onInput = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("[role='slider'], input, textarea")) return;
       if (event instanceof KeyboardEvent && !SCROLL_KEYS.has(event.key)) return;
-      clearTimeout(rest);
       byHand.current = true;
+      waitForRest(); // the scrolling it causes may already be over
     };
     const onScroll = () => {
       const now = Math.max(0, window.scrollY);
       const moved = now - last;
       last = now;
+      if (moved !== 0) down = moved > 0;
       if (!byHand.current) return;
       const size = coverRef.current?.offsetWidth ?? 0;
       const whole = GAP + size + SMALL_TOP;
@@ -131,7 +133,8 @@ export function SongTopBar({
     const settle = () => {
       if (!byHand.current) return;
       const { started, playing, onLarge } = latest.current;
-      if (progress.get() >= 0.5) return void (progress.get() < 1 && glide(1));
+      // a short way down is enough for the whole page; up, it takes a little more
+      if (progress.get() >= (down ? 0.1 : 0.6)) return void (progress.get() < 1 && glide(1));
       if (!started || (!playing && window.scrollY > 2)) return;
       byHand.current = false; // from here on it is the page that scrolls
       glide(0);
