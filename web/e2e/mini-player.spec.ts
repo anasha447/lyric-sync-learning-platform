@@ -92,11 +92,38 @@ test("the song is back at its moment after the page is loaded anew, on the landi
   expect(await audioTime(page)).toBeLessThan(60);
 });
 
-test("Repeat plays the song again from the start", async ({ page }) => {
+test("Back 5 seconds, in the mini player and on Home", async ({ page }) => {
   await playTestSong(page);
   await toLibrary(page);
-  await playerBar(page).getByRole("button", { name: "Repeat this song" }).click();
-  await expect(playerBar(page).getByRole("button", { name: "Repeat this song" })).toHaveAttribute("aria-pressed", "true");
+  const back = (at: number) => page.evaluate((seconds) => void (document.querySelector("audio")!.currentTime = seconds), at);
+  const button = page.getByRole("button", { name: "Back 5 seconds" });
+  await back(30);
+  await button.click();
+  expect(await audioTime(page)).toBeGreaterThanOrEqual(25);
+  expect(await audioTime(page)).toBeLessThan(28);
+  expect(await isPaused(page)).toBe(false);
+  await playerBar(page).getByRole("button", { name: "Pause" }).click();
+  await back(2);
+  await button.click();
+  expect(await audioTime(page)).toBe(0); // never before the start
+  expect(await isPaused(page)).toBe(true);
+
+  await goTo(page, "Home");
+  await expect(page.getByRole("main").getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  await expect(playerBar(page)).toHaveCount(0); // it has made room for the song at the top
+  await back(20);
+  await page.getByRole("main").getByRole("button", { name: "Back 5 seconds" }).click();
+  expect(await audioTime(page)).toBe(15);
+});
+
+test("Repeat plays the song again from the start", async ({ page }) => {
+  await playTestSong(page);
+  const repeat = playerBar(page).getByRole("button", { name: "Repeat this song" });
+  await repeat.click();
+  await expect(repeat).toHaveAttribute("aria-pressed", "true");
+  await toLibrary(page); // it stays on, though only the song page has the button
+  await expect(playerBar(page).getByRole("button", { name: "Close the player" })).toBeVisible();
+  await expect(repeat).toHaveCount(0);
   await page.evaluate(() => void (document.querySelector("audio")!.currentTime = 59.5));
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeLessThan(5);
   await expect.poll(() => isPaused(page)).toBe(false);
@@ -136,17 +163,19 @@ test("Space plays and pauses on every page, also after a click, but not while wr
   await space(false);
 
   // a clicked button doesn't keep the key for itself
-  const repeat = playerBar(page).getByRole("button", { name: "Repeat this song" });
-  await repeat.click();
+  const back = playerBar(page).getByRole("button", { name: "Back 5 seconds" });
+  await page.evaluate(() => void (document.querySelector("audio")!.currentTime = 30));
+  await back.click();
   await space(true);
-  await expect(repeat).toHaveAttribute("aria-pressed", "true");
+  const time = await audioTime(page);
+  expect(time).toBeGreaterThanOrEqual(25);
 
   // somebody who walks with Tab presses the focused button
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  await expect(repeat).toBeFocused();
+  await expect(back).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(repeat).toHaveAttribute("aria-pressed", "false");
+  expect(await audioTime(page)).toBeCloseTo(time - 5, 1);
   expect(await isPaused(page)).toBe(true);
 
   const search = page.getByRole("searchbox");
@@ -165,7 +194,7 @@ test("phone: the mini player's buttons fit a finger and don't overlap", async ({
   await playTestSong(page);
   await toLibrary(page);
   const bar = playerBar(page);
-  const parts = [bar.getByRole("link"), bar.getByRole("button", { name: "Repeat this song" }), bar.getByRole("button", { name: "Pause" }), bar.getByRole("button", { name: "Close the player" }), bar.getByRole("slider")];
+  const parts = [bar.getByRole("link"), bar.getByRole("button", { name: "Back 5 seconds" }), bar.getByRole("button", { name: "Pause" }), bar.getByRole("button", { name: "Close the player" }), bar.getByRole("slider")];
   await expect(parts[3]).toBeVisible();
   const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
   for (const box of boxes.slice(0, 4)) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);

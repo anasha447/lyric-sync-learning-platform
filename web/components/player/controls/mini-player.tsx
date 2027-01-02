@@ -7,7 +7,7 @@ import { usePlayerState, usePlayingSong, type PlayingSong } from "@/lib/player/p
 import { useMediaQuery } from "@/lib/use-media-query";
 import { Bar, SongName } from "./bar";
 import { PlayButton } from "./play-button";
-import { RepeatButton } from "./player-toggles";
+import { BackButton } from "./player-toggles";
 import { WaveTimeline } from "./wave-timeline";
 
 /** The player on every page but the song's own: to listen on, and the way back to the lyrics. */
@@ -31,7 +31,7 @@ function MiniPlayerBar({ song, player, onClose, besideSidebar, away }: PlayingSo
   const timeline = (size: "bar" | "strip") => (
     <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={player.seekTo} size={size} />
   );
-  const repeat = <RepeatButton player={player} state={state} />;
+  const back = <BackButton player={player} />;
   const closeButton = (
     <button
       type="button"
@@ -50,7 +50,7 @@ function MiniPlayerBar({ song, player, onClose, besideSidebar, away }: PlayingSo
           <div className="px-4">{timeline("strip")}</div>
           <div className="flex h-12 items-center gap-1 pr-1 pl-4">
             {name}
-            {repeat}
+            {back}
             {play}
             {closeButton}
           </div>
@@ -62,13 +62,13 @@ function MiniPlayerBar({ song, player, onClose, besideSidebar, away }: PlayingSo
     <Bar away={away} className={besideSidebar ? "left-(--sidebar-space) h-(--height-mini-player)" : "h-(--height-mini-player)"}>
       {name}
       <div className="flex min-w-0 items-center gap-4">
-        {play}
+        <div className="flex items-center gap-1">
+          {back}
+          {play}
+        </div>
         {timeline("bar")}
       </div>
-      <div className="fade-in flex justify-end gap-1">
-        {repeat}
-        {closeButton}
-      </div>
+      <div className="fade-in flex justify-end">{closeButton}</div>
     </Bar>
   );
 }

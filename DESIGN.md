@@ -357,7 +357,7 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 **Home, top to bottom.** Option 1 of three, chosen by the owner (FE-5.17).
 1. Welcome line: *"Welcome back, Anas"* (Headline), or *"Welcome back"* without a name. On a first visit *"Learn German with songs."*, nothing else. On a PC the search field is at the right; on a phone a search button in the top bar.
 2. **The stage**, without a box, in a wide violet and teal light: a cover of 320 px (240 px on tablets; on phones the full width, a little lower than a square), the title (Headline), the line (Display: the lyrics are what to look at) and one button.
-   - **The stage is a player.** Its button plays and pauses here, without leaving Home: **Start listening**, **Continue** or **Pause**. Beside it: translation, heart and ✕. **All lyrics**, like the cover, leads to the song page.
+   - **The stage is a player.** Its button plays and pauses here, without leaving Home: **Start listening**, **Continue** or **Pause**. Beside it: back 5 s (once the song is loaded), translation, heart and ✕. **All lyrics**, like the cover, leads to the song page.
    - It shows the loaded song, wherever it was started: *Now playing* with **the line that is sung right now**, its nouns in their colours, its translation and the wave timeline. All players show the same song at the same moment.
    - Without a loaded song: *Continue listening*, the song that was left last, with the line and the time where the person stopped; or *Song of the day*, the same for everybody, all day.
    - While a song is being fetched, three dots take the place of the button's icon.
@@ -498,13 +498,14 @@ One song, one sound, two views. What a control needs to be useful decides where 
 | | Song player (song page) | Mini player (every other page) |
 |---|---|---|
 | **For** | learning with the song | listening on, and the way back |
-| **Phone** | the timeline across the width with both times below it, then speed · repeat · play · translation; no box; 128 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · repeat · play · a small close; 88 px |
-| **PC** | under the cover: the timeline, then speed · repeat · play · translation · ⓘ | cover and title · play · timeline with times · repeat · close; 76 px |
+| **Phone** | the timeline across the width with both times below it, then speed · repeat · play · translation; no box; 128 px | the timeline across the width, as in the song player, below it a small cover (44 px) and title · back 5 s · play · a small close; 88 px |
+| **PC** | under the cover: the timeline, then speed · repeat · play · translation · ⓘ | cover and title · back 5 s · play · timeline with times · close; 76 px |
 
 - **Leaving the song page:** the song plays on without a gap in the mini player. Coming back, the lyrics are at the right line.
 - **Speed and translation** keep their setting when the learner leaves the song page.
 - **Tablets** have the phone's song player and the PC's mini player.
-- **Repeat** plays the whole song again when it ends. Off at first, and for this song only. A single line needs no button: a tap on it plays it again.
+- **Back 5 seconds** is a round arrow with a small 5 in it, without a word; screen readers and the tooltip say it. It is where the lyrics can't be tapped: in the mini player and on Home's stage (owner's decision, FE-5.20).
+- **Repeat** is only on the song page. It plays the whole song again when it ends, on every page. Off at first, and for this song only. A single line needs no button: a tap on it plays it again.
 - **A press on the cover or title** of the mini player opens the song page. There is no sheet.
 - **Loading a page anew** ends every sound. The song is back at the same moment and plays on if the browser allows it; if not, it waits for Play.
 - **Close** (✕) stops the song and removes the bar.

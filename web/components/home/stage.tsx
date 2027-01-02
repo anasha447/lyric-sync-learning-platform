@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { LevelBadge } from "@/components/level-badge";
-import { TranslationsButton } from "@/components/player/controls/player-toggles";
+import { BackButton, TranslationsButton } from "@/components/player/controls/player-toggles";
 import { WaveTimeline } from "@/components/player/controls/wave-timeline";
 import { StartingDots } from "@/components/songs/cover-play-button";
 import { ColouredLine } from "@/components/songs/coloured-line";
@@ -79,11 +79,12 @@ export function Stage({ song, entry, today = false }: { song: SongSummary; /** W
           <button
             type="button"
             onClick={toggle}
-            className="inline-flex h-(--size-control) min-w-40 items-center justify-center gap-2 rounded-pill bg-violet px-6 text-label text-ink transition-[filter,scale] duration-(--duration-instant) hover:brightness-107 active:scale-[0.97] active:brightness-90 max-md:flex-1"
+            className="inline-flex h-(--size-control) items-center justify-center gap-2 rounded-pill bg-violet px-6 md:min-w-40 text-label text-ink transition-[filter,scale] duration-(--duration-instant) hover:brightness-107 active:scale-[0.97] active:brightness-90 max-md:flex-1"
           >
             {starting ? <StartingDots /> : <Icon size={16} strokeWidth={1.5} fill="currentColor" aria-hidden />}
             {playing ? "Pause" : today && !entry && !loaded ? "Start listening" : "Continue"}
           </button>
+          {loaded && <BackButton player={loaded.player} />}
           {hasTranslations && <TranslationsButton {...translations} />}
           <FavouriteButton song={song} />
           {entry ? (
