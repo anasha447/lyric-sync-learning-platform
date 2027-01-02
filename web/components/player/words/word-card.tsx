@@ -6,7 +6,7 @@ import { Fragment, useEffect, useId, useRef, type ReactNode, type RefObject } fr
 import { ColouredLine } from "@/components/songs/coloured-line";
 import { useToast } from "@/components/toast";
 import { duration, ease } from "@/lib/motion";
-import { freeSpace } from "@/lib/player/scroll";
+import { freeSpace, scrollPageTo } from "@/lib/player/scroll";
 import type { Line, Word } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 import { useSavedWord } from "@/lib/words/saved-words";
@@ -134,7 +134,7 @@ function useInView(cardRef: RefObject<HTMLElement | null>, word: HTMLElement, wa
     const scroll = animate(0, by, {
       duration: reduceMotion ? 0 : duration.slow,
       ease: ease.out,
-      onUpdate: (y) => window.scrollTo(0, from + y),
+      onUpdate: (y) => scrollPageTo(from + y),
     });
     return () => scroll.stop();
   }, [cardRef, word, wanted, reduceMotion]);

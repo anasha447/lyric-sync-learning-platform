@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { FavouriteButton } from "@/components/favourites/favourite-button";
 import { LevelBadge } from "@/components/level-badge";
 import { duration, ease } from "@/lib/motion";
-import { SCROLL_KEYS } from "@/lib/player/scroll";
+import { SCROLL_KEYS, scrollPageTo, takeOwnWay } from "@/lib/player/scroll";
 import type { PublicSong } from "@/lib/songs";
 import { Lights } from "./ambient-glow";
 import { GenderLegend } from "./gender-legend";
@@ -112,10 +112,10 @@ export function SongTopBar({
     };
     const onScroll = () => {
       const now = Math.max(0, window.scrollY);
-      const moved = now - last;
+      const moved = now - last - takeOwnWay();
       last = now;
       if (moved !== 0) down = moved > 0;
-      if (!byHand.current) return;
+      if (!byHand.current || Math.abs(moved) < 0.5) return;
       const size = coverRef.current?.offsetWidth ?? 0;
       const whole = GAP + size + SMALL_TOP;
       // pulled down again by scrolling up; in a pause only at the top, since then somebody reads
@@ -170,7 +170,7 @@ export function SongTopBar({
       // the page as it was, or the song if it has gone on
       requestAnimationFrame(() => {
         if (latest.current.following && latest.current.started) latest.current.onLarge();
-        else animate(window.scrollY, at, { duration: reduceMotion ? 0 : duration.slow, ease: ease.out, onUpdate: (y) => window.scrollTo(0, y) });
+        else animate(window.scrollY, at, { duration: reduceMotion ? 0 : duration.slow, ease: ease.out, onUpdate: scrollPageTo });
       });
     };
   }, [needsRoom, progress, glide, reduceMotion]);

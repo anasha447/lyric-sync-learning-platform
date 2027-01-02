@@ -16,6 +16,22 @@ export function meets(line: { top: number; bottom: number }, free: { top: number
   return line.top + line.bottom >= free.top + free.bottom && line.top < free.bottom;
 }
 
+let ownWay = 0;
+
+/** Every scroll of the page itself goes through here, so that it isn't taken for the learner's. */
+export function scrollPageTo(top: number) {
+  const before = window.scrollY;
+  window.scrollTo({ top, behavior: "instant" });
+  ownWay += window.scrollY - before;
+}
+
+/** How far the page has scrolled by itself since the last call. */
+export function takeOwnWay(): number {
+  const way = ownWay;
+  ownWay = 0;
+  return way;
+}
+
 /** The part of the screen that no bar covers. A bar says so with `data-covers="top"` or `"bottom"`. */
 export function freeSpace(): { top: number; bottom: number } {
   const bars = (edge: string) =>

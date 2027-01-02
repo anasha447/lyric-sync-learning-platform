@@ -2,7 +2,7 @@
 
 import { Component, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { duration, ease } from "@/lib/motion";
-import { freeSpace } from "@/lib/player/scroll";
+import { freeSpace, scrollPageTo } from "@/lib/player/scroll";
 
 type Props = {
   /** For the <ol> itself. */
@@ -69,7 +69,7 @@ export class LyricsList extends Component<Props> {
       const sung = this.lines[this.props.sung];
       const kept = !anotherLine && isSeen(sung) ? sung : this.lines.find(isSeen);
       const moved = kept ? kept.getBoundingClientRect().top - before.get(kept)!.top : 0;
-      if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: "instant" });
+      if (Math.abs(moved) >= 1) scrollPageTo(window.scrollY + moved);
     }
 
     const screen = window.innerHeight;

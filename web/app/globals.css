@@ -91,6 +91,9 @@ body {
  * The lyrics (components/player/lyrics-list.tsx). Said once for all lines: which translations show
  * ("all", "sung" or "off"), and how bright the lines are (each knows its own --brightness).
  */
+html:has(.lyrics) {
+  overflow-anchor: none; /* the page keeps its place itself (lyrics-list.tsx) */
+}
 .lyrics [data-line] {
   opacity: var(--brightness);
   transition: opacity var(--duration-slow) var(--ease-out);

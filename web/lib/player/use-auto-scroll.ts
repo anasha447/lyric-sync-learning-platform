@@ -3,7 +3,7 @@
 import { animate, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { duration, ease } from "@/lib/motion";
-import { freeSpace, meets, SCROLL_KEYS, scrollTargetFor } from "./scroll";
+import { freeSpace, meets, SCROLL_KEYS, scrollPageTo, scrollTargetFor } from "./scroll";
 
 /** How long the page rests before it may follow the song again by itself. */
 const REST_MS = 1500;
@@ -45,7 +45,7 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
         ease: ease.out,
         // looks for the line again on every frame: a cover or a word card may still be on its way.
         // With reduced motion it jumps there at once, and stays there while that happens.
-        onUpdate: (share) => window.scrollTo(0, reduceMotion ? target() : from + (target() - from) * share),
+        onUpdate: (share) => scrollPageTo(reduceMotion ? target() : from + (target() - from) * share),
       });
     },
     [listRef, reduceMotion],
@@ -77,7 +77,7 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
     const onItsWay = animation.current?.state === "running";
     if (!line || !(linesMove || onItsWay) || !(following || meetAgain())) return false;
     animation.current?.stop();
-    window.scrollTo({ top: targetFor(line), behavior: "instant" });
+    scrollPageTo(targetFor(line));
     return true;
   }, [following, listRef, meetAgain]);
 

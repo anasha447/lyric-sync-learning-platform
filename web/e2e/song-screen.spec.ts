@@ -178,6 +178,26 @@ test("a pause in the middle of a line change still leaves the sung line in the m
   expect(Math.abs(off)).toBeLessThan(3);
 });
 
+test("phone: the small cover stays small while the song goes on behind it", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "on a PC the cover stays");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.6);
+  await page.mouse.move(195, 600);
+  await page.mouse.wheel(0, 700); // the sung line is above the screen now
+  const cover = page.getByRole("img", { name: /^Cover of/ });
+  await expect.poll(async () => Math.round((await cover.boundingBox())!.width)).toBe(48);
+  const widest = await cover.evaluate(async (image) => {
+    let width = 0;
+    const end = performance.now() + 2_500; // some lines
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      width = Math.max(width, image.getBoundingClientRect().width);
+    }
+    return width;
+  });
+  expect(widest).toBeLessThan(48.5);
+});
+
 test("who scrolls ahead isn't pulled back, and the page goes on with the song once it gets there", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.6);
