@@ -13,7 +13,7 @@ import { GuestReview } from "./guest-review";
 import { ReviewLoading, ReviewPage } from "./review-page";
 import { ReviewRound } from "./review-round";
 
-/** Word cards and Fill the gap (DESIGN.md → Pages → Review): the same words, each with its own progress. */
+/** Word cards and Fill the gap (DESIGN.md → Pages → Review): each has its own words today, and its own progress. */
 export function ReviewScreen({ exercise }: { exercise: Exercise }) {
   const account = useAccount();
   if (account === undefined) return <ReviewLoading exercise={exercise} />;

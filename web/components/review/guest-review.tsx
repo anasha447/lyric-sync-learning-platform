@@ -42,12 +42,13 @@ async function loadCards(client: QueryClient, exercise: Exercise): Promise<Revie
   if (known.length > 0) return known;
 
   const count = FREE_A_DAY - answered.length;
+  const others = guestDay(exercise === "cards" ? "gaps" : "cards").picks.flatMap(({ word }) => word ?? []);
   let songs = await loadSongs(client, heardSongs());
-  let fresh = pickWords(songs, count);
+  let fresh = pickWords(songs, count, others);
   if (fresh.length === 0) {
     const { items } = await getJson<SongPage>("/api/songs?sort=most-listened");
     songs = await loadSongs(client, items.slice(0, 1).map(({ slug }) => slug));
-    fresh = pickWords(songs, count);
+    fresh = pickWords(songs, count, others);
   }
   changeGuestDay(exercise, (day) => ({ ...day, picks: fresh }));
   return cardsOf(songs, fresh);

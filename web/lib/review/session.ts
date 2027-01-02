@@ -1,37 +1,29 @@
-/** One round of an exercise: words leave it when they are answered, and a hard one comes once more at the end. */
+/** GLOSSARY: Review. HELPED is a gap that was solved after a hint. */
+export type Recall = "KNOWN" | "HELPED" | "MISSED";
+export type Answer = { id: string; recall: Recall };
+
+/** One round of an exercise: words leave it when they are answered. A hard one comes back on another day. */
 export type Session<T extends { id: string }> = {
-  queue: { card: T; again: boolean }[];
+  queue: T[];
   index: number;
-  /** The first answer to each word, in order: true is "Easy". */
-  answers: { id: string; known: boolean }[];
+  answers: Answer[];
 };
 
-export const startSession = <T extends { id: string }>(cards: readonly T[]): Session<T> => ({
-  queue: cards.map((card) => ({ card, again: false })),
-  index: 0,
-  answers: [],
-});
+export const startSession = <T extends { id: string }>(cards: readonly T[]): Session<T> => ({ queue: [...cards], index: 0, answers: [] });
 
 /** Without the words that were just taken out. They are back in their place when that is undone. */
 export function without<T extends { id: string }>({ queue, index, answers }: Session<T>, gone: readonly string[]): Session<T> {
-  const left = queue.filter(({ card }) => !gone.includes(card.id));
-  const before = queue.slice(0, index).filter(({ card }) => !gone.includes(card.id)).length;
+  const left = queue.filter(({ id }) => !gone.includes(id));
+  const before = queue.slice(0, index).filter(({ id }) => !gone.includes(id)).length;
   return { queue: left, index: Math.min(before, Math.max(0, left.length - 1)), answers: answers.filter(({ id }) => !gone.includes(id)) };
 }
 
-/** @param repeat whether a hard word comes once more */
-export function answer<T extends { id: string }>({ queue, index, answers }: Session<T>, id: string, known: boolean, repeat: boolean): Session<T> {
-  const at = queue.findIndex(({ card }) => card.id === id);
-  if (at < 0) return { queue, index, answers };
-  const { card, again } = queue[at];
-  const left = queue.toSpliced(at, 1);
-  if (!known && !again && repeat) left.push({ card, again: true });
-  return {
-    queue: left,
-    // what was skipped before the last word comes next
-    index: index < left.length && !(left[index].again && left.some((item, i) => i < index && !item.again)) ? index : 0,
-    answers: again ? answers : [...answers, { id, known }],
-  };
+export function answer<T extends { id: string }>(session: Session<T>, id: string, recall: Recall): Session<T> {
+  const at = session.queue.findIndex((card) => card.id === id);
+  if (at < 0) return session;
+  const queue = session.queue.toSpliced(at, 1);
+  // what was skipped before the last word comes next
+  return { queue, index: session.index < queue.length ? session.index : 0, answers: [...session.answers, { id, recall }] };
 }
 
 export const moved = <T extends { id: string }>(session: Session<T>, step: 1 | -1): Session<T> => ({
@@ -39,9 +31,8 @@ export const moved = <T extends { id: string }>(session: Session<T>, step: 1 | -
   index: Math.min(Math.max(session.index + step, 0), Math.max(0, session.queue.length - 1)),
 });
 
-/** "3 of 7". A word that comes again isn't counted again. */
-export function placeIn<T extends { id: string }>({ queue, index, answers }: Session<T>): { place: number; total: number; again: boolean } {
-  const total = answers.length + queue.filter(({ again }) => !again).length;
-  const again = queue[index]?.again ?? false;
-  return { place: again ? total : Math.min(answers.length + index + 1, total), total, again };
-}
+/** "3 of 7" */
+export const placeIn = <T extends { id: string }>({ queue, index, answers }: Session<T>): { place: number; total: number } => ({
+  place: Math.min(answers.length + index + 1, answers.length + queue.length),
+  total: answers.length + queue.length,
+});

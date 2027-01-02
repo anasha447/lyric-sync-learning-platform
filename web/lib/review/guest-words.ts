@@ -10,7 +10,7 @@ const SONGS_AT_ONCE = 3;
 const HEARD_KEY = "lyricsync.heard-songs";
 const DAY_KEY = "lyricsync.guest-review";
 
-type Pick = { slug: string; tokenId: string };
+type Pick = { slug: string; tokenId: string; /** Its dictionary form, so that the other exercise takes other words. */ word?: string };
 /** Today's words of an exercise, and those already answered. */
 export type GuestDay = { picks: Pick[]; answered: string[] };
 const NOTHING: GuestDay = { picks: [], answered: [] };
@@ -48,10 +48,10 @@ const BEFORE_A_NOUN = ["ADJECTIVE", "ADVERB", "NUMERAL"];
 
 const worthLearning = (word: Word) => WORTH_LEARNING.includes(word.pos ?? "") && word.meanings.length > 0 && !HELPERS.includes(headword(word));
 
-/** Random words, each once. The songs take turns. */
-export function pickWords(songs: readonly PublicSong[], count: number, random: () => number = Math.random): Pick[] {
+/** Random words, each once. The songs take turns. @param without words of today's other exercise */
+export function pickWords(songs: readonly PublicSong[], count: number, without: readonly string[] = [], random: () => number = Math.random): Pick[] {
   const candidates = songs.map(({ slug, lines }) => ({ slug, words: lines.flatMap(({ tokens }) => tokens).filter(worthLearning) }));
-  const taken = new Set<string>();
+  const taken = new Set(without);
   const picks: Pick[] = [];
   for (let found = true; found && picks.length < count; ) {
     found = false;
@@ -60,7 +60,7 @@ export function pickWords(songs: readonly PublicSong[], count: number, random: (
       if (left.length === 0 || picks.length >= count) continue;
       const word = left[Math.floor(random() * left.length)];
       taken.add(headword(word));
-      picks.push({ slug, tokenId: word.id });
+      picks.push({ slug, tokenId: word.id, word: headword(word) });
       found = true;
     }
   }

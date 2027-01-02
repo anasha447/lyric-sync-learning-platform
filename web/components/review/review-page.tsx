@@ -6,8 +6,6 @@ import { cn } from "@/lib/utils";
 type Progress = {
   place: number;
   total: number;
-  /** A hard word, once more at the end. */
-  again?: boolean;
   /** "free today" */
   note?: string;
 };
@@ -26,7 +24,7 @@ export function ReviewPage({ exercise, progress, children }: { exercise: Exercis
   );
 }
 
-function RoundProgress({ place, total, again = false, note }: Progress) {
+function RoundProgress({ place, total, note }: Progress) {
   return (
     <div className="flex items-center gap-3.5 md:w-80">
       <span aria-hidden className="flex flex-1 gap-1">
@@ -36,7 +34,7 @@ function RoundProgress({ place, total, again = false, note }: Progress) {
       </span>
       <span className="font-mono text-mono text-ink-muted">
         <span className="sr-only">Word </span>
-        {again ? "once more" : `${place} of ${total}${note ? ` ${note}` : ""}`}
+        {`${place} of ${total}${note ? ` ${note}` : ""}`}
       </span>
     </div>
   );

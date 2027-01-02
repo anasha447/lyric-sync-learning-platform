@@ -45,11 +45,12 @@ export function useOfferReview(): () => void {
   const toast = useToast();
   return async () => {
     const counts = await client.fetchQuery({ queryKey: REVIEW_COUNT, queryFn: loadReviewCounts, staleTime: 0 }).catch(() => null);
-    if (!counts || counts.cards === 0 || window.location.pathname.startsWith("/review")) return;
+    const words = counts ? counts.cards + counts.gaps : 0;
+    if (!counts || words === 0 || window.location.pathname.startsWith("/review")) return;
     toast({
       icon: GalleryVerticalEnd,
-      text: counts.cards === 1 ? "1 word is ready to review." : `${counts.cards} words are ready to review.`,
-      action: { label: "Review now", onClick: () => router.push("/review/cards") },
+      text: words === 1 ? "1 word is ready to review." : `${words} words are ready to review.`,
+      action: { label: "Review now", onClick: () => router.push(counts.cards > 0 ? "/review/cards" : "/review/gaps") },
     });
   };
 }

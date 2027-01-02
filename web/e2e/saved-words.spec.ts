@@ -149,8 +149,9 @@ test("the button on the cover plays only the line, and stops the song", async ({
 
   await song.getByRole("button", { name: "Play", exact: true }).click();
   await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
-  await row(page, /^der Regen/).click(); // opening a word stops it, too
-  await expect(song.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await row(page, /^der Regen/).click();
+  await expect(openWord(page, /der Regen/)).toBeVisible();
+  await expect(song.getByRole("button", { name: "Pause", exact: true })).toBeVisible(); // opening a word doesn't stop it
 });
 
 test("Saved takes a word out, and Undo brings it back", async ({ page }) => {

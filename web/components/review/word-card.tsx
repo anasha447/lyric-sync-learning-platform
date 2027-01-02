@@ -7,7 +7,6 @@ import { WithArticle } from "@/components/player/words/word-card";
 import { SongCover } from "@/components/songs/song-cover";
 import { GenderNote, genderColour, LineWithWord } from "@/components/vocabulary/word-details";
 import { duration, ease } from "@/lib/motion";
-import { usePlayingSong } from "@/lib/player/playing-song";
 import { useLineSound } from "@/lib/player/use-line-sound";
 import { usePageSpaceKey } from "@/lib/player/use-space-key";
 import type { ReviewCard } from "@/lib/review/reviews";
@@ -36,7 +35,6 @@ type Props = {
 /** A card that turns (DESIGN.md → Pages → Review). The word is at the same place on both sides. */
 export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Props) {
   const reduceMotion = useReducedMotion() ?? false;
-  const { current } = usePlayingSong();
   const sound = useLineSound();
   const language = useLanguageFirst();
   const [turned, setTurned] = useState(false);
@@ -48,7 +46,6 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
   const english = language.first === "english";
 
   const turn = () => {
-    current?.player.pause(); // now the word has the learner's ear
     writeStored(TURNED_KEY, true);
     setTurned(!turned);
   };

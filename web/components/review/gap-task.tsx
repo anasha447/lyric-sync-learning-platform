@@ -7,8 +7,9 @@ import { SongCover } from "@/components/songs/song-cover";
 import { genderColour } from "@/components/vocabulary/word-details";
 import { usePlayingSong } from "@/lib/player/playing-song";
 import { useLineSound } from "@/lib/player/use-line-sound";
-import { checkGap, cutLine, firstLetters } from "@/lib/review/gaps";
+import { compare, cutLine, findMistake, type Gap, type Mistake } from "@/lib/review/gaps";
 import type { ReviewCard } from "@/lib/review/reviews";
+import type { Recall } from "@/lib/review/session";
 import { shortMeaning } from "@/lib/review/short-meaning";
 import { cn } from "@/lib/utils";
 import { fullName } from "@/lib/words/word-list";
@@ -22,8 +23,8 @@ type Props = {
   /** The learner has pressed something before, so the next line may sound by itself. */
   playAtOnce: boolean;
   /** Called once, as soon as it's decided. */
-  onSolved: (known: boolean) => void;
-  onNext: (known: boolean) => void;
+  onSolved: (recall: Recall, mistake?: Mistake) => void;
+  onNext: (recall: Recall) => void;
 };
 
 const Word = ({ children }: { children: ReactNode }) => (
@@ -32,13 +33,63 @@ const Word = ({ children }: { children: ReactNode }) => (
   </b>
 );
 
+/** The one thing that is wrong, and what is right already. */
+function Hint({ mistake, typed, gap, meaning }: { mistake: Mistake; typed: string; gap: Gap; meaning: string | null }) {
+  const word = gap.word ?? "";
+  switch (mistake) {
+    case "ARTICLE":
+      if (!gap.word) return "Look at the article once more.";
+      return (
+        <>
+          <Word>{word}</Word> is right. {/\s/.test(typed.trim()) ? "Look at the article once more." : "An article is sung before it."}
+        </>
+      );
+    case "SPELLING": {
+      const { letters } = compare(typed.trim().split(/\s+/).at(-1)!, word);
+      return letters.every(({ right }) => right) ? (
+        "Almost. One letter is too many."
+      ) : (
+        <>
+          Almost. These letters are right: <Word>{letters.map(({ letter, right }) => (right ? letter : "_")).join("\u00a0")}</Word>
+        </>
+      );
+    }
+    case "FORM":
+      return "Right word, but another form is sung here.";
+    case "MEANING":
+      return "That's the meaning. Now in German.";
+    case "OTHER":
+      return meaning ? `That's another word. This one means “${meaning}”.` : "That's another word. Listen once more.";
+  }
+}
+
+/** With the letters marked that weren't typed, if it was close. */
+function RightAnswer({ typed, answer }: { typed: string; answer: string }) {
+  const { letters } = compare(typed, answer);
+  const close = letters.filter(({ right }) => right).length * 2 > letters.length;
+  return (
+    <Word>
+      {letters.map(({ letter, right }, i) =>
+        close && !right && letter.trim() ? (
+          <span key={i} className="text-error underline decoration-2 underline-offset-4">
+            {letter}
+          </span>
+        ) : (
+          letter
+        ),
+      )}
+    </Word>
+  );
+}
+
 /** Hear a line and type its missing word (DESIGN.md → Pages → Review). */
 export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
   const { line } = card;
   const { parts, gaps } = useMemo(() => cutLine(line.text, line.words), [line]);
   const [typed, setTyped] = useState<string[]>(() => gaps.map(() => ""));
   const [phase, setPhase] = useState<Phase>("typing");
-  const [mistakes, setMistakes] = useState(0);
+  const [mistake, setMistake] = useState<Mistake>();
+  const [result, setResult] = useState<Recall>("KNOWN");
   const [message, setMessage] = useState<ReactNode>(null);
   const { current } = usePlayingSong();
   const sound = useLineSound();
@@ -47,9 +98,15 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
   const next = useRef<HTMLButtonElement>(null);
   const hearing = sound.playingId === card.id;
   const over = phase === "solved" || phase === "skipped";
-  const meaning = card.meanings.length > 0 ? ` means ${shortMeaning(card.meanings)}` : "";
+  const meaning = card.meanings.length > 0 ? shortMeaning(card.meanings) : null;
+  const means = meaning ? ` means ${meaning}` : "";
+  const recall = phase === "skipped" || phase === "answer shown" ? "MISSED" : mistake ? "HELPED" : "KNOWN";
 
-  const start = useRef(() => sound.play(card.id, line));
+  // only the learner stops a song that plays, by asking for the line
+  const playUnasked = (speed?: number) => {
+    if (!current?.player.getState().playing) sound.play(card.id, line, speed);
+  };
+  const start = useRef(playUnasked);
   useEffect(() => {
     if (playAtOnce) start.current();
     // with a finger the field would bring up the keyboard before the line was heard
@@ -62,62 +119,49 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
   const check = (event: FormEvent) => {
     event.preventDefault();
     if (over) return;
-    const results = gaps.map((gap, i) => checkGap(typed[i], gap));
-    const wrong = results.findIndex((result) => result !== "right");
+    const found = gaps.map((gap, i) => findMistake(typed[i], gap, card));
+    const wrong = found.findIndex(Boolean);
     if (wrong < 0) {
       setPhase("solved");
       setMessage(
         <>
           Right. <Word>{fullName(card)}</Word>
-          {meaning}.
+          {means}.
         </>,
       );
-      return onSolved(mistakes < 2);
+      setResult(recall);
+      return onSolved(recall, mistake);
     }
     inputs.current[wrong]?.focus();
-    if (!typed[wrong].trim() || phase === "answer shown") return;
-    setMistakes(mistakes + 1);
-    const gap = gaps[wrong];
-    if (mistakes > 0) {
+    if (phase === "answer shown") return;
+    if (!typed[wrong].trim()) return setMessage("Listen once more, then write what you hear.");
+    if (mistake) {
       setPhase("answer shown");
       setTyped(gaps.map(() => ""));
-      setMessage(
+      return setMessage(
         <>
-          It is <Word>{gaps.map(({ text }) => text).join(" … ")}</Word>. Type it once.
-        </>,
-      );
-    } else if (results[wrong] === "article") {
-      setMessage(
-        gap.word ? (
-          <>
-            <Word>{gap.word}</Word> is right. Only the article isn&apos;t.
-          </>
-        ) : (
-          "Only the article isn't right."
-        ),
-      );
-    } else {
-      setMessage(
-        <>
-          Not yet. It starts with <Word>{firstLetters(gap)}</Word>
+          You typed <Word>{typed[wrong].trim()}</Word>. It is <RightAnswer typed={typed[wrong]} answer={gaps[wrong].text} />
+          {gaps.length > 1 && <Word> … {gaps.filter((_, i) => i !== wrong).map(({ text }) => text).join(" … ")}</Word>}. Type it once.
         </>,
       );
     }
+    const kind = found[wrong]!;
+    setMistake(kind);
+    if (kind === "OTHER") playUnasked(SLOWER);
+    setMessage(<Hint mistake={kind} typed={typed[wrong]} gap={gaps[wrong]} meaning={meaning} />);
   };
   const skip = () => {
     setPhase("skipped");
     setMessage(
       <>
         <Word>{fullName(card)}</Word>
-        {meaning}. It comes back.
+        {means}.
       </>,
     );
-    onSolved(false);
+    setResult("MISSED");
+    onSolved("MISSED", mistake);
   };
-  const type = (index: number, text: string) => {
-    if (current?.player.getState().playing) current.player.pause();
-    setTyped((before) => before.with(index, text));
-  };
+  const type = (index: number, text: string) => setTyped((before) => before.with(index, text));
   const insert = (letter: string) => {
     const input = inputs.current[lastInput.current];
     if (!input) return;
@@ -127,7 +171,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
     requestAnimationFrame(() => input.setSelectionRange(from + 1, from + 1));
   };
 
-  const wrongNow = mistakes > 0 && phase === "typing";
+  const wrongNow = mistake !== undefined && phase === "typing";
   const Icon = hearing ? Pause : Play;
   const MessageIcon = phase === "solved" ? Check : CircleAlert;
   return (
@@ -206,17 +250,17 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
         <p className="min-h-6 text-body text-meaning md:min-h-7 md:text-[1.125rem]">{over && <span className="fade-in">{line.translation}</span>}</p>
       </div>
 
-      <p role="status" className="flex min-h-6 items-center justify-center gap-2 text-reading leading-6 text-ink">
+      <p role="status" className="flex min-h-12 max-w-140 items-center text-reading leading-6 text-balance text-ink md:min-h-6">
         {message && (
-          <>
+          <span>
             <MessageIcon
               size={20}
               strokeWidth={2}
               aria-hidden
-              className={cn("shrink-0", phase === "solved" ? "text-gender-das" : wrongNow ? "text-error" : "text-ink-muted")}
+              className={cn("mr-2 inline-block align-[-0.28em]", phase === "solved" ? "text-gender-das" : wrongNow ? "text-error" : "text-ink-muted")}
             />
-            <span>{message}</span>
-          </>
+            {message}
+          </span>
         )}
       </p>
 
@@ -237,13 +281,13 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
 
       <div className="flex items-center gap-3">
         {over ? (
-          <button ref={next} type="button" onClick={() => onNext(phase === "solved" && mistakes < 2)} className={mainButton}>
+          <button ref={next} type="button" onClick={() => onNext(result)} className={mainButton}>
             Next
           </button>
         ) : (
           <>
             <button type="button" onClick={skip} className="min-h-11 rounded-pill px-3 text-body text-ink-muted hover:text-ink">
-              Skip
+              {phase === "answer shown" ? "Skip" : "I don't know"}
             </button>
             <button type="submit" className={mainButton}>
               Check

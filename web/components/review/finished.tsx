@@ -8,6 +8,7 @@ import { LevelBadge } from "@/components/level-badge";
 import { SongCover } from "@/components/songs/song-cover";
 import { useLearner } from "@/lib/auth/use-session";
 import { songsToHearQuery, type Exercise } from "@/lib/review/reviews";
+import type { Answer, Recall } from "@/lib/review/session";
 import { sentenceOfTheDay } from "@/lib/review/sentences";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export function NothingYet({ busy, onRandom }: { busy: boolean; onRandom: () => 
 
 type RoundDoneProps = {
   exercise: Exercise;
-  answers: { known: boolean }[];
+  answers: Answer[];
   /** How many words still wait today. */
   left: number;
   busy: boolean;
@@ -43,11 +44,14 @@ type RoundDoneProps = {
 export function RoundDone({ exercise, answers, left, busy, onMore }: RoundDoneProps) {
   const name = useLearner()?.displayName;
   const count = answers.length;
-  const known = answers.filter((answer) => answer.known).length;
-  const hard = count - known;
+  const counted = (recall: Recall) => answers.filter((answer) => answer.recall === recall).length;
+  const known = counted("KNOWN");
+  const helped = counted("HELPED");
+  const hard = counted("MISSED");
   const gaps = exercise === "gaps";
   const details = [
     known > 0 && `${known} ${gaps ? "at once" : "easy"}`,
+    helped > 0 && `${helped} with a hint`,
     hard > 0 && (gaps ? `${hard} ${hard === 1 ? "comes" : "come"} back tomorrow` : `${hard} hard`),
   ];
   return (

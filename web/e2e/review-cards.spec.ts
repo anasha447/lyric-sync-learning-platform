@@ -38,7 +38,7 @@ test("a card turns, and the word stays where it is", async ({ page }) => {
   await expect(hard(page)).toHaveText("Hard");
 });
 
-test("Easy and Hard are saved at once, a hard word comes once more, and the end offers more", async ({ page }) => {
+test("Easy and Hard are saved at once, a hard word doesn't come again today, and the end offers more", async ({ page }) => {
   const state = await mockReviews(page, { cards: [city, stay], more: [fine] });
   await page.goto("/review/cards");
   await turn(page);
@@ -50,14 +50,11 @@ test("Easy and Hard are saved at once, a hard word comes once more, and the end 
   await turn(page);
   await expect(back(page).getByText("er ist geblieben")).toBeVisible();
   await easy(page).click();
-  await expect(page.getByText("once more")).toBeVisible();
-  await turn(page);
-  await easy(page).click();
 
   await expect(page.getByText("Nice work, Ana:2 reviewed")).toBeVisible();
   await expect(page.getByText("1 easy, 1 hard")).toBeVisible();
   await expect(page.getByRole("link", { name: /A song for you Am Brunnen/ })).toHaveAttribute("href", "/songs/words-song");
-  expect(state.calls.filter((call) => !call.startsWith("PATCH"))).toEqual(['POST c1/answer?exercise=cards {"known":false}', 'POST c2/answer?exercise=cards {"known":true}']);
+  expect(state.calls.filter((call) => !call.startsWith("PATCH"))).toEqual(['POST c1/answer?exercise=cards {"recall":"MISSED"}', 'POST c2/answer?exercise=cards {"recall":"KNOWN"}']);
 
   await page.getByRole("button", { name: "5 more words" }).click();
   await expect(front(page).getByRole("heading", { name: "schön" })).toBeVisible();
@@ -205,11 +202,11 @@ test("the old address leads to the cards, and the navigation finds them", async 
 });
 
 test("a finished song offers its words", async ({ page }) => {
-  await mockReviews(page, { cards: [city, stay], audioSeconds: 16 });
+  await mockReviews(page, { cards: [city, stay], counts: { cards: 2, gaps: 1 }, audioSeconds: 16 });
   await page.goto("/songs/test-song");
   await page.getByRole("button", { name: "Play", exact: true }).first().click();
   await expect.poll(() => page.evaluate(() => document.querySelector("audio")!.paused)).toBe(false);
-  await expect(page.getByText("2 words are ready to review.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("3 words are ready to review.")).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Review now" }).click();
   await expect(page).toHaveURL(/\/review\/cards$/);
 });

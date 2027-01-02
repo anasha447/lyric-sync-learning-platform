@@ -27,8 +27,9 @@ beforeEach(() => {
 
 describe("a guest's words", () => {
   it("come from all songs in turn, without helping verbs and small words", () => {
-    const picks = pickWords([rain, night], 2, () => 0);
-    expect(picks).toEqual([{ slug: "rain", tokenId: "regen" }, { slug: "night", tokenId: "still" }]);
+    const picks = pickWords([rain, night], 2, [], () => 0);
+    expect(picks).toEqual([{ slug: "rain", tokenId: "regen", word: "Regen" }, { slug: "night", tokenId: "still", word: "still" }]);
+    expect(pickWords([rain, night], 2, ["Regen", "still"]).map(({ word }) => word)).toEqual(["Nacht"]); // not those of the other exercise
     expect(pickWords([rain], 2)).toHaveLength(1);
     expect(pickWords([], 2)).toEqual([]);
   });

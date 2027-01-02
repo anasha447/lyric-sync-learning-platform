@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkGap, cutLine, firstLetters, isRight } from "./gaps";
+import { compare, cutLine, findMistake, isRight } from "./gaps";
 
 const at = (line: string, word: string, article?: string, from = 0) => {
   const start = line.indexOf(word, from);
@@ -42,13 +42,30 @@ describe("typing", () => {
   it.each([["Statt", "Stadt"], ["", "Stadt"], ["schün", "schön"], ["Stadt", "die Stadt"]])("doesn't take %s for %s", (typed, wanted) =>
     expect(isRight(typed, wanted)).toBe(false));
 
-  it("says when only the article is wrong or missing", () => {
-    const gap = { text: "die Stadt", article: "die", word: "Stadt" };
-    expect(checkGap("die stadt", gap)).toBe("right");
-    expect(checkGap("der Stadt", gap)).toBe("article");
-    expect(checkGap("Stadt", gap)).toBe("article");
-    expect(checkGap("die Statt", gap)).toBe("wrong");
-    expect(checkGap("den", { text: "der", article: "der", word: null })).toBe("article");
-    expect(firstLetters(gap)).toBe("d… S…");
+  const city = { lemma: "Stadt", meanings: ["city (a large town)", "town"], plural: "die Städte", present: null, past: null, perfect: null };
+  const stay = { lemma: "bleiben", meanings: ["to stay; to remain"], plural: null, present: "er bleibt", past: "er blieb", perfect: "er ist geblieben" };
+  const inLine = { text: "die Stadt", article: "die", word: "Stadt" };
+  const verb = { text: "bleibe", article: null, word: "bleibe" };
+
+  it.each([
+    ["die stadt", null], ["der Stadt", "ARTICLE"], ["Stadt", "ARTICLE"], ["die Statt", "SPELLING"], ["Stat", "SPELLING"], ["die Städte", "FORM"],
+    ["city", "MEANING"], ["the town", "MEANING"], ["die Sonne", "OTHER"], ["x", "OTHER"],
+  ])("finds out what is wrong with %s", (typed, mistake) => expect(findMistake(typed, inLine, city)).toBe(mistake));
+
+  it.each([["bleiben", "FORM"], ["geblieben", "FORM"], ["to stay", "MEANING"], ["remain", "MEANING"], ["bleipe", "SPELLING"], ["ist", "OTHER"]])(
+    "finds out what is wrong with %s for a verb",
+    (typed, mistake) => expect(findMistake(typed, verb, stay)).toBe(mistake),
+  );
+
+  it("finds only the article wrong when it stands alone", () => expect(findMistake("den", { text: "der", article: "der", word: null }, city)).toBe("ARTICLE"));
+
+  it("shows which letters are right", () => {
+    const shown = (typed: string, wanted: string) => compare(typed, wanted).letters.map(({ letter, right }) => (right ? letter : "_")).join("");
+    expect(shown("Statt", "Stadt")).toBe("Sta_t");
+    expect(shown("Stat", "Stadt")).toBe("Sta_t");
+    expect(shown("Staddt", "Stadt")).toBe("Stadt");
+    expect(shown("schn", "schön")).toBe("sch_n");
+    expect(shown("shon", "schön")).toBe("s_hön"); // many keyboards have no ö
+    expect(shown("", "Stadt")).toBe("_____");
   });
 });
