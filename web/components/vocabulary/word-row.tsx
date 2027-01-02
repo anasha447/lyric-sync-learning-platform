@@ -1,18 +1,18 @@
 "use client";
 
-import { Music, Pause, Play } from "lucide-react";
+import { Bookmark, Music, Pause, Play } from "lucide-react";
 import { SongCover } from "@/components/songs/song-cover";
 import { cn } from "@/lib/utils";
 import { fullName, type SavedWord } from "@/lib/words/word-list";
 import { GenderNote, genderColour, LineWithWord } from "./word-details";
 
-type Props = { word: SavedWord; open: boolean; hearing: boolean; onHear: () => void; onOpen: () => void };
+type Props = { word: SavedWord; open: boolean; hearing: boolean; onHear: () => void; onOpen: () => void; onRemove: () => void };
 
 /** The button that opens a word; the focus goes back to it. */
 export const rowButtonId = (word: SavedWord) => `word-${word.id}`;
 
-/** One saved word: its line to hear, the word, its meaning and, where there is room, the line to read. */
-export function WordRow({ word, open, hearing, onHear, onOpen }: Props) {
+/** One saved word: its line to hear, the word, its meaning, where there is room the line to read, and the way out of the list. */
+export function WordRow({ word, open, hearing, onHear, onOpen, onRemove }: Props) {
   const name = fullName(word);
   const Icon = hearing ? Pause : Play;
   return (
@@ -49,6 +49,15 @@ export function WordRow({ word, open, hearing, onHear, onOpen }: Props) {
             <LineWithWord word={word} line={word.heardIn} quiet />
           </span>
         )}
+      </button>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove ${name} from Saved words`}
+        title="Remove from Saved words"
+        className="group/save -mr-2.5 inline-flex size-(--size-icon) shrink-0 items-center justify-center rounded-pill -outline-offset-2 transition-colors duration-(--duration-instant) hover:bg-ink/8"
+      >
+        <Bookmark size={18} strokeWidth={1.5} fill="currentColor" aria-hidden className="text-gender-der group-hover/save:fill-none" />
       </button>
     </div>
   );

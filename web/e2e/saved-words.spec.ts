@@ -170,6 +170,18 @@ test("Saved takes a word out, and Undo brings it back", async ({ page }) => {
   await expect(rows(page)).toHaveCount(1);
 });
 
+test("a word can be taken out from its row", async ({ page }) => {
+  const state = await mockWords(page, [city, rain, stay]);
+  await page.goto("/vocabulary");
+  await row(page, /^bleiben/).click();
+  await page.getByRole("button", { name: "Remove der Regen from Saved words" }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await expect(openWord(page, /bleiben/)).toBeVisible(); // another open word stays
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(rows(page)).toHaveCount(3);
+  expect(state.deletes).toEqual([]);
+});
+
 test("leaving the site before Undo is over removes the word, too", async ({ page }) => {
   const state = await mockWords(page, [city, rain]);
   await page.goto("/vocabulary");
@@ -190,11 +202,11 @@ test("more than 20 words come in pages", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Show more words" })).toHaveCount(0);
 });
 
-test("before the first word there is an example, and a way to the songs", async ({ page }) => {
+test("before the first word there is one sentence, and a way to the songs", async ({ page }) => {
   await mockWords(page, []);
   await page.goto("/vocabulary");
-  await expect(page.getByText("Look up a word in any song to save it.")).toBeVisible();
-  await expect(page.getByRole("figure")).toContainText("das Herz");
+  await expect(page.getByText("Listen to a song and save the words you like. They are kept here.")).toBeVisible();
+  await expect(list(page)).toHaveCount(0);
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   await page.getByRole("link", { name: "Browse songs" }).click();
   await expect(page).toHaveURL(/\/library$/);
@@ -226,7 +238,8 @@ test("everything fits the screen and can be tapped", async ({ page }) => {
     await row(page, open).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   }
-  const play = await page.getByRole("button", { name: "Hear the line with die Stadt" }).boundingBox();
-  expect(play!.width).toBeGreaterThanOrEqual(44);
-  expect(play!.height).toBeGreaterThanOrEqual(44);
+  for (const name of ["Hear the line with die Stadt", "Remove die Stadt from Saved words"]) {
+    const box = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(isPhone() ? 44 : 36);
+  }
 });

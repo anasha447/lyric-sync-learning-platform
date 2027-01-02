@@ -7,7 +7,6 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { EmptyState } from "@/components/empty-state";
-import { Example } from "@/components/example";
 import { FilterPill, filterRow } from "@/components/filter-pill";
 import { PageLights } from "@/components/songs/ambient-glow";
 import { ShowMore, SongsNotLoaded } from "@/components/songs/song-grid";
@@ -46,7 +45,6 @@ export function SavedWords() {
     return (
       <Page>
         <EmptyState line="Sign up to keep the words you look up." action={{ label: "Sign up to save words", onClick: () => openAuth({ name: "sign-up" }) }} />
-        <ExampleWords />
       </Page>
     );
   }
@@ -54,8 +52,7 @@ export function SavedWords() {
   if (query.isSuccess && !query.isPlaceholderData && everything && words.length === 0 && !query.hasNextPage) {
     return (
       <Page>
-        <EmptyState line="Look up a word in any song to save it." action={{ label: "Browse songs", href: "/library" }} />
-        <ExampleWords />
+        <EmptyState line="Listen to a song and save the words you like. They are kept here." action={{ label: "Browse songs", href: "/library" }} />
       </Page>
     );
   }
@@ -175,6 +172,15 @@ function WordList({ words, onRemove }: { words: SavedWord[]; onRemove: (word: Sa
     // on a phone the row is back only after this
     requestAnimationFrame(() => document.getElementById(rowButtonId(word))?.focus({ preventScroll: true }));
   };
+  const remove = (word: SavedWord) => {
+    if (sound.playingId === word.id && word.heardIn) sound.toggle(word.id, word.heardIn);
+    if (openId === word.id) setOpenId(null);
+    // its button goes with it: the keyboard goes on at the next word
+    const index = words.indexOf(word);
+    const next = words[index + 1] ?? words[index - 1];
+    onRemove(word);
+    if (next) requestAnimationFrame(() => document.getElementById(rowButtonId(next))?.focus({ preventScroll: true }));
+  };
   const details = (word: SavedWord) => (
     <WordDetails
       word={word}
@@ -182,11 +188,7 @@ function WordList({ words, onRemove }: { words: SavedWord[]; onRemove: (word: Sa
       hearing={sound.playingId === word.id}
       onHear={() => word.heardIn && sound.toggle(word.id, word.heardIn)}
       onClose={() => close(word)}
-      onRemove={() => {
-        if (sound.playingId === word.id && word.heardIn) sound.toggle(word.id, word.heardIn);
-        setOpenId(null);
-        onRemove(word);
-      }}
+      onRemove={() => remove(word)}
     />
   );
   const onKeyDown = (event: KeyboardEvent) => {
@@ -205,6 +207,7 @@ function WordList({ words, onRemove }: { words: SavedWord[]; onRemove: (word: Sa
               hearing={sound.playingId === word.id}
               onHear={() => word.heardIn && sound.toggle(word.id, word.heardIn)}
               onOpen={() => (isOpen ? close(word) : open(word))}
+              onRemove={() => remove(word)}
             />
           );
           return beside ? <li key={word.id}>{row}</li> : <PhoneRow key={word.id} open={isOpen} titleId={titleId} row={row} details={() => details(word)} />;
@@ -267,29 +270,5 @@ function NothingFound({ choice: { text, kind }, onShowAll }: { choice: WordChoic
         Show all words
       </button>
     </div>
-  );
-}
-
-const EXAMPLES = [
-  { word: "das Herz", gender: "neuter", color: "text-gender-das", meaning: "heart" },
-  { word: "die Nacht", gender: "feminine", color: "text-gender-die", meaning: "night" },
-  { word: "der Weg", gender: "masculine", color: "text-gender-der", meaning: "way, path" },
-];
-
-function ExampleWords() {
-  return (
-    <Example>
-      <ul className="flex flex-col divide-y divide-hairline">
-        {EXAMPLES.map(({ word, gender, color, meaning }) => (
-          <li key={word} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
-            <span lang="de" className={cn("font-display text-title", color)}>
-              {word}
-              <span lang="en" className="sr-only">, {gender}</span>
-            </span>
-            <span className="text-body text-meaning">{meaning}</span>
-          </li>
-        ))}
-      </ul>
-    </Example>
   );
 }
