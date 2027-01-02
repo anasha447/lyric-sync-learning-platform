@@ -369,7 +369,15 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 **Search field.** A `card` pill with a magnifier. "Search" stands still, and after it *song*, *artist* and *level* are typed and deleted in turn (90 ms a letter, then 2.5 s to read). It stops as soon as somebody writes. With reduced motion: *"Search song, artist or level"*.
 
-**Library, for now.** The search field and the level tabs over the grid. A search or a category takes the place of the tabs, with "All songs" as the way back; when nothing is found, *"Did you mean one of these?"* shows the closest titles. The page gets its own design next.
+**Library.** Option 1, "Everything at once", chosen by the owner (FE-5.21). From top to bottom:
+1. **Title and search field** in one row; on a phone the field has the whole width and the title is in the top bar.
+2. **Categories** with at least three songs: a small cover and the name on `card`, four in a row on a PC; phones and tablets swipe. Without one there is no row.
+3. **One filter row:** the levels, then **Not completed** with a border, and "Sort by" on the right. Only the chosen filter has a fill (`violet`). On a phone "All levels" is "All", the row can be swiped, and "Sort by" is an icon.
+   - **Not completed** shows the songs somebody started, the last played first, each with its progress; a card and its Play go on where they stopped. It is hidden while there are none, and has no "Sort by".
+   - **Sort by** offers only the orders the backend names.
+4. **The song card grid**, then **Show more songs**.
+
+The address keeps the choice, so Back from a song returns to it. A search or a category takes the place of 2 to 4, with "All songs" as the way back; when nothing is found, *"Did you mean one of these?"* shows the closest titles.
 
 **Song page.** Design 2B, chosen by the owner (FE-5.20). No boxes: the song, its lyrics and its light.
 - **From 1024 px:** two columns. Left, and always in sight: the cover (260 to 400 px, as high as the window allows) with the heart on it, title, artist, level, and the song player. Right: the lyrics, aligned left, with the ⓘ in the top right corner of the page. There is no bar at the bottom.
@@ -649,8 +657,8 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 ## Pages
 
 - **Onboarding** (3 questions and a last screen): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready"* and fades into Home. Answers live in the browser until sign-up.
-- **Home**, **Library** (level tabs plus the grid, filter by completed), **Song**: as in Layout.
-- **Favourites:** the learner's songs, the newest first, in the library's grid. A link in the sidebar and the menu, and one in the Library.
+- **Home**, **Library**, **Song**: as in Layout.
+- **Favourites:** the learner's songs, the newest first, in the library's grid. A link in the sidebar and the menu.
 - **Review:**
   - one card at a time (`card`); the front shows the German word and its line, with a button that plays only this line. **Back** and **Next** beside it move without answering
   - a click, Space or Enter turns the card: translation, gender in words, plural or verb forms, the translated line. With reduced motion the sides fade
