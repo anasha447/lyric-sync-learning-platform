@@ -88,6 +88,42 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * The lyrics (components/player/lyrics-list.tsx). Said once for all lines: which translations show
+ * ("all", "sung" or "off"), and how bright the lines are (each knows its own --brightness).
+ */
+.lyrics [data-line] {
+  opacity: var(--brightness);
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+/* somebody who looks around can read every line */
+.lyrics[data-looking]:not([data-resting]) > :not([aria-current]) [data-line] {
+  opacity: 0.78;
+}
+.lyrics[data-resting] [data-line] {
+  opacity: 1;
+}
+.lyrics [data-translation] {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition-property: grid-template-rows, opacity, visibility;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-out);
+}
+.lyrics[data-translations="all"] [data-translation],
+.lyrics[data-translations="sung"] > [aria-current] [data-translation],
+.lyrics [data-translation="revealed"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+.lyrics[data-still] [data-line],
+.lyrics[data-still] [data-translation] {
+  transition: none;
+}
+
 /* Skeletons: ink at 8 % with a soft shimmer every 1.6 s (DESIGN.md → Components → Skeletons). */
 .skeleton {
   position: relative;

@@ -31,14 +31,16 @@ test("phone: at least three lines are readable at the start", async ({ page }, t
 
 test("while the song plays only the sung line is translated; paused, every line is, and the sung one keeps its place", async ({ page }) => {
   await page.goto("/songs/test-song");
-  const shown = () => page.locator("[data-translation='shown']").count();
+  const shown = () => page.locator("[data-translation]").filter({ visible: true }).count();
   await expect.poll(shown).toBe(2); // before the start, to read
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(1.7);
   await expect.poll(shown).toBe(1);
   const sung = page.locator("li[aria-current='true']");
   await expect(sung).toContainText("Second line");
-  await page.waitForTimeout(500); // the line has arrived
+  await page.waitForTimeout(100); // the line has begun to grow
+  await page.getByRole("list", { name: "Lyrics" }).evaluate((list) => Promise.all(list.getAnimations({ subtree: true }).map((each) => each.finished)));
+  await page.waitForTimeout(300); // and has arrived
   const tops = await page.evaluate(async () => {
     const line = document.querySelector("li[aria-current='true']")!;
     const seen = [line.getBoundingClientRect().top];
@@ -64,16 +66,62 @@ test("phone: the large cover shrinks into the row at the top while the page scro
   expect(large.width).toBeGreaterThan(200);
   expect(large.x + large.width / 2).toBeCloseTo(195, 0);
 
-  await page.evaluate(() => window.scrollTo(0, 100));
+  await page.mouse.move(195, 600);
+  await page.mouse.wheel(0, 100);
   await expect.poll(async () => Math.round((await cover.boundingBox())!.y + (await cover.boundingBox())!.height)).toBe(Math.round(large.y + large.height) - 100); // it moves with the page
-  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.mouse.wheel(0, 300);
   await expect.poll(async () => Math.round((await cover.boundingBox())!.width)).toBe(48);
   const [small, title] = [(await cover.boundingBox())!, (await page.getByRole("heading", { level: 1 }).boundingBox())!];
   expect(small.y).toBeCloseTo(8, 0);
   expect(small.x + small.width).toBeLessThanOrEqual(title.x);
 
-  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.wheel(0, -900);
   await expect.poll(async () => Math.round((await cover.boundingBox())!.width)).toBe(Math.round(large.width));
+});
+
+test("phone: the lyrics move under the large cover; scrolling gives them the page, and back at the top the sung line is there", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone", "on a PC the cover is beside the lyrics");
+  const cover = page.getByRole("img", { name: /^Cover of/ });
+  const coverWidth = async () => Math.round((await cover.boundingBox())!.width);
+  const large = await coverWidth();
+  const sungLineIsUnderTheCover = async () => {
+    const [line, image, player] = await Promise.all([
+      page.locator("li[aria-current='true']").boundingBox(), cover.boundingBox(), page.getByRole("region", { name: "Player" }).boundingBox(),
+    ]);
+    return line!.y > image!.y + image!.height && line!.y + line!.height < player!.y;
+  };
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(2);
+  await page.evaluate(() => document.querySelector("audio")!.pause());
+  await expect.poll(sungLineIsUnderTheCover).toBe(true);
+  expect(await coverWidth()).toBe(large);
+
+  await page.mouse.move(195, 600);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(coverWidth).toBe(48);
+  await page.mouse.wheel(0, -3_000);
+  await expect.poll(coverWidth).toBe(large);
+  await expect.poll(sungLineIsUnderTheCover).toBe(true);
+  await expect(page.getByRole("button", { name: "Back to line" })).toHaveCount(0);
+
+  await page.mouse.wheel(0, 300);
+  await page.getByRole("button", { name: "Show the large cover" }).click();
+  await expect.poll(coverWidth).toBe(large);
+  await expect.poll(sungLineIsUnderTheCover).toBe(true);
+});
+
+test("who scrolls ahead isn't pulled back, and the page goes on with the song once it gets there", async ({ page }) => {
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.6);
+  await page.evaluate(() => (document.querySelector("audio")!.playbackRate = 0.5)); // time to scroll
+  await page.mouse.move(195, 500);
+  await page.mouse.wheel(0, 250);
+  const back = page.getByRole("button", { name: "Back to line" });
+  await expect(back).toBeVisible();
+  const ahead = await page.evaluate(() => window.scrollY);
+  await expect(back).toHaveCount(0, { timeout: 12_000 }); // nobody pressed it
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(ahead - 35); // the line before loses its translation above it
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(ahead + 20);
 });
 
 test("phone: Back leads to the library, and the title is there once", async ({ page }, testInfo) => {
@@ -150,9 +198,9 @@ test("the active line rests in the middle, from the first to the last, until the
   }
   await page.evaluate(() => {
     window.dispatchEvent(new WheelEvent("wheel", { deltaY: -400 }));
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 30);
   });
   await stopAt(3);
   await page.waitForTimeout(700);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(30);
 });

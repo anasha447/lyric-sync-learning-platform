@@ -52,7 +52,7 @@ export function SongPlayerBar({ onSeek, ...controls }: SongControlsProps) {
       data-covers="bottom"
       className="fixed inset-x-0 bottom-0 z-30 pb-(--space-bottom) transition-[left] duration-(--duration-standard) ease-out md:left-(--sidebar-space)"
     >
-      <SoftEdge at="bottom" />
+      <SoftEdge />
       <div className="mx-auto h-(--height-player-bar) max-w-140 px-5">
         <WaveTimeline player={player} duration={state.duration} playing={state.playing} onSeek={onSeek} size="wide-finger" />
         <Buttons {...controls} />

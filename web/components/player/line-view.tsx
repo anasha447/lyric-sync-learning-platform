@@ -1,6 +1,6 @@
 import { Play } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { Fragment, type MouseEvent, type ReactNode, type Ref } from "react";
+import { Fragment, memo, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { lineClickPlays, lineClickRevealsTranslation, wordClickLooksUp } from "@/lib/player/line-click";
 import { lyricSize } from "@/lib/player/fit-text";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import { WordButton } from "./words/word-button";
 
 /** How bright a line is, by its distance from the one that is sung. The last one holds for all further away. */
 const BRIGHTNESS = [1, 0.78, 0.64, 0.55];
+export const FARTHEST = BRIGHTNESS.length - 1;
 
 /**
  * One line of the song (GLOSSARY: Line). The active line grows from Lyric to Lyric Active, and the
@@ -19,35 +20,42 @@ const BRIGHTNESS = [1, 0.78, 0.64, 0.55];
  * Playing from the line (DESIGN.md → Components → Lyric line): a tap anywhere on a phone; on a
  * PC ▶, the translation or the empty space, since a click on a word opens its word card; for
  * keyboards and screen readers the "Play from: …" button.
+ *
+ * Whether translations show, and that all lines are bright while the song rests, is said once around all
+ * lines (globals.css → .lyrics): a hundred lines don't have to be drawn again for it.
  */
-export function LineView({
+export const LineView = memo(function LineView({
   line,
+  index = line.index,
   width,
   active,
   distance,
-  showTranslation,
+  revealed = false,
   onPlay,
   onLookUp,
+  onCloseWord,
   lookedUpId,
   card,
-  ref,
 }: {
   line: Line;
+  index?: number;
   /** How wide its text is, in em (fit-text.ts). */
   width: number;
   active: boolean;
-  /** How many lines away the song is; 0 while it rests, so everything can be read. */
+  /** How many lines away the song is, up to FARTHEST. */
   distance: number;
-  showTranslation: boolean;
+  /** Its translation shows, though translations are off. */
+  revealed?: boolean;
   /** Plays from this line; `revealTranslation` when a tap on its words should show the translation. */
-  onPlay?: (revealTranslation: boolean) => void;
+  onPlay?: (index: number, revealTranslation: boolean) => void;
   /** A click or key on a word that opens its card; press and hold is handled around all lines. */
-  onLookUp?: (word: Word, button: HTMLElement) => void;
+  onLookUp?: (index: number, word: Word, button: HTMLElement) => void;
+  /** A click on the word that is open. */
+  onCloseWord?: () => void;
   /** The word whose card is open: it's highlighted, together with the other half of a split verb. */
   lookedUpId?: string;
   /** The word card, below 1024 px: it opens under its line. */
   card?: ReactNode;
-  ref?: Ref<HTMLLIElement>;
 }) {
   const label = line.instrumental ? "Instrumental" : line.text;
 
@@ -57,17 +65,17 @@ export function LineView({
     const button = (event.target as HTMLElement).closest<HTMLElement>("[data-word]");
     const word = button && line.tokens.find((token) => token.id === button.dataset.word);
     if (word && onLookUp && wordClickLooksUp(pointerType, event.detail)) {
-      onLookUp(word, button);
+      if (word.id === lookedUpId) onCloseWord?.();
+      else onLookUp(index, word, button);
       return;
     }
     if (!onPlay) return;
     const onWords = (event.target as HTMLElement).closest("[data-words]") !== null;
-    if (lineClickPlays(pointerType, onWords)) onPlay(lineClickRevealsTranslation(pointerType, onWords));
+    if (lineClickPlays(pointerType, onWords)) onPlay(index, lineClickRevealsTranslation(pointerType, onWords));
   };
 
   return (
     <li
-      ref={ref}
       aria-current={active ? "true" : undefined}
       onClick={onClick}
       className={cn(
@@ -81,7 +89,7 @@ export function LineView({
           aria-label={`Play from: ${label}`}
           onClick={(event) => {
             event.stopPropagation();
-            onPlay(false);
+            onPlay(index, false);
           }}
           className={cn(
             "absolute top-5.5 -left-10 inline-flex size-(--size-icon) items-center justify-center rounded-pill text-ink-muted opacity-0 transition-opacity duration-(--duration-instant) group-hover:opacity-100 hover:text-ink focus-visible:opacity-100 max-lg:sr-only",
@@ -90,7 +98,7 @@ export function LineView({
           <Play size={18} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      <div className="@container w-full transition-opacity duration-(--duration-slow) ease-out" style={{ opacity: BRIGHTNESS[Math.min(distance, BRIGHTNESS.length - 1)] }}>
+      <div data-line className="@container w-full" style={{ "--brightness": BRIGHTNESS[distance] } as CSSProperties}>
       <p>
         <span
           data-size
@@ -130,11 +138,7 @@ export function LineView({
       </p>
       {line.translation && !line.instrumental && (
         <div
-          data-translation={showTranslation ? "shown" : "hidden"}
-          className={cn(
-            "grid transition-[grid-template-rows,opacity,visibility] duration-(--duration-slow) ease-out",
-            showTranslation ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr] opacity-0",
-          )}
+          data-translation={revealed ? "revealed" : ""}
         >
           <p lang="en" className={cn("min-h-0 overflow-hidden text-balance text-meaning transition-[font-size] duration-(--duration-slow) ease-out", active ? "text-translation-active" : "text-translation")}>
             {line.translation}
@@ -145,4 +149,4 @@ export function LineView({
       <AnimatePresence>{card}</AnimatePresence>
     </li>
   );
-}
+});

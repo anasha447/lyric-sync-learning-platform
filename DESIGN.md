@@ -372,11 +372,11 @@ The hero shows an example we wrote, without sound. Before the launch a real song
 
 **Song page.** Design 2B, chosen by the owner (FE-5.20). No boxes: the song, its lyrics and its light.
 - **From 1024 px:** two columns. Left, and always in sight: the cover (260 to 400 px, as high as the window allows) with the heart on it, title, artist, level, and the song player. Right: the lyrics, aligned left, with the ⓘ in the top right corner of the page. There is no bar at the bottom.
-- **Below 1024 px:** one column. It starts with a large cover (60 % of the width, at most 300 px) with title, artist and level under it. Scrolling, or the song when it starts, shrinks the cover into a 64 px row at the top: **Back** (to the library), cover (48 px), title, artist, heart and ⓘ. Scrolling back to the top makes it large again. The song player is at the bottom. Neither has a box: the lyrics blur and fade out under them.
+- **Below 1024 px:** one column. It starts with a large cover (60 % of the width, at most 300 px) with title, artist and level under it. While the song plays, the cover stays and the lyrics move in the space under it, with the sung line in the middle of that space. Scrolling shrinks the cover into a 64 px row at the top, and the lyrics get the whole page: **Back** (to the library), cover (48 px), title, artist, heart and ⓘ. Scrolling back to the top, or a press on the small cover, makes it large again, with the sung line under it. An open word uses the row too, until it closes. The song player is at the bottom. Neither has a box: the lyrics blur and fade out under them.
 - **Behind everything:** the ambient glow (see Elevation).
 - **While the song plays,** only the sung line is translated, and the lines get quieter with their distance from it. The lines have room: about nine fit on a phone. For somebody who scrolls away they are all almost at full strength.
-- **When the learner pauses,** every line is translated and equally bright, so the whole song can be read. The line they stopped at keeps its place, and the others make room around it. Play hides the other translations again. It is the same before the song starts. Opening a word isn't a pause: the translations stay as they are.
-- **The sung line rests in the middle** of the free space, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. Manual scrolling stops it until **"Back to the song"** is pressed, or the learner jumps to a line or a time. Scrolling never changes the song's time.
+- **When the learner pauses,** every line is translated and equally bright, so the whole song can be read. The line they stopped at keeps its place; the others glide apart around it over `duration-slow` while the translations fade in. With reduced motion they only fade. Play hides the other translations again. It is the same before the song starts. Opening a word isn't a pause: the translations stay as they are.
+- **The sung line rests in the middle** of the free space, from the first line to the last, by smooth auto-scroll; before the song starts, the page rests at the top. Manual scrolling stops it. It goes on when **"Back to line"** is pressed, when the learner jumps to a line or a time, or **by itself when the song meets the learner**: they have rested for 1.5 s, and the sung line is in the middle of what they see or below it. So who has scrolled ahead waits for the song, and the page never pulls them back. Scrolling never changes the song's time.
 - **Playing from a line:** jumps to the line's exact start time and plays; auto-scroll follows again. How a learner starts it: see Components → Lyric line.
 
 **Onboarding.** Full screen on `page`, no shell. One question centred (Display), options below, progress dots at the top, Back on the left, Skip on the right where allowed.
@@ -471,7 +471,7 @@ When `prefers-reduced-motion: reduce` is set:
 
 **The No-Bounce Rule.** Springs settle without overshoot. Nothing wobbles, jiggles or bounces.
 
-**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll. One exception (owner's decision, FE-5.20): the large cover of the song page shrinks into the row at the top, exactly as fast as the finger moves the page. With reduced motion it scrolls away, and the small one fades in.
+**The No-Hijack Rule.** Never take over scrolling, never parallax the page, never animate on scroll. One exception (owner's decision, FE-5.20): the large cover of the song page shrinks into the row at the top, exactly as fast as the finger moves the page. Only the learner's own scrolling does that, never the song's. If they stop half way in the middle of a song, it goes on into the row.
 
 ## Components
 
