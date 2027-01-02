@@ -14,7 +14,7 @@ type Props = {
   /** The line that is sung, or -1. */
   sung: number;
   /** Puts the sung line in the middle at once; false when it should stay where it is. */
-  centre: (anotherLine: boolean) => boolean;
+  centre: (linesMove: boolean) => boolean;
   reduceMotion: boolean;
 };
 
@@ -55,12 +55,14 @@ export class LyricsList extends Component<Props> {
   componentDidUpdate(previous: Props, _state: unknown, before: Map<HTMLElement, Look> | null) {
     const list = this.props.listRef.current;
     if (!before || !list) return;
+    const onTheirWay = this.running.some((animation) => animation.playState === "running");
     this.running.forEach((animation) => animation.cancel());
     this.running = [];
     list.dataset.still = ""; // the new brightness at once, to read it
 
     const anotherLine = previous.sung !== this.props.sung;
-    if (!this.props.centre(anotherLine)) {
+    // a pause right after a line change: the lines still go where they were going
+    if (!this.props.centre(anotherLine || onTheirWay)) {
       // what somebody looks at keeps its place: the line they stopped at, or the first on the screen
       const free = freeSpace();
       const isSeen = (line?: HTMLElement) => line !== undefined && before.get(line)!.top > free.top - 1 && before.get(line)!.top < free.bottom;

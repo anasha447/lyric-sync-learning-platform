@@ -160,6 +160,23 @@ for (const looking of [false, true]) {
   });
 }
 
+test("a pause in the middle of a line change still leaves the sung line in the middle", async ({ page }) => {
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(1.1);
+  const off = await page.evaluate(async () => {
+    const sung = () => document.querySelector("ol.lyrics > [aria-current]");
+    const before = sung();
+    while (sung() === before) await new Promise(requestAnimationFrame);
+    await new Promise((passed) => setTimeout(passed, 80));
+    document.querySelector("audio")!.pause();
+    await new Promise((passed) => setTimeout(passed, 900));
+    const [line, top, bottom] = [sung()!.getBoundingClientRect(), document.querySelector("[data-covers='top']"), document.querySelector("[data-covers='bottom']")];
+    const edge = (bar: Element | null, side: "top" | "bottom", none: number) => (bar?.getClientRects().length ? bar.getBoundingClientRect()[side] : none);
+    return line.top + line.height / 2 - (edge(top, "bottom", 0) + edge(bottom, "top", innerHeight)) / 2;
+  });
+  expect(Math.abs(off)).toBeLessThan(3);
+});
+
 test("who scrolls ahead isn't pulled back, and the page goes on with the song once it gets there", async ({ page }) => {
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect.poll(() => audioTime(page), { timeout: 10_000 }).toBeGreaterThan(0.6);

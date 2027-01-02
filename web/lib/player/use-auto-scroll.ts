@@ -72,10 +72,10 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
   }, [listRef]);
 
   /** The lines have new places (lyrics-list.tsx): puts the sung one in the middle at once, if the page follows it. */
-  const centre = useCallback((anotherLine: boolean) => {
+  const centre = useCallback((linesMove: boolean) => {
     const line = sungLine(listRef);
     const onItsWay = animation.current?.state === "running";
-    if (!line || !(anotherLine || onItsWay) || !(following || meetAgain())) return false;
+    if (!line || !(linesMove || onItsWay) || !(following || meetAgain())) return false;
     animation.current?.stop();
     window.scrollTo({ top: targetFor(line), behavior: "instant" });
     return true;
