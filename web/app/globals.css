@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./theme.css";
 
+/* A PC window that is not high, as on a small laptop: Review still fits without scrolling. */
+@custom-variant short (@media (width >= 48rem) and (height < 47rem));
+
 /* Dark only, and `page` from the very first paint (DESIGN.md → Overview). */
 :root {
   color-scheme: dark;
@@ -61,7 +64,8 @@
 
 @media (width >= 48rem) {
   :root {
-    --height-review-card: 35rem;
+    /* the whole page fits the window: this is what its title and edges leave */
+    --height-review-card: clamp(24rem, calc(100dvh - var(--player-space) - 5.5rem), 35rem);
   }
   :root[data-sidebar-open] {
     --sidebar-space: var(--width-sidebar);

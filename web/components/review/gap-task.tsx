@@ -20,8 +20,8 @@ const SLOWER = 0.7;
 type Phase = "typing" | "answer shown" | "solved" | "skipped";
 type Props = {
   card: ReviewCard;
-  /** The learner has pressed something before, so the next line may sound by itself. */
-  playAtOnce: boolean;
+  /** A wrong answer is an answer too: the word doesn't make room for an easier one. */
+  onTry: () => void;
   /** Called once, as soon as it's decided. */
   onSolved: (recall: Recall, mistake?: Mistake) => void;
   onNext: (recall: Recall) => void;
@@ -82,7 +82,7 @@ function RightAnswer({ typed, answer }: { typed: string; answer: string }) {
 }
 
 /** Hear a line and type its missing word (DESIGN.md → Pages → Review). */
-export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
+export function GapTask({ card, onTry, onSolved, onNext }: Props) {
   const { line } = card;
   const { parts, gaps } = useMemo(() => cutLine(line.text, line.words), [line]);
   const [typed, setTyped] = useState<string[]>(() => gaps.map(() => ""));
@@ -105,12 +105,10 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
   const playUnasked = (speed?: number) => {
     if (!current?.player.getState().playing) sound.play(card.id, line, speed);
   };
-  const start = useRef(playUnasked);
   useEffect(() => {
-    if (playAtOnce) start.current();
     // with a finger the field would bring up the keyboard before the line was heard
     if (window.matchMedia("(pointer: fine)").matches) inputs.current[0]?.focus({ preventScroll: true });
-  }, [playAtOnce]);
+  }, []);
   useEffect(() => {
     if (over) next.current?.focus({ preventScroll: true });
   }, [over]);
@@ -145,6 +143,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
       );
     }
     const kind = found[wrong]!;
+    onTry();
     setMistake(kind);
     if (kind === "OTHER") playUnasked(SLOWER);
     setMessage(<Hint mistake={kind} typed={typed[wrong]} gap={gaps[wrong]} meaning={meaning} />);
@@ -174,7 +173,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
   const Icon = hearing ? Pause : Play;
   const MessageIcon = phase === "solved" ? Check : CircleAlert;
   return (
-    <form onSubmit={check} className="flex flex-col items-center gap-3.5 pt-3.5 text-center md:gap-7 md:pt-16">
+    <form onSubmit={check} className="flex flex-col items-center gap-3.5 pt-3.5 text-center md:gap-8 md:pt-0 short:gap-5">
       <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center">
         <button
           type="button"
@@ -182,7 +181,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
           aria-pressed={hearing}
           aria-label="Hear the line"
           className={cn(
-            "col-start-2 inline-flex size-16 items-center justify-center rounded-pill bg-sound text-on-sound transition-[transform,box-shadow] duration-(--duration-instant) active:scale-94 md:size-20",
+            "col-start-2 inline-flex size-16 items-center justify-center rounded-pill bg-sound text-on-sound transition-[transform,box-shadow] duration-(--duration-instant) active:scale-94 md:size-20 short:size-16",
             hearing && "shadow-playing",
           )}
         >
@@ -199,7 +198,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
       </div>
 
       <div className="max-w-full">
-        <p lang="de" className="font-display text-[1.5rem] leading-[1.6] font-semibold tracking-[-0.01em] text-balance text-ink md:text-[2.5rem]">
+        <p lang="de" className="font-display text-[1.5rem] leading-[1.6] font-semibold tracking-[-0.01em] text-balance text-ink md:text-[2.5rem] short:text-[2rem]">
           {parts.map((part, i) => {
             if ("text" in part) return <span key={i}>{part.text}</span>;
             const gap = gaps[part.gap];
@@ -213,7 +212,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
             const width = gap.word ? "w-38 md:w-65" : "w-18 md:w-28";
             if (part.repeated) {
               return (
-                <span key={i} className={cn("mx-0.5 inline-block h-9 border-b-2 border-hairline-strong align-bottom md:h-15", width)}>
+                <span key={i} className={cn("mx-0.5 inline-block h-9 border-b-2 border-hairline-strong align-bottom md:h-15 short:h-12", width)}>
                   <span lang="en" className="sr-only">
                     the same word
                   </span>
@@ -237,7 +236,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
                 enterKeyHint="done"
                 maxLength={60}
                 className={cn(
-                  "mx-0.5 h-9 rounded-none border-b-2 bg-transparent px-1 text-center text-ink caret-violet-light outline-none! md:h-15",
+                  "mx-0.5 h-9 rounded-none border-b-2 bg-transparent px-1 text-center text-ink caret-violet-light outline-none! md:h-15 short:h-12",
                   width,
                   wrongNow ? "border-error" : "border-ink-muted focus:border-violet-light", // the line is the focus mark
                 )}
@@ -263,7 +262,9 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
         )}
       </p>
 
-      <div role="group" aria-label="German letters" className={cn("flex gap-2", over && "invisible")}>
+      {/* one row on a PC, so that everything fits the window */}
+      <div className="flex flex-col items-center gap-3.5 md:flex-row md:gap-8">
+      <div role="group" aria-label="German letters" className={cn("flex gap-2", over && "invisible md:hidden")}>
         {LETTERS.map((letter) => (
           <button
             key={letter}
@@ -293,6 +294,7 @@ export function GapTask({ card, playAtOnce, onSolved, onNext }: Props) {
             </button>
           </>
         )}
+      </div>
       </div>
 
       <p className="flex max-w-full items-center gap-2.5 text-reading text-ink-muted">

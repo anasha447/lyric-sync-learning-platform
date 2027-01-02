@@ -28,7 +28,7 @@ test("the word is typed, also without German letters, and only then comes the tr
 
   await next(page).click();
   await expect(page.getByText("2 of 2")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Hear the line", exact: true })).toHaveAttribute("aria-pressed", "true"); // the next line sounds by itself
+  await expect(page.getByRole("button", { name: "Hear the line", exact: true })).toHaveAttribute("aria-pressed", "false"); // a new gap waits until the learner wants to hear it
 });
 
 test("a hint that fits the mistake, then the answer to type, and that comes back tomorrow", async ({ page }) => {
@@ -61,6 +61,7 @@ test("each mistake has its own hint, and right after a hint is less than right a
   const state = await mockReviews(page, { cards: [city, stay] });
   await page.goto("/review/gaps");
   const answer = async (text: string, hint: string) => {
+    await page.evaluate(() => localStorage.removeItem("lyricsync.review-opened")); // as if it were the first time
     await page.reload();
     await field(page).fill(text);
     await check(page).click();

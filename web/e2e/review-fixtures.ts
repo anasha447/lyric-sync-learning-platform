@@ -23,10 +23,10 @@ export const city = card("c1", "Stadt", "und die Stadt wird leise", { article: "
 export const stay = card("c2", "bleiben", "wir bleiben hier", { partOfSpeech: "VERB", meanings: ["to stay"], present: "er bleibt", past: "er blieb", perfect: "er ist geblieben" });
 export const fine = card("c3", "schön", "das ist schön", { partOfSpeech: "ADJECTIVE", meanings: ["beautiful"] });
 
-type Options = { cards?: Card[]; more?: Card[]; begun?: boolean; guest?: boolean; counts?: { cards: number; gaps: number }; audioSeconds?: number };
+type Options = { cards?: Card[]; more?: Card[]; again?: Card[]; begun?: boolean; guest?: boolean; counts?: { cards: number; gaps: number }; audioSeconds?: number };
 
 /** A learner with these words due, or a guest. `calls` holds what the page told the server. */
-export async function mockReviews(page: Page, { cards = [], more = [], begun = true, guest = false, counts, audioSeconds }: Options = {}) {
+export async function mockReviews(page: Page, { cards = [], more = [], again, begun = true, guest = false, counts, audioSeconds }: Options = {}) {
   const state = { calls: [] as string[], refuse: false };
   await mockApi(page, audioSeconds);
   const song = { id: "s1", slug: "words-song", title: "Am Brunnen", artist: "", level: "A2", durationMs: 6_000, coverUrl: null };
@@ -53,6 +53,7 @@ export async function mockReviews(page: Page, { cards = [], more = [], begun = t
     if (path === "due") return route.fulfill({ json: { due: cards.length, more: true, begun, cards } });
     state.calls.push(`${request.method()} ${path}${search} ${(request.postData() ?? "").replace("{}", "")}`.trim());
     if (state.refuse) return route.fulfill({ status: 500, json: {} });
+    if (path === "again") return route.fulfill({ json: { due: cards.length, more: true, begun, cards: again ?? cards } });
     if (path === "more") return route.fulfill({ json: { due: more.length, more: true, begun: true, cards: more } });
     return route.fulfill({ status: 204 });
   });

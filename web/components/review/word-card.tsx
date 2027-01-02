@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion, type PanInfo, useDragControls, useReducedMotion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import { WithArticle } from "@/components/player/words/word-card";
 import { SongCover } from "@/components/songs/song-cover";
@@ -17,15 +17,20 @@ import { articleOf } from "@/lib/words/word-list";
 import { GENDERS, keyForms, wordTypeLabel } from "@/lib/words/words";
 import { CardMenu, useLanguageFirst } from "./card-menu";
 
+/** How far a finger moves the card for the next one, in px; a quick one needs less (px/s). */
+const SWIPE_FAR = 72;
+const SWIPE_FAST = 400;
 const TURNED_KEY = "lyricsync.card-turned";
 const noChanges = () => () => {};
-const answerButton = "h-14 flex-1 rounded-pill font-display text-title text-ink transition-[filter,background-color] duration-(--duration-instant) active:brightness-90";
+const answerButton = "h-14 short:h-12 flex-1 rounded-pill font-display text-title text-ink transition-[filter,background-color] duration-(--duration-instant) active:brightness-90";
 const arrow = "inline-flex size-12 items-center justify-center rounded-pill text-ink hover:bg-card/50 disabled:text-ink-muted disabled:opacity-40 disabled:hover:bg-transparent";
 
 type Props = {
   card: ReviewCard;
   /** The first card of a round is simply there; the next ones come in. */
   first: boolean;
+  /** Which way the learner went to this card; it comes in from there. */
+  from?: 1 | -1;
   onBack?: () => void;
   onNext?: () => void;
   onAnswer: (known: boolean) => void;
@@ -33,7 +38,7 @@ type Props = {
 };
 
 /** A card that turns (DESIGN.md → Pages → Review). The word is at the same place on both sides. */
-export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Props) {
+export function WordCard({ card, first, from, onBack, onNext, onAnswer, onRemove }: Props) {
   const reduceMotion = useReducedMotion() ?? false;
   const sound = useLineSound();
   const language = useLanguageFirst();
@@ -41,6 +46,9 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
   const [knewHow] = useState(() => readStored(TURNED_KEY) === true);
   const knowsHow = useSyncExternalStore(noChanges, () => knewHow, () => true);
   const ref = useRef<HTMLElement>(null);
+  const drag = useDragControls();
+  /** A swipe ends with a click, which must not turn the card or press a button. */
+  const swiped = useRef(false);
   const hearing = sound.playingId === card.id;
   const { line } = card;
   const english = language.first === "english";
@@ -79,6 +87,11 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
     if (!(event.target as HTMLElement).closest("a, button, [role='menu']")) turn();
   };
 
+  const onSwipe = (_: unknown, { offset, velocity }: PanInfo) => {
+    const far = Math.abs(offset.x) > SWIPE_FAR || (Math.abs(offset.x) > SWIPE_FAR / 3 && Math.abs(velocity.x) > SWIPE_FAST);
+    if (far) (offset.x < 0 ? onNext : onBack)?.();
+  };
+
   const word = (
     <h2 lang="de" className={cn("max-w-full font-display leading-[1.2] font-bold tracking-[-0.02em] break-words hyphens-auto text-ink", sizeOf(card.lemma))}>
       {articleOf(card) && <span className={genderColour(card)}>{articleOf(card)} </span>}
@@ -97,9 +110,26 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
         tabIndex={-1}
         aria-label={turned ? "Card, the back" : "Card, the front"}
         onClick={onClick}
-        initial={first ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
-        className="relative cursor-pointer outline-none perspective-[1600px] max-md:col-span-2"
+        onClickCapture={(event) => {
+          if (swiped.current) event.stopPropagation();
+        }}
+        onPointerDown={(event) => {
+          swiped.current = false;
+          if (event.pointerType === "touch") drag.start(event);
+        }}
+        drag="x"
+        dragListener={false}
+        dragControls={drag}
+        dragDirectionLock
+        dragSnapToOrigin
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={{ left: onNext ? 0.7 : 0.15, right: onBack ? 0.7 : 0.15 }}
+        dragTransition={{ bounceStiffness: 500, bounceDamping: 50 }}
+        onDragStart={() => void (swiped.current = true)}
+        onDragEnd={onSwipe}
+        initial={first ? false : { opacity: 0, ...(from && !reduceMotion ? { x: from * 48 } : { y: 8 }) }}
+        animate={{ opacity: 1, x: 0, y: 0, transition: { duration: duration.standard, ease: ease.out } }}
+        className="relative cursor-pointer touch-pan-y rounded-xl outline-none perspective-[1600px] max-md:col-span-2"
       >
         <motion.div
           initial={false}
@@ -109,7 +139,7 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
         >
           <Side shown={!turned} fades={reduceMotion}>
             {english ? <h2 className="max-w-full font-display text-display break-words text-ink">{shortMeaning(card.meanings)}</h2> : word}
-            <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
+            <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6 short:gap-5 short:py-4">
               {english ? (
                 line.translation && <p className="text-[1.1875rem] leading-snug text-balance text-meaning">{line.translation}</p>
               ) : (
@@ -146,7 +176,7 @@ export function WordCard({ card, first, onBack, onNext, onAnswer, onRemove }: Pr
               <p className="mt-1.5 max-w-full font-display text-[1.5rem] leading-[1.33] font-semibold break-words text-ink">{shortMeaning(card.meanings)}</p>
             )}
             <p className="mt-0.5 text-label text-ink-muted">{kindOf(card)}</p>
-            <div className="flex flex-1 flex-col items-center gap-7 py-7">
+            <div className="flex flex-1 flex-col items-center justify-center gap-7 py-7 short:gap-3.5 short:py-2">
               <Forms card={card} />
               <div className="flex items-center gap-3.5 text-left">
                 <HearButton hearing={hearing} text={line.text} onClick={hear} />
@@ -183,7 +213,7 @@ function Side({ shown, fades, back = false, children }: { shown: boolean; fades:
     <div
       inert={!shown}
       className={cn(
-        "flex min-w-0 flex-col items-center rounded-xl bg-card px-5.5 pt-18 pb-5.5 text-center shadow-overlay [grid-area:1/1] md:px-7 md:pt-20 md:pb-7",
+        "flex min-w-0 flex-col items-center rounded-xl bg-card px-5.5 pt-18 pb-5.5 text-center shadow-overlay [grid-area:1/1] md:px-7 md:pt-18 md:pb-7 short:pt-10 short:pb-4",
         fades ? "transition-opacity" : "backface-hidden",
         fades && !shown && "opacity-0",
         back && !fades && "rotate-y-180",
@@ -217,9 +247,9 @@ function Forms({ card }: { card: ReviewCard }) {
   const forms = keyForms(card);
   if (forms.length === 0) return null;
   return (
-    <dl className="grid grid-cols-[auto_auto] gap-x-5 gap-y-0.5 text-left">
+    <dl className="grid grid-cols-[auto_auto] gap-x-5 gap-y-0.5 text-left short:flex short:gap-x-7 short:text-center">
       {forms.map(({ name, text }) => (
-        <div key={name} className="contents">
+        <div key={name} className="contents short:block">
           <dt className="self-center text-body text-ink-muted">{name}</dt>
           <dd lang="de" className="text-reading text-ink">
             <WithArticle text={text} />
@@ -235,6 +265,6 @@ const kindOf = ({ partOfSpeech, gender }: ReviewCard) => [wordTypeLabel(partOfSp
 
 /** German has long words; most are short and may be large. */
 function sizeOf(lemma: string): string {
-  if (lemma.length > 16) return "text-[1.625rem] md:text-[2.25rem]";
-  return lemma.length > 10 ? "text-[2rem] md:text-[2.75rem]" : "text-[2.75rem] md:text-[3.25rem]";
+  if (lemma.length > 16) return "text-[1.625rem] md:text-[2.25rem] short:text-[1.75rem]";
+  return lemma.length > 10 ? "text-[2rem] md:text-[2.75rem] short:text-[2.25rem]" : "text-[2.75rem] md:text-[3.25rem] short:text-[2.5rem]";
 }

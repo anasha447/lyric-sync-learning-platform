@@ -2,9 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check, GalleryVerticalEnd } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useToast } from "@/components/toast";
 import { ApiError, sendJson } from "@/lib/api";
+import { rememberOpened } from "@/lib/review/opened";
 import { REVIEW_COUNT, type Exercise, type ReviewCard } from "@/lib/review/reviews";
 import type { Mistake } from "@/lib/review/gaps";
 import { answer, moved, placeIn, startSession, without, type Answer, type Recall } from "@/lib/review/session";
@@ -28,9 +29,14 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
   const toast = useToast();
   const [session, setSession] = useState(() => startSession(cards));
   const [first, setFirst] = useState(true);
+  const [from, setFrom] = useState<1 | -1>();
   const { gone, remove } = useRemoveLater(`review-${exercise}`);
   /** Undo waits for its answer to arrive. */
   const sent = useRef(new Map<string, Promise<unknown>>());
+
+  const [{ id: begin }] = cards;
+  useEffect(() => rememberOpened(exercise, { first: begin, untouched: true }), [exercise, begin]);
+  const touched = () => rememberOpened(exercise, { first: begin, untouched: false });
 
   const shown = without(session, gone);
   const card = shown.queue[shown.index];
@@ -40,6 +46,7 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
   const count = () => void client.invalidateQueries({ queryKey: REVIEW_COUNT });
 
   const tell = (recall: Recall, mistake?: Mistake) => {
+    touched();
     if (guest) return guest.onAnswer(card.id);
     const answered = sendJson("POST", `${path}/answer?exercise=${exercise}`, { recall, mistake }, { keepalive: true });
     sent.current.set(card.id, answered);
@@ -50,6 +57,7 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
   };
   const goOn = (recall: Recall) => {
     setFirst(false);
+    setFrom(undefined);
     setSession((now) => answer(now, card.id, recall));
   };
   const undo = () => {
@@ -61,6 +69,7 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
   };
   const move = (step: 1 | -1) => {
     setFirst(false);
+    setFrom(step);
     setSession(moved(shown, step));
   };
 
@@ -73,6 +82,7 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
           key={card.id}
           card={card}
           first={first}
+          from={from}
           onBack={shown.index > 0 ? () => move(-1) : undefined}
           onNext={shown.index < shown.queue.length - 1 ? () => move(1) : undefined}
           onAnswer={(known) => {
@@ -83,7 +93,8 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
           onRemove={
             guest
               ? undefined
-              : () =>
+              : () => {
+                  touched();
                   remove({
                     id: card.id,
                     path: `${path}?exercise=${exercise}`,
@@ -93,11 +104,12 @@ export function ReviewRound({ exercise, cards, finished, guest }: Props) {
                       setSession((now) => without(now, [card.id])); // for good: it is no longer in `gone`
                       count();
                     },
-                  })
+                  });
+                }
           }
         />
       ) : (
-        <GapTask key={card.id} card={card} playAtOnce={!first} onSolved={tell} onNext={goOn} />
+        <GapTask key={card.id} card={card} onTry={touched} onSolved={tell} onNext={goOn} />
       )}
     </ReviewPage>
   );

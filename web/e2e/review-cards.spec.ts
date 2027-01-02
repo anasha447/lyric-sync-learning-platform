@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { goTo } from "./fixtures";
-import { city, fine, isPhone, mockReviews, stay } from "./review-fixtures";
+import { goTo, playerBar } from "./fixtures";
+import { card, city, fine, isPhone, mockReviews, stay } from "./review-fixtures";
 
 // DESIGN.md → Pages → Review: Word cards (FE-5.7)
 
@@ -89,13 +89,13 @@ test("the menu: English first is remembered, and a word can go", async ({ page }
   await expect(front(page).getByText("English for Stadt")).toBeVisible();
   await expect(front(page).getByRole("button", { name: /Hear the line/ })).toHaveCount(0); // it would say the word
   await page.reload();
-  await expect(front(page).getByRole("heading", { name: "city, town" })).toBeVisible();
+  await expect(front(page).getByRole("heading", { name: "to stay" })).toBeVisible(); // in another order
 
   await more.click();
   await page.getByRole("menuitem", { name: "Remove this word" }).click();
-  await expect(front(page).getByRole("heading", { name: "to stay" })).toBeVisible();
+  await expect(front(page).getByRole("heading", { name: "city, town" })).toBeVisible();
   await expect(page.getByText("1 of 1")).toBeVisible();
-  await expect.poll(() => state.calls, { timeout: 9_000 }).toContain("DELETE c1?exercise=cards");
+  await expect.poll(() => state.calls, { timeout: 9_000 }).toContain("DELETE c2?exercise=cards");
   await page.waitForTimeout(300);
   await expect(page.getByText("1 of 1")).toBeVisible(); // it doesn't come back into the round
 });
@@ -151,7 +151,7 @@ test("a guest has two cards a day, and then the sign-up", async ({ page }) => {
   await expect(page.getByText("1 of 2 free today")).toBeVisible();
   const first = await front(page).getByRole("heading").textContent();
   await page.reload();
-  await expect(front(page).getByRole("heading")).toHaveText(first!); // the same words all day
+  await expect(front(page).getByRole("heading")).not.toHaveText(first!); // nothing was answered: another order, and one other word
 
   await turn(page);
   await easy(page).click();
@@ -218,4 +218,83 @@ test("the browser tells its timezone once", async ({ browser }) => {
   await page.goto("/review/cards");
   await expect.poll(() => state.calls).toContain('PATCH {"timezone":"Europe/Berlin"}');
   await context.close();
+});
+
+test("opened again without an answer: another first word, and the server exchanges one", async ({ page }) => {
+  const state = await mockReviews(page, { cards: [city, stay], again: [city, fine], counts: { cards: 0, gaps: 0 } });
+  await page.goto("/review/cards");
+  await expect(front(page).getByRole("heading", { name: "Stadt" })).toBeVisible();
+  await goTo(page, "Library");
+  await expect(page).toHaveURL(/library/);
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0); // the phone's menu has closed
+  await goTo(page, "Word cards");
+  await expect(front(page).getByRole("heading", { name: "schön" })).toBeVisible();
+  expect(state.calls.filter((call) => call.includes("again"))).toEqual(["POST again?exercise=cards"]);
+
+  await turn(page);
+  await easy(page).click();
+  await expect(front(page).getByRole("heading", { name: "Stadt" })).toBeVisible();
+  await goTo(page, "Library");
+  await expect(page).toHaveURL(/library/);
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0); // the phone's menu has closed
+  await goTo(page, "Word cards");
+  await expect(page.getByText("1 of 2")).toBeVisible();
+  expect(state.calls.filter((call) => call.includes("again"))).toHaveLength(1); // something was answered: the words stay
+});
+
+test("a finger swipes to the next word and back, without turning the card", async ({ page }) => {
+  test.skip(!isPhone(), "with a finger only");
+  await mockReviews(page, { cards: [city, stay] });
+  await page.goto("/review/cards");
+  await expect(front(page).getByRole("heading", { name: "Stadt" })).toBeVisible();
+  const client = await page.context().newCDPSession(page);
+  const swipe = async (from: number, to: number) => {
+    const at = (x: number) => [{ x, y: 420 }];
+    await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(from) });
+    for (let i = 1; i <= 8; i++) {
+      await client.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(from + ((to - from) * i) / 8) });
+      await page.waitForTimeout(16);
+    }
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await swipe(300, 90);
+  await expect(front(page).getByRole("heading", { name: "bleiben" })).toBeVisible();
+  await settled(page);
+  await swipe(300, 90); // there is no next one: it comes back to its place
+  await settled(page);
+  await expect(front(page).getByRole("heading", { name: "bleiben" })).toBeVisible();
+  await swipe(90, 300);
+  await expect(front(page).getByRole("heading", { name: "Stadt" })).toBeVisible();
+  await expect(region(page, "back")).toHaveCount(0);
+});
+
+test("on a PC both exercises fit the window, also with the player and on a small laptop", async ({ page }) => {
+  test.skip(isPhone(), "a phone may scroll");
+  const long = card("c2", "bleiben", "und wir bleiben hier, bis der Morgen über den Dächern dieser Stadt beginnt", {
+    partOfSpeech: "VERB", meanings: ["to understand, to comprehend", "to consider"], present: "er bleibt", past: "er blieb", perfect: "er ist geblieben",
+  });
+  await mockReviews(page, { cards: [long], again: [long], audioSeconds: 60 });
+  const tooHigh = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  const fits = async () => {
+    for (const [width, height] of [[1440, 900], [1366, 650], [1280, 600]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(tooHigh, { message: `${page.url()} at ${width} x ${height}` }).toBeLessThanOrEqual(0);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  await page.goto("/songs/test-song");
+  await playerBar(page).getByRole("button", { name: "Play", exact: true }).click();
+  await goTo(page, "Word cards");
+  await expect(front(page)).toBeVisible();
+  await fits();
+  await goTo(page, "Fill the gap");
+  const field = page.getByRole("textbox", { name: /The missing word/ });
+  await field.fill("Sonne");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText(/That's another word/)).toBeVisible();
+  await fits();
+  await field.fill("bleiben");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText("English for bleiben")).toBeVisible();
+  await fits();
 });

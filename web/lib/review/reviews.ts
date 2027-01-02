@@ -4,11 +4,12 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GalleryVerticalEnd } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/toast";
-import { getJson } from "@/lib/api";
+import { getJson, sendJson } from "@/lib/api";
 import { LEARNER, useAccount } from "@/lib/auth/use-session";
 import type { Level } from "@/lib/songs";
 import type { HeardIn, SavedWord } from "@/lib/words/word-list";
 import type { Place } from "./gaps";
+import { inNewOrder, lastOpened } from "./opened";
 
 export type Exercise = "cards" | "gaps";
 
@@ -18,11 +19,20 @@ export type ReviewCard = Omit<SavedWord, "sightings" | "heardIn"> & { line: Omit
 /** `due` counts all words that wait today; `begun` is false for somebody who never had one. */
 export type DueReviews = { due: number; more: boolean; begun: boolean; cards: ReviewCard[] };
 
-/** A round keeps its words: they are asked for again only for the next one. */
+/**
+ * A round keeps its words: they are asked for again only for the next one. Somebody who left without
+ * doing anything gets another order, and the server exchanges one or two new words.
+ */
 export const dueQuery = (exercise: Exercise) =>
   queryOptions({
     queryKey: [...LEARNER, "reviews", exercise] as const,
-    queryFn: ({ signal }) => getJson<DueReviews>(`/api/reviews/due?exercise=${exercise}`, { signal }),
+    queryFn: async ({ signal }) => {
+      const opened = lastOpened(exercise);
+      const due = opened?.untouched
+        ? await sendJson<DueReviews>("POST", `/api/reviews/again?exercise=${exercise}`)
+        : await getJson<DueReviews>(`/api/reviews/due?exercise=${exercise}`, { signal });
+      return { ...due, cards: inNewOrder(due.cards, opened) };
+    },
     staleTime: Infinity,
     gcTime: 0,
   });

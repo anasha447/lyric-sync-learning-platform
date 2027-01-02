@@ -27,9 +27,9 @@ export function EmptyState({ icon, color, line, isHeading, note, action, childre
     // the page's own top is 11 rem on a PC and 6 rem on a phone: the rest is the room to be in the middle of
     <div className="flex min-h-[calc(100dvh-var(--player-space)-var(--space-bottom)-9rem)] flex-col items-center justify-center pb-[6vh] text-center md:min-h-[calc(100dvh-var(--player-space)-12rem)]">
       <Sign icon={icon} color={color} />
-      <Line className="mt-8 max-w-96 font-display text-headline text-balance text-ink md:text-[1.625rem]">{line}</Line>
+      <Line className="mt-8 short:mt-4 max-w-96 font-display text-headline text-balance text-ink md:text-[1.625rem]">{line}</Line>
       {note && <p className="mt-2.5 max-w-88 text-reading text-balance text-ink-muted">{note}</p>}
-      <div className="mt-8">
+      <div className="mt-8 short:mt-5">
         {"href" in action ? (
           <Link href={action.href} className={mainButton}>
             {action.label}
@@ -40,7 +40,7 @@ export function EmptyState({ icon, color, line, isHeading, note, action, childre
           </button>
         )}
       </div>
-      {children && <div className="mt-6">{children}</div>}
+      {children && <div className="mt-6 short:mt-4">{children}</div>}
     </div>
   );
 }
@@ -48,11 +48,11 @@ export function EmptyState({ icon, color, line, isHeading, note, action, childre
 /** The sign in a soft light, with rings around it like a sound that fades. */
 function Sign({ icon: Icon, color }: Pick<Props, "icon" | "color">) {
   return (
-    <div aria-hidden className={cn("relative flex size-44 items-center justify-center", color)}>
+    <div aria-hidden className={cn("relative flex size-44 short:size-28 items-center justify-center", color)}>
       <span className="absolute inset-0 rounded-pill bg-[radial-gradient(closest-side,currentColor,transparent)] opacity-22" />
       <span className="absolute inset-1 rounded-pill border border-current opacity-10" />
-      <span className="absolute inset-7 rounded-pill border border-current opacity-20" />
-      <span className="relative flex size-20 items-center justify-center rounded-pill bg-card">
+      <span className="absolute inset-7 short:inset-4 rounded-pill border border-current opacity-20" />
+      <span className="relative flex size-20 items-center justify-center rounded-pill bg-card short:size-14">
         <Icon size={32} strokeWidth={1.5} />
       </span>
     </div>

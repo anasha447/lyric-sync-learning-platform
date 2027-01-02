@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PublicSong, Word } from "@/lib/songs";
-import { cardOf, changeGuestDay, guestDay, heardSongs, pickWords, rememberHeard } from "./guest-words";
+import { cardOf, changeGuestDay, exchangeOne, guestDay, heardSongs, pickWords, rememberHeard } from "./guest-words";
 
 const word = (id: string, text: string, start: number, more: Partial<Word> = {}): Word => ({
   id, index: 0, text, start, end: start + text.length, lemma: text, pos: "NOUN", gender: null, separableLemma: null, partnerTokenId: null,
@@ -32,6 +32,15 @@ describe("a guest's words", () => {
     expect(pickWords([rain, night], 2, ["Regen", "still"]).map(({ word }) => word)).toEqual(["Nacht"]); // not those of the other exercise
     expect(pickWords([rain], 2)).toHaveLength(1);
     expect(pickWords([], 2)).toEqual([]);
+  });
+
+  it("make room for one other word of the song, but not when it was answered", () => {
+    const picks = [{ slug: "night", tokenId: "still", word: "still" }, { slug: "rain", tokenId: "regen", word: "Regen" }];
+    const words = (answered: string[], without: string[] = []) => exchangeOne([night, rain], { picks, answered }, without, () => 0).map(({ word }) => word);
+    expect(words([])).toEqual(["Nacht", "Regen"]);
+    expect(words(["still"])).toEqual(["still", "Regen"]); // the rain song has no other word
+    expect(words([], ["Nacht"])).toEqual(["still", "Regen"]); // it is in the other exercise
+    expect(words(["still", "regen"])).toEqual(["still", "Regen"]);
   });
 
   it("make the same card as the backend, with the article before the adjective", () => {

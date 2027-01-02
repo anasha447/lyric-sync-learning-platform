@@ -67,6 +67,15 @@ export function pickWords(songs: readonly PublicSong[], count: number, without: 
   return picks;
 }
 
+/** One word that wasn't answered makes room for another one of its song. Without another one they stay. */
+export function exchangeOne(songs: readonly PublicSong[], { picks, answered }: GuestDay, without: readonly string[], random: () => number = Math.random): Pick[] {
+  const waiting = picks.filter(({ tokenId }) => !answered.includes(tokenId));
+  const old = waiting[Math.floor(random() * waiting.length)];
+  const known = [...without, ...picks.flatMap(({ word }) => word ?? [])];
+  const [other] = old ? pickWords(songs.filter(({ slug }) => slug === old.slug), 1, known, random) : [];
+  return other ? picks.map((pick) => (pick === old ? other : pick)) : picks;
+}
+
 /** The same card the backend makes for a learner. Null if the song doesn't have this word any more. */
 export function cardOf(song: PublicSong, tokenId: string): ReviewCard | null {
   const line = song.lines.find(({ tokens }) => tokens.some(({ id }) => id === tokenId));

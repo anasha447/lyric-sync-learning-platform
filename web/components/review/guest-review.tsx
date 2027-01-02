@@ -7,7 +7,8 @@ import { useAuthDialog } from "@/components/auth/auth-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { SongsNotLoaded } from "@/components/songs/song-grid";
 import { getJson, isNotFound } from "@/lib/api";
-import { cardOf, changeGuestDay, FREE_A_DAY, guestDay, heardSongs, pickWords } from "@/lib/review/guest-words";
+import { cardOf, changeGuestDay, exchangeOne, FREE_A_DAY, guestDay, heardSongs, pickWords } from "@/lib/review/guest-words";
+import { inNewOrder, lastOpened } from "@/lib/review/opened";
 import type { Exercise, ReviewCard } from "@/lib/review/reviews";
 import { songQuery, type PublicSong, type SongPage } from "@/lib/songs";
 import { NothingYet, quietAction } from "./finished";
@@ -27,7 +28,7 @@ async function loadSongs(client: QueryClient, slugs: readonly string[]): Promise
   return songs.filter((song) => song !== null);
 }
 
-/** Today's words: the same after a reload, from the songs the guest played or else from the most listened one. */
+/** Today's words, one of them another one if the guest left without doing anything: from the songs the guest played or else from the most listened one. */
 async function loadCards(client: QueryClient, exercise: Exercise): Promise<ReviewCard[]> {
   const { picks, answered } = guestDay(exercise);
   const cardsOf = (songs: PublicSong[], from: typeof picks) =>
@@ -38,11 +39,17 @@ async function loadCards(client: QueryClient, exercise: Exercise): Promise<Revie
         return (song && cardOf(song, tokenId)) ?? [];
       });
 
-  const known = cardsOf(await loadSongs(client, picks.map(({ slug }) => slug)), picks);
-  if (known.length > 0) return known;
+  const others = guestDay(exercise === "cards" ? "gaps" : "cards").picks.flatMap(({ word }) => word ?? []);
+  const opened = lastOpened(exercise);
+  const pickedFrom = await loadSongs(client, picks.map(({ slug }) => slug));
+  const today = opened?.untouched ? exchangeOne(pickedFrom, { picks, answered }, others) : picks;
+  const known = cardsOf(pickedFrom, today);
+  if (known.length > 0) {
+    changeGuestDay(exercise, (day) => ({ ...day, picks: today }));
+    return inNewOrder(known, opened);
+  }
 
   const count = FREE_A_DAY - answered.length;
-  const others = guestDay(exercise === "cards" ? "gaps" : "cards").picks.flatMap(({ word }) => word ?? []);
   let songs = await loadSongs(client, heardSongs());
   let fresh = pickWords(songs, count, others);
   if (fresh.length === 0) {
