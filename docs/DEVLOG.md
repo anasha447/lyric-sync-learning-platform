@@ -7,7 +7,9 @@
 - Fill the gap: hear the line, type the word. It forgives missing umlauts and capitals, gives one hint that fits the mistake, and shows the translation only when the gap is solved
 - A gap solved after a hint is not "known": the word comes back after the same break. The kind of mistake is stored, not the text
 - No word is in both exercises on one day, and each has its own mixed order
-- A song plays on during the review until the learner asks for a line
+- Opened again without an answer, a round has another order and one or two other words. Saved and answered words stay
+- On a PC both pages fit the window without scrolling. On a phone a swipe moves to the next card
+- A song plays on during the review until the learner asks for a line. A new gap doesn't play by itself
 - Random words for somebody who hasn't played a song, or has no words left, from songs of their level
 - Guests get two cards and two gaps a day. Their browser picks and counts them
 - After a song: "5 words are ready to review." The browser tells its timezone, so a day ends at the learner's own midnight

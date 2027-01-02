@@ -111,7 +111,7 @@ Menu: Review → Word cards 5, Fill the gap 3
 - A word is one card, however many songs it comes from. Its lines take turns.
 - A removed word comes back only by saving it again. Words of an unpublished song wait until it is published again.
 
-**A session** has up to ten cards, five of them new at most. Words missed last time are always in it, then come the others that wait, then new ones. The order is mixed, another one each day and in each exercise. A card names only its song ("From Sowieso").
+**A session** has up to ten cards, five of them new at most. Words missed last time are always in it, then come the others that wait, then new ones. The order is mixed, another one each time the exercise is opened. Somebody who leaves without an answer also finds other words next time: one in a round of up to three, two in a longer one. Only new words that we picked and that were never answered are exchanged, for others of the same song; saved words stay. A card names only its song ("From Sowieso").
 
 **When.** "Hard": tomorrow, and the word starts again; never twice on one day. A gap solved **after a hint**: after the same break as last time, so the word doesn't move on. "Easy": the word rests for 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. After its rest
 
@@ -292,6 +292,7 @@ POST /api/admin/songs (multipart)
 | `GET /api/reviews/due?exercise=cards&limit=10` | backend | Picks today's new words first. `due` (how many wait today), `more` (whether the played songs have more words), `begun` (`false` until the learner has had a first word) and `cards`, five new ones at most: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it, with the article that belongs to a noun. `exercise` is `cards` (the default) or `gaps`, here and below |
 | `POST`, `DELETE /api/reviews/{id}/answer?exercise=cards` | backend | `{ recall, mistake }`: `recall` is `KNOWN`, `HELPED` or `MISSED`; `mistake` is `SPELLING`, `ARTICLE`, `FORM`, `MEANING`, `OTHER` or nothing. Answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `POST /api/reviews/more?exercise=cards` | backend | Five more new words, from the played songs or else random ones; answers like `due` |
+| `POST /api/reviews/again?exercise=cards` | backend | Like `due`, for an exercise that was left without an answer: one or two words that were never answered are other ones of the same song |
 | `GET /api/reviews/count` | backend | `{ cards, gaps }`: how many words wait today, for the menu. Picks nothing |
 | `GET /api/reviews/songs` | backend | `again`: the song in which most rested words wait, with `words`, or `null`; `next`: a song to listen to, with `finished`, or `null` |
 | `DELETE /api/reviews/{id}?exercise=cards` | backend | The word stops coming back in this exercise; a saved word stays in the vocabulary |
