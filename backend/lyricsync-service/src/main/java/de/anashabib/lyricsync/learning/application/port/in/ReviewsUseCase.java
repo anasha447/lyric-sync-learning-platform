@@ -26,6 +26,9 @@ public interface ReviewsUseCase {
     /** Five more new words, also if today's were already picked: from the played songs, then random ones from the library. */
     DueReviews more(UUID accountId, Exercise exercise, int limit);
 
+    /** Like due, but one or two words that were never answered make room for others of their song. Saved words stay. */
+    DueReviews again(UUID accountId, Exercise exercise, int limit);
+
     SongsToHear songs(UUID accountId);
 
     /** A word that isn't due any more keeps its day, so a double click counts once. Empty if there is no such word. */

@@ -657,6 +657,64 @@ class ReviewsApiTest {
         assertThat(gapIds(anna)).as("another order in the other exercise").hasSameElementsAs(order).isNotEqualTo(order);
     }
 
+    @Test
+    void openedAgainWithoutAnAnswerOneWordIsAnotherOne() throws Exception {
+        play(anna, song);
+        List<String> before = ids(anna);
+        List<String> gapsBefore = gapIds(anna);
+
+        again(anna, "cards").andExpect(jsonPath("$.due").value(3));
+
+        assertThat(ids(anna)).hasSize(3);
+        assertThat(ids(anna).stream().filter(before::contains)).as("one of three is new").hasSize(2);
+        assertThat(gapIds(anna)).as("the other exercise keeps its words").containsExactlyElementsOf(gapsBefore);
+        daysPass(anna, 1);
+        assertThat(waiting(anna)).as("an exchanged word isn't one more of today's five").isEqualTo(5);
+    }
+
+    @Test
+    void inALongRoundTwoWordsAreOtherOnes() throws Exception {
+        UUID many = songWith("m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9");
+        play(anna, many);
+        more(anna);
+        List<String> before = ids(anna);
+        assertThat(before).hasSizeGreaterThanOrEqualTo(4);
+
+        again(anna, "cards");
+
+        assertThat(ids(anna).stream().filter(before::contains)).hasSize(before.size() - 2);
+    }
+
+    @Test
+    void savedAndAnsweredWordsAreNeverExchanged() throws Exception {
+        save(anna, lost);
+        play(anna, song);
+        gaps(anna);
+        for (String card : ids(anna)) {
+            answer(anna, card, false);
+        }
+        daysPass(anna, 1);
+        List<String> cards = ids(anna);
+
+        again(anna, "cards");
+
+        assertThat(ids(anna)).isNotEmpty().containsExactlyInAnyOrderElementsOf(cards);
+    }
+
+    @Test
+    void withoutOtherWordsInTheSongTheWordsStay() throws Exception {
+        play(anna, songWith("s1", "s2", "s3"));
+        List<String> before = ids(anna);
+
+        again(anna, "cards");
+
+        assertThat(ids(anna)).containsExactlyElementsOf(before);
+    }
+
+    private ResultActions again(UUID account, String exercise) throws Exception {
+        return mockMvc.perform(post(REVIEWS + "again").param("exercise", exercise).with(as(account, "MEMBER"))).andExpect(status().isOk());
+    }
+
     private ResultActions due(UUID account) throws Exception {
         return mockMvc.perform(get(REVIEWS + "due").with(as(account, "MEMBER"))).andExpect(status().isOk());
     }

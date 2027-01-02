@@ -23,6 +23,16 @@ public interface ReviewCardStore {
     /** @param first the exercise it comes in today; the other one has its turn tomorrow */
     void addPicked(UUID accountId, UUID songId, HeardWord word, Exercise first, LocalDate today, Instant now);
 
+    /** @param createdAt a word that takes its place counts for the same day */
+    record Untouched(UUID cardId, UUID songId, Instant createdAt) {
+    }
+
+    /** Which of these cards we picked and the learner never answered, saved or removed, in any exercise. */
+    List<Untouched> untouched(UUID accountId, List<UUID> cardIds);
+
+    /** As if the word had never been picked: it can come again another time. */
+    void takeBack(UUID accountId, UUID cardId);
+
     /** How many words we picked from this moment on, removed ones too. */
     int pickedSince(UUID accountId, Instant start);
 

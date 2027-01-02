@@ -81,6 +81,27 @@ class ReviewCardStoreAdapter implements ReviewCardStore {
     }
 
     @Override
+    public List<Untouched> untouched(UUID accountId, List<UUID> cardIds) {
+        return jdbc.sql("""
+                        SELECT c.id, c.song_id, c.created_at
+                        FROM learning.review_card c
+                        WHERE c.learner_id = :learner AND c.id = ANY(:ids::uuid[]) AND c.song_id IS NOT NULL
+                          AND NOT EXISTS (SELECT FROM learning.review_log r WHERE r.card_id = c.id)
+                          AND NOT EXISTS (SELECT FROM learning.review_progress g WHERE g.card_id = c.id AND (g.removed_at IS NOT NULL OR g.known_in_a_row > 0))
+                          AND NOT EXISTS (SELECT FROM learning.saved_word w
+                                          WHERE w.learner_id = c.learner_id AND w.dictionary_entry_id = c.dictionary_entry_id)
+                        """)
+                .param("learner", accountId).param("ids", cardIds.stream().map(UUID::toString).toArray(String[]::new))
+                .query((row, number) -> new Untouched(row.getObject("id", UUID.class), row.getObject("song_id", UUID.class),
+                        row.getTimestamp("created_at").toInstant())).list();
+    }
+
+    @Override
+    public void takeBack(UUID accountId, UUID cardId) {
+        jdbc.sql("DELETE FROM learning.review_card WHERE id = ? AND learner_id = ?").params(cardId, accountId).update();
+    }
+
+    @Override
     public int pickedSince(UUID accountId, Instant start) {
         return jdbc.sql("SELECT count(*) FROM learning.review_card WHERE learner_id = ? AND song_id IS NOT NULL AND created_at >= ?")
                 .params(accountId, Timestamp.from(start)).query(Integer.class).single();

@@ -53,6 +53,12 @@ class ReviewController {
         return reviews.more(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
     }
 
+    /** The exercise is opened again and nothing was answered: one or two new words are other ones. */
+    @PostMapping("/again")
+    DueReviews again(Principal account, @RequestParam(defaultValue = CARDS) String exercise, @RequestParam(defaultValue = SESSION) int limit) {
+        return reviews.again(idOf(account), exercise(exercise), Math.clamp(limit, 1, MAX_CARDS));
+    }
+
     @GetMapping("/songs")
     SongsToHear songs(Principal account) {
         return reviews.songs(idOf(account));

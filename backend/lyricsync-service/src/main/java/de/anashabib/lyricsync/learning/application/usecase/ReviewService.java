@@ -74,6 +74,14 @@ class ReviewService implements ReviewsUseCase {
     }
 
     @Override
+    public DueReviews again(UUID accountId, Exercise exercise, int limit) {
+        List<UUID> round = due(accountId, exercise, limit).cards().stream().map(Card::id).toList();
+        Instant now = Instant.now();
+        reviewCards.exchange(learners.getToChange(accountId), exercise, round, now);
+        return waiting(accountId, exercise, limit, now);
+    }
+
+    @Override
     public ReviewCounts count(UUID accountId) {
         Instant now = Instant.now();
         learners.add(Learner.create(accountId, now));
