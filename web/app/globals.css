@@ -8,6 +8,8 @@
   --sidebar-space: var(--width-sidebar-collapsed);
   /* The phone's own bar at the bottom edge, which must not lie over a control. */
   --space-bottom: env(safe-area-inset-bottom, 0px);
+  /* a word card fills the phone between the progress and the arrows */
+  --height-review-card: max(27rem, calc(100dvh - var(--player-space) - var(--space-bottom) - 12.75rem));
   --player-space: 0px; /* what the player covers: nothing without a song */
   background: var(--color-page);
   color: var(--color-ink);
@@ -58,6 +60,9 @@
 }
 
 @media (width >= 48rem) {
+  :root {
+    --height-review-card: 35rem;
+  }
   :root[data-sidebar-open] {
     --sidebar-space: var(--width-sidebar);
   }
