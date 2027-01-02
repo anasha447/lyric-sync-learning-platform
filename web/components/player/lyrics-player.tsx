@@ -151,7 +151,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
             <SongControls {...controls} />
           </SongColumn>
         ) : (
-          <SongTopBar song={song} hasGenders={hasGenders} started={started} playing={state.playing} following={following} needsRoom={lookedUp !== null} onLarge={backToSong} reduceMotion={reduceMotion} />
+          <SongTopBar song={song} hasGenders={hasGenders} started={started} following={following} needsRoom={lookedUp !== null} onLarge={backToSong} reduceMotion={reduceMotion} />
         )}
 
         <div className="mx-auto w-full max-w-160 lg:max-w-none lg:pr-10">
@@ -161,7 +161,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
             </div>
           )}
           {/* room above the first line, so it can rest in the middle too */}
-          <div aria-hidden className={started ? "h-[50vh]" : "h-3 lg:h-[12vh]"} />
+          <div aria-hidden className={started ? "h-[max(12px,36dvh-139px)] lg:h-[50vh]" : "h-3 lg:h-[12vh]"} />
           <LyricsList
             listRef={listRef}
             layout={`${translationsFor} ${started} ${activeLine} ${lastLine} ${revealed?.line}`}
@@ -222,7 +222,7 @@ export function LyricsPlayer({ song, player }: PlayingSong) {
           )}
           {!state.failed && song.lines.some((line) => line.tokens.length > 0) && <WordHint lookedUp={lookedUp !== null} />}
           <AnimatePresence>
-            {!following && state.playing && activeLine !== -1 && (
+            {!following && started && activeLine !== -1 && (
               <motion.button
                 type="button"
                 onClick={backToSong}

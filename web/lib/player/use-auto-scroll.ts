@@ -3,10 +3,12 @@
 import { animate, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { duration, ease } from "@/lib/motion";
-import { freeSpace, meets, SCROLL_KEYS, scrollPageTo, scrollTargetFor } from "./scroll";
+import { distanceFromMiddle, freeSpace, meets, SCROLL_KEYS, scrollPageTo, scrollTargetFor } from "./scroll";
 
 /** How long the page rests before it may follow the song again by itself. */
 const REST_MS = 1500;
+/** Who has come back to the sung line stops about there, not exactly. */
+const CLOSE_BY = 100;
 
 const sungLine = (listRef: RefObject<HTMLElement | null>) => listRef.current?.querySelector<HTMLElement>(":scope > [aria-current]") ?? null;
 
@@ -58,13 +60,13 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
   }, [begun, following, scrollToActive]);
 
   // Somebody has scrolled ahead: the page waits, and goes on with the song once it gets there (see `meets`).
-  // Somebody who has scrolled back is left alone.
+  // Somebody who has scrolled back is left alone, until they have come down to the sung line again.
   const now = useRef({ following, playing });
   useEffect(() => void (now.current = { following, playing }));
-  const hand = useRef({ touching: false, movedAt: 0, ahead: false });
+  const hand = useRef({ touching: false, movedAt: 0, scrollY: 0, mayMeet: false });
   const meetAgain = useCallback(() => {
-    const { touching, movedAt, ahead } = hand.current;
-    if (now.current.following || !now.current.playing || !ahead || touching || performance.now() - movedAt < REST_MS) return false;
+    const { touching, movedAt, mayMeet } = hand.current;
+    if (now.current.following || !now.current.playing || !mayMeet || touching || performance.now() - movedAt < REST_MS) return false;
     const line = sungLine(listRef);
     const met = line !== null && meets(placeOf(line), freeSpace());
     if (met) setFollowing(true);
@@ -85,8 +87,11 @@ export function useAutoScroll(activeIndex: number, playing: boolean, listRef: Re
     let rest: ReturnType<typeof setTimeout> | undefined;
     const moved = () => {
       hand.current.movedAt = performance.now();
+      const down = window.scrollY > hand.current.scrollY;
+      hand.current.scrollY = window.scrollY;
       const line = sungLine(listRef);
-      hand.current.ahead = line !== null && !meets(placeOf(line), freeSpace()) && placeOf(line).top < window.innerHeight / 2;
+      const fromMiddle = line ? distanceFromMiddle(placeOf(line), freeSpace()) : 0;
+      hand.current.mayMeet = line !== null && (fromMiddle < 0 || (down && fromMiddle < CLOSE_BY));
       clearTimeout(rest);
       rest = setTimeout(meetAgain, REST_MS + 20);
     };

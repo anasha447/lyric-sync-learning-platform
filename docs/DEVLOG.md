@@ -8,8 +8,8 @@
 - The word card takes the cover's place on a PC and opens under its line on a phone. "Hear the line" plays only that line
 - "Save word" works: it saves for Review and Saved words, and a second press takes the word out. A guest signs up first, then the word is saved
 - The small player on phones has its timeline above the buttons, like the lyrics page
-- Phones have a large cover at the top, and the lyrics move under it. Scrolling shrinks the cover into a row and gives the lyrics the whole page; scrolling up brings both back
-- After scrolling away, the page goes on with the song by itself once the sung line gets there. "Back to the song" is called "Back to line" now
+- Phones have a large cover at the top, and the lyrics move under it. Scrolling shrinks the cover into a row and gives the lyrics the whole page; at the top, or with a press on the small cover, it is large again
+- The page follows the song by itself. Scrolling is free in both directions; whoever scrolled ahead is picked up once the sung line gets there. "Back to the song" is called "Back to line" now
 - Pausing and changing lines is smooth and nothing shakes: the lines get their new places once and only glide, instead of growing little by little
 - On phones all lyrics have one size, 22 px
 - More room between the lines, and a clearer fade with distance from the sung one

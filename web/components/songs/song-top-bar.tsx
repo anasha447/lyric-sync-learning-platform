@@ -24,13 +24,12 @@ const EDGE = 24;
 /**
  * The song below 1024 px (DESIGN.md → Layout → Song page). A large cover stays at the top, and the
  * lyrics move in the space under it. Somebody who scrolls pushes the cover up into a row, and the
- * lyrics get the whole page. Scrolling up, or a press on the small cover, makes it large again.
+ * lyrics get the whole page. At the top of the page, or with a press on the small cover, it is large again.
  */
 export function SongTopBar({
   song,
   hasGenders,
   started,
-  playing,
   following,
   needsRoom,
   onLarge,
@@ -40,7 +39,6 @@ export function SongTopBar({
   hasGenders: boolean;
   /** False until the song has played: then no line is sung yet. */
   started: boolean;
-  playing: boolean;
   /** False while the learner scrolls: then the page moves with their finger, not with the song. */
   following: boolean;
   /** A word is open: its card needs the space. */
@@ -90,8 +88,8 @@ export function SongTopBar({
     [progress, place, cover, reduceMotion],
   );
 
-  const latest = useRef({ onLarge, following, started, playing });
-  useEffect(() => void (latest.current = { onLarge, following, started, playing }));
+  const latest = useRef({ onLarge, following, started });
+  useEffect(() => void (latest.current = { onLarge, following, started }));
 
   // the learner's own scrolling moves the cover; the song's scrolling doesn't
   const byHand = useRef(false);
@@ -110,17 +108,16 @@ export function SongTopBar({
       byHand.current = true;
       waitForRest(); // the scrolling it causes may already be over
     };
+    const wholeWay = () => GAP + (coverRef.current?.offsetWidth ?? 0) + SMALL_TOP;
     const onScroll = () => {
       const now = Math.max(0, window.scrollY);
       const moved = now - last - takeOwnWay();
       last = now;
       if (moved !== 0) down = moved > 0;
       if (!byHand.current || Math.abs(moved) < 0.5) return;
-      const size = coverRef.current?.offsetWidth ?? 0;
-      const whole = GAP + size + SMALL_TOP;
-      // pulled down again by scrolling up; in a pause only at the top, since then somebody reads
-      const pulls = moved > 0 || latest.current.playing;
-      const share = Math.min(1, Math.max(0, progress.get() + (pulls ? moved / whole : 0)), now / whole);
+      const whole = wholeWay();
+      // up, it only comes back at the top of the page: on the way there somebody reads
+      const share = Math.min(1, progress.get() + Math.max(0, moved) / whole, now / whole);
       progress.stop();
       progress.set(share);
       waitForRest();
@@ -129,16 +126,12 @@ export function SongTopBar({
       clearTimeout(rest);
       if (!touching) rest = setTimeout(settle, 200);
     };
-    /** Never left half way: a row, or the large cover with the song going on under it. */
+    /** Never left half way, except at the top, where it belongs to the page. The lyrics stay where they are. */
     const settle = () => {
-      if (!byHand.current) return;
-      const { started, playing, onLarge } = latest.current;
-      // a short way down is enough for the whole page; up, it takes a little more
-      if (progress.get() >= (down ? 0.1 : 0.6)) return void (progress.get() < 1 && glide(1));
-      if (!started || (!playing && window.scrollY > 2)) return;
-      byHand.current = false; // from here on it is the page that scrolls
-      glide(0);
-      onLarge();
+      const share = progress.get();
+      if (!byHand.current || share === 0 || share === 1) return;
+      if (down) glide(share >= 0.1 ? 1 : 0); // a short way is enough for the whole page
+      else if (window.scrollY > wholeWay()) glide(share >= 0.5 ? 1 : 0);
     };
     const onTouch = (event: TouchEvent) => {
       touching = event.touches.length > 0;

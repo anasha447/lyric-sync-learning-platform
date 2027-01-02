@@ -7,13 +7,20 @@ export function scrollTargetFor(lineTop: number, lineHeight: number, free: { top
   return Math.max(0, Math.round(lineTop + lineHeight / 2 - (free.top + free.bottom) / 2));
 }
 
+type Edges = { top: number; bottom: number };
+
 /**
  * Somebody has scrolled away while the song plays. Does the sung line meet them, so that the page can
  * follow it again? Yes once it has come down to the middle of what they see, or is below that: then the
  * page only ever goes on. Who has scrolled ahead waits for the song, and is never pulled back.
  */
-export function meets(line: { top: number; bottom: number }, free: { top: number; bottom: number }): boolean {
-  return line.top + line.bottom >= free.top + free.bottom && line.top < free.bottom;
+export function meets(line: Edges, free: Edges): boolean {
+  return distanceFromMiddle(line, free) >= 0 && line.top < free.bottom;
+}
+
+/** Below 0: the line is above the middle. */
+export function distanceFromMiddle(line: Edges, free: Edges): number {
+  return (line.top + line.bottom - free.top - free.bottom) / 2;
 }
 
 let ownWay = 0;
