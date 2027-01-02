@@ -22,7 +22,7 @@ The app is Next.js on **vinext**, deployed to **Cloudflare Workers** (ADR-0012),
 
 ---
 
-**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16, FE-5.20, FE-5.21, FE-5.22, FE-5.23), FE-5.7, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
+**Order from here:** the backend is finished first. Then FE-5.13, the redesign (FE-5.14, FE-5.15, FE-5.16, FE-5.20, FE-5.21, FE-5.22, FE-5.23), FE-5.7, LRN-5, LRN-6, FE-5.8, LRN-2 · FE-6.2, FE-6.3, FE-6.6, FE-6.7, FE-6.8, FE-6.4, FE-6.1, FE-6.5 · launch · LRN-3. The tables below keep the tickets by topic.
 
 ---
 
@@ -97,6 +97,8 @@ Rules and order: PROJECT_SPEC 6.7; statistics: 7.9.
 | Ticket | What | Design focus | Depends on |
 |---|---|---|---|
 | **LRN-1** Key forms | The word card shows the plural of a noun, and present, past and perfect of a verb. | Two or three quiet lines, no table | Reliability sprint |
+| **LRN-5** Der, die or das | A third exercise under Review: hear the line, choose the article of its noun in three colours. Only nouns whose gender is known. It has its own progress. | One tap per word, no typing; the colours always with their word | FE-5.7 |
+| **LRN-6** Exercises that grow | The answers of all learners say how difficult a word is, without names. Easier words come first. A gap starts with the word alone, later with its article, then with two words of the line; the sound always stays. The admin sees the hardest words of a song. | Nothing says "level up": it just becomes a little harder | FE-5.7 |
 | **LRN-2** Fill the gap | Optional: type the missing word, with forgiving spelling; pause, skip, replay. | The input sits in the line; errors with icon and sentence | FE-5.6 |
 | **LRN-3** Grammar focus | Optional: show Akkusativ, Dativ or both. A small "Akk" or "Dat" after the group; **no box, line or background**. The reason is two short lines in the word card. Verbs are never marked. | Only the small label, in words and not in a gender colour (DESIGN.md, Word card) | BE-6.5, FE-6.3 |
 

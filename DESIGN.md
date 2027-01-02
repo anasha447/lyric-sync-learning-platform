@@ -536,7 +536,7 @@ One song, one sound, two views. What a control needs to be useful decides where 
 - **Close** (✕) stops the song and removes the bar.
 - **No song loaded:** no bar and no space for it. Opening a song loads it without playing; if another one was playing, it stops.
 - **Pausing for a word:** opening the word card pauses the song. Closing it plays on from the same moment, if the song was playing before. **Hear the line** in the card doesn't change that moment.
-- **Review and Saved words:** the song plays on. Only opening a word or an exercise stops it, and then it waits until the learner presses Play.
+- **Review and Saved words:** the song plays on while the learner opens words, turns cards and types. Only hearing a line stops it, and then it waits until the learner presses Play.
 - **Other apps and the lock screen:** the song plays on when the phone is locked or another app is open. The lock screen shows cover, title and artist with play, pause and the timeline. It ends when the tab is closed. Without support in the browser, everything else works as before.
 - Replaying a line needs no button: a tap on the line does it.
 
@@ -677,14 +677,15 @@ Square, `object-fit: cover`. Uploaded covers are served from R2 with long cachin
 - **Onboarding** (3 questions and a last screen): name (optional, "Skip") → level (required) → why German (several, "Skip"). The last screen says *"Your A2 songs are ready"* and fades into Home. Answers live in the browser until sign-up.
 - **Home**, **Library**, **Song**: as in Layout.
 - **Favourites:** as in Layout.
-- **Review:** two pages, **Word cards** and **Fill the gap**; none of its own. Thin bars and *"3 of 7"* say how far the round is. Turning a card or typing stops a song that plays; opening the page doesn't.
+- **Review:** two pages, **Word cards** and **Fill the gap**; none of its own. Thin bars and *"3 of 7"* say how far the round is. A song plays on until the learner asks for a line.
   - **Word cards:** one `card` (28 px corners; 520 × 560 px on a PC, on phones as high as the screen allows). The word stands at the same place and in the same size on both sides (44 px, 52 px on a PC; long words smaller), only the article has the gender's colour. The front has a play button for its line, the line and the song; *"Tap to turn"* or *"Click to turn"* only until the learner knows it
   - a click, Space or Enter turns it: the first short meanings (the song's word card has them all), *"Noun, feminine"*, plural or verb forms, the line with its translation. ← and → beside it (below it on phones) move without answering. With reduced motion the sides fade
-  - **Hard** and **Easy** on the back, without a day. Then *"die Stadt: easy"* with **Undo**. A hard word comes *"once more"* at the end
+  - **Hard** and **Easy** on the back, without a day. Then *"die Stadt: easy"* with **Undo**. A hard word comes back tomorrow, not in the same round
   - **…** at the top right: **German first**, **English first** (then the front says nothing in German) and **Remove this word**
   - **Fill the gap:** the play button with a quiet **Slower** beside it, the line, and the gap as only a line under it. The translation would give the word away, so it comes when the gap is solved or skipped. Its place is kept: nothing moves
-  - *"Not yet. It starts with d… S…"*, then *"It is die Stadt. Type it once."*; *"Stadt is right. Only the article isn't."*; *"Right. die Stadt means city, town."* Buttons for ä ö ü ß, **Skip** and **Check**. The next line plays by itself
-  - **The end of a round:** *"Nice work, Anas: 7 reviewed"* with *"5 easy, 2 hard"*, or *"4 gaps filled"* with *"3 at once, 1 comes back tomorrow"*; **5 more words**, or **Keep going** while some still wait; a song to listen to
+  - **One hint, and it fits the mistake:** *"Almost. These letters are right: S t a _ t"*; *"Stadt is right. Look at the article once more."*; *"Right word, but another form is sung here."*; *"That's the meaning. Now in German."*; *"That's another word. This one means “city”."*, and the line plays once more, slower. An empty field is no mistake: *"Listen once more, then write what you hear."*
+  - After the second mistake: *"You typed die Start. It is die Stadt. Type it once."*, with the wrong letters marked. Then *"Right. die Stadt means city, town."* Two lines are kept free for messages on phones. Buttons for ä ö ü ß, **I don't know** and **Check**. The next line plays by itself, unless a song is playing
+  - **The end of a round:** *"Nice work, Anas: 7 reviewed"* with *"5 easy, 2 hard"*, or *"4 gaps filled"* with *"3 at once, 1 with a hint, 1 comes back tomorrow"*; **5 more words**, or **Keep going** while some still wait; a song to listen to
   - **After a song** whose words wait: *"5 words are ready to review."* with **Review now**
 - **Saved words:** as in Layout.
 - **Profile / Settings:**

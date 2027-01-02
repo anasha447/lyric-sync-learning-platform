@@ -111,18 +111,18 @@ Menu: Review → Word cards 5, Fill the gap 3
 - A word is one card, however many songs it comes from. Its lines take turns.
 - A removed word comes back only by saving it again. Words of an unpublished song wait until it is published again.
 
-**A session** has up to ten cards, five of them new at most: first the words missed last time, then the others that wait, then new ones. A card names only its song ("From Sowieso").
+**A session** has up to ten cards, five of them new at most. Words missed last time are always in it, then come the others that wait, then new ones. The order is mixed, another one each day and in each exercise. A card names only its song ("From Sowieso").
 
-**When.** "Hard": once more at the end of the session, and tomorrow, and the word starts again. "Easy": the word rests for 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. After its rest
+**When.** "Hard": tomorrow, and the word starts again; never twice on one day. A gap solved **after a hint**: after the same break as last time, so the word doesn't move on. "Easy": the word rests for 3, 7, 14 and 30 days; the fifth time in a row it is *learned* and stays away. After its rest
 
 - a **saved** word comes back by itself;
 - a **picked** word waits until its song is played again. The app suggests the song: "Play Sowieso again? 4 words are waiting in it."
 
 Days follow the learner's timezone. The answer of the same day can be undone.
 
-**Exercises.** Review has two pages, word cards and *Fill the gap* (section 6.7); the menu opens them. Cards and gaps use the same words but keep separate progress; a word practised in both counts once for the day, and each exercise ends for itself. In the week, a word counts as learned with the first of the two. A word removed from one exercise stays in the other; deleting a saved word from the vocabulary takes it out of both. Cards can show German or English first. After an exercise the app suggests one song of the learner's level that they haven't finished, the most listened first.
+**Exercises.** Review has two pages, word cards and *Fill the gap* (section 6.7); the menu opens them. Cards and gaps keep separate progress, and **no word is in both on one day**: of the day's new words three start as cards and two as gaps, a saved word starts as a card, and a word that waits in both takes turns, a day each. Each exercise ends for itself. In the week, a word counts as learned with the first of the two. A word removed from one exercise stays in the other; deleting a saved word from the vocabulary takes it out of both. Cards can show German or English first. After an exercise the app suggests one song of the learner's level that they haven't finished, the most listened first.
 
-**Guests** can't save words. Every day they get two word cards and two gaps, each counted on its own ("1 of 2 free today"); then the page invites them to sign up. The words come from the songs they played: from one song if they played one, mixed from the last ones if they played more. Who hasn't played a song yet gets them from the most listened song, with a button to listen to it. The browser picks and counts; the server stores nothing.
+**Guests** can't save words. Every day they get two word cards and two gaps, each counted on its own ("1 of 2 free today"); then the page invites them to sign up. The words come from the songs they played: from one song if they played one, mixed from the last ones if they played more. Who hasn't played a song yet gets them from the most listened song, with a button to listen to it. The two cards and the two gaps are different words. The browser picks and counts; the server stores nothing.
 
 **Daily goal.** A day is *done* when the learner finished a song (also one they know already) or reviewed three words. The app shows the last seven days, each done or missed. There is no streak, so a missed day costs nothing.
 
@@ -201,7 +201,8 @@ Built in this order. Fill the gap and Grammar focus are switched on by the learn
 
 **Fill the gap in Review** (LRN-4, `/review/gaps`)
 - The learner hears a line and types the hidden word. A form of *der/die/das* before a noun is hidden too and typed with it; if only the article is wrong, the page says so.
-- First mistake: the first letter of each word. Second: the answer is shown and must be typed; that counts as "Hard". *Skip* too. The gap stays until it is solved.
+- First mistake: one hint that fits it: the letters that are right, the article, the form, the meaning, or the line once more and slower. Second: the answer is shown next to what was typed, and must be typed; that counts as "Hard". *I don't know* too. The gap stays until it is solved.
+- The server remembers which kind of mistake it was (GLOSSARY: Mistake), never what was typed.
 - Buttons for *ä ö ü ß* stand below the field. Typing is as forgiving as below.
 
 **Fill the gap while listening** (LRN-2, an option on the song page)
@@ -289,7 +290,7 @@ POST /api/admin/songs (multipart)
 | `POST /api/vocab` | backend | `{ tokenId }`: the server derives entry, song and line. `outcome` is `SAVED` (201), `LINE_ADDED` or `ALREADY_SAVED` (200). 404 for a word outside the library, 422 for one without a dictionary entry |
 | `GET /api/vocab?q=&kind=&sort=&page=`, `DELETE /api/vocab/{id}` | backend | The saved words, 20 a page, with gender, meanings, plural or verb forms, number of sightings and `heardIn`: the newest line that learners can still see, with its audio, times and the place of the word, or `null`. `q` finds German and English, also without umlauts ("tur" and "tuer" find "Tür"); `kind` is `der`, `die`, `das`, `verb` or `other`; `sort` is `newest`, `oldest` or `most-heard` |
 | `GET /api/reviews/due?exercise=cards&limit=10` | backend | Picks today's new words first. `due` (how many wait today), `more` (whether the played songs have more words), `begun` (`false` until the learner has had a first word) and `cards`, five new ones at most: the word with its details, `saved`, `daysIfKnown`, and one line with text, translation, `audioUrl`, `startMs`, `endMs` and where the word stands in it, with the article that belongs to a noun. `exercise` is `cards` (the default) or `gaps`, here and below |
-| `POST`, `DELETE /api/reviews/{id}/answer?exercise=cards` | backend | `{ known: true \| false }`, answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
+| `POST`, `DELETE /api/reviews/{id}/answer?exercise=cards` | backend | `{ recall, mistake }`: `recall` is `KNOWN`, `HELPED` or `MISSED`; `mistake` is `SPELLING`, `ARTICLE`, `FORM`, `MEANING`, `OTHER` or nothing. Answers with `dueOn` and `learned`; twice counts once. `DELETE` takes back today's answer |
 | `POST /api/reviews/more?exercise=cards` | backend | Five more new words, from the played songs or else random ones; answers like `due` |
 | `GET /api/reviews/count` | backend | `{ cards, gaps }`: how many words wait today, for the menu. Picks nothing |
 | `GET /api/reviews/songs` | backend | `again`: the song in which most rested words wait, with `words`, or `null`; `next`: a song to listen to, with `finished`, or `null` |
@@ -531,9 +532,9 @@ Search (BE-7.1), categories (BE-7.2), and sorting and filters (BE-7.3) are built
 - `favourite` (learner_id, song_id, added_at)
 - `saved_word` (id, learner_id, dictionary_entry_id, created_at) — unique (learner_id, dictionary_entry_id)
 - `sighting` (saved_word_id, line_id, song_id, created_at) — one per word and line. No token: a new analysis gives tokens new ids, and the words to highlight are the tokens of the line with the same entry
-- `review_card` (id, learner_id, dictionary_entry_id, song_id and line_id (only for picked words), created_at) — unique (learner_id, dictionary_entry_id)
+- `review_card` (id, learner_id, dictionary_entry_id, song_id and line_id (only for picked words), turn (in which exercise it comes on which day), created_at) — unique (learner_id, dictionary_entry_id)
 - `review_progress` (card_id, exercise = CARD | GAP, known_in_a_row, due_on (empty = learned), removed_at)
-- `review_log` (card_id, exercise, day, known, known_before, due_before, reviewed_at) — one answer per card, exercise and day
+- `review_log` (card_id, exercise, day, known, helped, mistake, known_before, due_before, reviewed_at) — one answer per card, exercise and day
 - `song_completion` (learner_id, song_id, completed_at, times)
 - `started_song` (learner_id, song_id, position_ms, played_at, removed_at)
 - `played_song` (learner_id, song_id, played_on, played_at, words_left): which songs give words for the review

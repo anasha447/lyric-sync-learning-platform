@@ -171,8 +171,11 @@ _Avoid_: Vocab item, card, flashcard
 One line of a song a saved word was saved from. A saved word collects sightings, one per line.
 
 **Review**:
-One answer to a review card: "Easy" or "Hard".
+One answer to a review card: "Easy" or "Hard". In a gap it is known, known with a hint, or missed.
 _Avoid_: Quiz, grade
+
+**Mistake**:
+What was wrong with the first answer in a gap: the spelling, the article, the form, the English meaning instead of the word, or another word.
 
 **Review card**:
 A word that comes back, with a line it was heard in: a saved word, or one picked from a song the learner played.
@@ -187,4 +190,4 @@ A learner played a song to its end at least once. The last five seconds belong t
 What makes a day done: one finished song or three reviewed words.
 
 **Learned**:
-A word the learner knew five times in a row. It no longer comes back.
+A word the learner knew five times without missing it in between. It no longer comes back.

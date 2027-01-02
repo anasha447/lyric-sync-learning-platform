@@ -3,8 +3,11 @@
 ## 2027-01-02 — FE-5.7, LRN-4: Word cards and Fill the gap
 
 - Review opens two pages in the menu, each with the number of words that wait. The menu only counts; it never picks words
-- Word cards turn and keep the word in its place. Easy and Hard are saved at once, with Undo. A hard word comes once more at the end
-- Fill the gap: hear the line, type the word. It forgives missing umlauts and capitals, helps after a mistake, and shows the translation only when the gap is solved
+- Word cards turn and keep the word in its place. Easy and Hard are saved at once, with Undo. A hard word comes back tomorrow
+- Fill the gap: hear the line, type the word. It forgives missing umlauts and capitals, gives one hint that fits the mistake, and shows the translation only when the gap is solved
+- A gap solved after a hint is not "known": the word comes back after the same break. The kind of mistake is stored, not the text
+- No word is in both exercises on one day, and each has its own mixed order
+- A song plays on during the review until the learner asks for a line
 - Random words for somebody who hasn't played a song, or has no words left, from songs of their level
 - Guests get two cards and two gaps a day. Their browser picks and counts them
 - After a song: "5 words are ready to review." The browser tells its timezone, so a day ends at the learner's own midnight
