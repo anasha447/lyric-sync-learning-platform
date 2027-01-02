@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * Plays a song from its card, without leaving the page. With a mouse it shows on hover and on focus;
  * fingers always see it, and so does everybody while the song plays. Amber means: this one is heard.
  */
-export function CoverPlayButton({ song }: { song: SongSummary }) {
-  const { playing, starting, toggle } = usePlaySong(song);
+export function CoverPlayButton({ song, seconds }: { song: SongSummary; seconds?: number }) {
+  const { playing, starting, toggle } = usePlaySong(song, seconds);
   const Icon = playing ? Pause : Play;
   return (
     <button

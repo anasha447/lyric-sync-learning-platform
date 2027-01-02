@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { duration, ease, staggerDelay } from "@/lib/motion";
 import type { SongSummary } from "@/lib/songs";
+import type { StartedSong } from "@/lib/started-songs";
 import { SongCard, SongCardSkeleton } from "./song-card";
 
 /** 2 columns on phones, 3 on tablets, 4 on desktop, 5 above 1440 px (DESIGN.md → Layout). */
@@ -11,7 +12,8 @@ const grid = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6 xl:g
 const FEW = 3;
 const wideGrid = "grid grid-cols-2 gap-4 md:grid-cols-3 lg:gap-6";
 
-export function SongGrid({ songs }: { songs: readonly SongSummary[] }) {
+/** With `started`, the cards go on where somebody stopped. */
+export function SongGrid({ songs, started }: { songs: readonly SongSummary[]; started?: readonly StartedSong[] }) {
   const reduceMotion = useReducedMotion() ?? false;
   return (
     <ul className={songs.length <= FEW ? wideGrid : grid}>
@@ -25,7 +27,7 @@ export function SongGrid({ songs }: { songs: readonly SongSummary[] }) {
             transition: { duration: duration.slow, ease: ease.out, delay: staggerDelay(i % 20) },
           }}
         >
-          <SongCard song={song} />
+          <SongCard song={song} started={started?.find((entry) => entry.song.id === song.id)} />
         </motion.li>
       ))}
     </ul>
