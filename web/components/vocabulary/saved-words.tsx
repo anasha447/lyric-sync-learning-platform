@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Bookmark, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -44,7 +44,7 @@ export function SavedWords() {
   if (account === null) {
     return (
       <Page>
-        <EmptyState line="Sign up to keep the words you look up." action={{ label: "Sign up to save words", onClick: () => openAuth({ name: "sign-up" }) }} />
+        <EmptyState icon={Bookmark} color="text-gender-der" line="Sign up to keep the words you look up." action={{ label: "Sign up to save words", onClick: () => openAuth({ name: "sign-up" }) }} />
       </Page>
     );
   }
@@ -52,7 +52,7 @@ export function SavedWords() {
   if (query.isSuccess && !query.isPlaceholderData && everything && words.length === 0 && !query.hasNextPage) {
     return (
       <Page>
-        <EmptyState line="Listen to a song and save the words you like. They are kept here." action={{ label: "Browse songs", href: "/library" }} />
+        <EmptyState icon={Bookmark} color="text-gender-der" line="Listen to a song and save the words you like." note="They are kept here, with the line you heard them in." action={{ label: "Browse songs", href: "/library" }} />
       </Page>
     );
   }

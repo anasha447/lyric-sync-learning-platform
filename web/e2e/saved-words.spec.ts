@@ -205,7 +205,7 @@ test("more than 20 words come in pages", async ({ page }) => {
 test("before the first word there is one sentence, and a way to the songs", async ({ page }) => {
   await mockWords(page, []);
   await page.goto("/vocabulary");
-  await expect(page.getByText("Listen to a song and save the words you like. They are kept here.")).toBeVisible();
+  await expect(page.getByText("Listen to a song and save the words you like.")).toBeVisible();
   await expect(list(page)).toHaveCount(0);
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   await page.getByRole("link", { name: "Browse songs" }).click();
