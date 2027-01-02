@@ -62,6 +62,7 @@ test("a learner keeps a song, finds it in Favourites and takes it out", async ({
   const cards = page.getByRole("main").getByRole("listitem");
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText(tree.title);
+  await expect(page.getByText("2 songs")).toBeVisible();
   if (testInfo.project.name === "desktop") {
     const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
     await expect(nav.getByRole("link", { name: "Favourites" })).toHaveAttribute("aria-current", "page");
@@ -72,6 +73,47 @@ test("a learner keeps a song, finds it in Favourites and takes it out", async ({
   await heart(page, thoughts.title).click();
   await expect(page.getByText("Press the heart on a song to keep it here.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Browse songs" })).toBeVisible();
+});
+
+test("the heart takes a song out, and Undo puts it back in its place", async ({ page }) => {
+  const server = await mockServices(page, { signedIn: true, favourites: [tree, thoughts] });
+  await page.goto("/favourites");
+  const rows = page.getByRole("list", { name: "Favourite songs" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await heart(page, tree.title).click();
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByText("1 song", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(tree.title);
+
+  await heart(page, thoughts.title).click();
+  await expect(rows).toHaveCount(1);
+  expect(server.requests).toEqual([]); // it can still be undone
+  await expect.poll(() => server.requests, { timeout: 9_000 }).toEqual([`DELETE ${thoughts.id}`]);
+  await expect(rows).toHaveCount(1);
+
+  // it can come back later
+  await goTo(page, "Library");
+  await heart(page, thoughts.title).click();
+  await goTo(page, "Favourites");
+  await expect(rows).toHaveCount(2);
+});
+
+test("a favourite plays from its row, and goes on where the learner stopped", async ({ page }) => {
+  await mockServices(page, { signedIn: true, favourites: [testSong, tree] });
+  await page.route("**/api/continue-listening", (route) =>
+    route.fulfill({ json: [{ song: { ...testSong, lines: undefined }, positionMs: 3_000, playedAt: "2027-01-01T10:00:00Z" }] }),
+  );
+  await page.goto("/favourites");
+  const row = page.getByRole("list", { name: "Favourite songs" }).getByRole("listitem").first();
+  await expect(row.getByText("0:03 left")).toBeVisible();
+  await expect(row.getByRole("link")).toHaveAttribute("href", "/songs/test-song#at=3");
+  await row.getByRole("button", { name: `Play ${testSong.title}` }).click();
+  await expect(row.getByRole("button", { name: `Pause ${testSong.title}` })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.querySelector("audio")!.currentTime)).toBeGreaterThan(2.9);
+  await expect(page).toHaveURL(/\/favourites$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
 test("a guest logs in from the heart, and the song is added", async ({ page }) => {

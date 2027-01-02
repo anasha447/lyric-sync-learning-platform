@@ -1,9 +1,11 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { HeartOff } from "lucide-react";
 import { ApiError, getJson, sendJson } from "@/lib/api";
 import { LEARNER, useAccount } from "@/lib/auth/use-session";
 import { nextPage, songsOf, type SongPage, type SongSummary } from "@/lib/songs";
+import { useRemoveLater } from "@/lib/use-remove-later";
 
 /** Below the learner's key, so it is forgotten with everything else when somebody signs out. */
 const FAVOURITES = [...LEARNER, "favourites"] as const;
@@ -51,6 +53,27 @@ export function useFavouriteSongs() {
     initialPageParam: 0,
     getNextPageParam: nextPage,
   });
+}
+
+/** Takes a song out of the Favourites page, with Undo. */
+export function useRemoveFavourite() {
+  const client = useQueryClient();
+  const { gone, remove } = useRemoveLater("favourites");
+  return {
+    gone,
+    remove: (song: SongSummary) =>
+      remove({
+        id: song.id,
+        path: `/api/favourites/${song.id}`,
+        name: song.title,
+        icon: HeartOff,
+        onRemoved: () => {
+          client.setQueryData<string[]>(IDS, (ids) => withFavourite(ids, song.id, false));
+          client.setQueryData<Pages>(SONGS, (data) => withFavouriteSong(data, song, false));
+          void client.invalidateQueries({ queryKey: FAVOURITES });
+        },
+      }),
+  };
 }
 
 /** Adds or removes a song. The heart changes at once, and back if it can't be saved. */
